@@ -38,6 +38,7 @@ function Invoke-FileIo {
 # three helpers below work on that copy; on any other they go to disk. A run
 # that stops half way leaves the bundles as they were, not half-patched.
 $script:Held = @{}
+$script:Batching = $false
 
 function Get-HeldKey([string]$Path) {
     $key = [System.IO.Path]::GetFullPath($Path)
@@ -46,6 +47,7 @@ function Get-HeldKey([string]$Path) {
 
 function Open-TextBatch {
     param([string[]]$Paths)
+    $script:Batching = $true
     foreach ($p in $Paths) {
         if (-not $p -or -not (Test-Path $p)) { continue }
         $key = [System.IO.Path]::GetFullPath($p)
@@ -55,7 +57,30 @@ function Open-TextBatch {
 }
 
 # Lets go of every held file without writing any: the disk keeps what it had.
-function Close-TextBatch { $script:Held.Clear() }
+function Close-TextBatch { $script:Held.Clear(); $script:Batching = $false }
+
+# A file a run writes beside the bundles (a host module, lib/HostModule.ps1),
+# held with them, so it reaches the disk only when they do: a running editor
+# loads it as soon as it changes (patches/live-update), and one written by a run
+# that kept the install as it was would run new code against the old bundles.
+# Outside a batch it is written at once.
+function Set-HeldText {
+    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Text)
+    if (-not $script:Batching) { Write-NewText $Path $Text; return }
+    $key = [System.IO.Path]::GetFullPath($Path)
+    if (-not $script:Held.ContainsKey($key)) {
+        $old = if (Test-Path $key) { Invoke-FileIo { [System.IO.File]::ReadAllText($key) } } else { $null }
+        $script:Held[$key] = @{ Text = $Text; Original = $old }
+    }
+    $script:Held[$key].Text = $Text
+}
+
+# Write-Text to a path whose folder may not exist yet.
+function Write-NewText {
+    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Text)
+    [void][System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName([System.IO.Path]::GetFullPath($Path)))
+    Invoke-FileIo { [System.IO.File]::WriteAllText($Path, $Text, $script:Utf8NoBom) }
+}
 
 # Writes every held file whose text differs from what was on disk, and lets go of
 # them all. Returns what could not be written; one failure does not keep the
@@ -65,11 +90,12 @@ function Close-TextBatch { $script:Held.Clear() }
 # folders) would otherwise set itself off again after every run, for ever.
 function Save-TextBatch {
     $failed = @()
+    $script:Batching = $false
     foreach ($key in @($script:Held.Keys)) {
         $h = $script:Held[$key]
         $script:Held.Remove($key)
         if ([string]::Equals($h.Text, $h.Original, [StringComparison]::Ordinal)) { continue }
-        try { Write-Text $key $h.Text } catch { $failed += "$key : $($_.Exception.Message)" }
+        try { Write-NewText $key $h.Text } catch { $failed += "$key : $($_.Exception.Message)" }
     }
     $failed
 }

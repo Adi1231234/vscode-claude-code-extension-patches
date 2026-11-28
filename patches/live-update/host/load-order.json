@@ -1,0 +1,13 @@
+[
+  "log.js",
+  "parts.js",
+  "disk.js",
+  "panel.js",
+  "frames.js",
+  "handover.js",
+  "views.js",
+  "restart.js",
+  "decide.js",
+  "watch.js",
+  "api.js"
+]

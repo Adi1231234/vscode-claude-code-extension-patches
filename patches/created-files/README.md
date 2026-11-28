@@ -166,10 +166,16 @@ run, for a chat of 40,000-50,000 files), against 866 ms before.
   write time after its lines: Windows does not report a file held open
   (adi-tools `resources/createdFiles/README.md`, "Readers hear every line"). `live.js` answers the panel's messages, keeps that one watch for the
   whole host while a panel listens, and pushes a fresh state when that chat's
-  ledger changes, one read per chat at a time (`reads.js`). A panel always
+  ledger changes, one read per chat at a time (`reads.js`); what a subscribed
+  panel asks after that goes through `ops.js`. A panel always
   receives the counts. It receives the tree's rows
   only while its dialog is open (`views.js`, `tree.js`, `treeRows.js`). Copy all
   and Delete all work on the host, so they cover every file.
+- **Swapped while the editor runs.** The host part runs from
+  `<ext>/cc-host/created-files.js` (`lib/HostModule.ps1`), so a change to it
+  reaches open windows without restarting their Claude (`patches/live-update`).
+  `live.js` and `git.js` give a `dispose()` that closes the watch, the timers and
+  the worker thread when the old copy is let go.
 
 ## The tree
 

@@ -71,5 +71,18 @@ globalThis.__ccCFGit = globalThis.__ccCFGit || (function () {
         });
     }
 
-    return { run: run };
+    /* This copy is being replaced (lib/js/ccHostModules.js): the worker goes, and
+       what it was still asked runs here. */
+    function dispose() {
+        if (idle) clearTimeout(idle);
+        idle = null;
+        var w = worker;
+        worker = null;
+        broken = true;
+        waiting.forEach(function (x) { here(x.args).then(x.resolve, x.reject); });
+        waiting.clear();
+        if (w) w.terminate();
+    }
+
+    return { run: run, dispose: dispose };
 })();

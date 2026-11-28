@@ -53,12 +53,15 @@ function Invoke-Patch {
     })).Trim()
 
     # Each host part takes what the ones before it define, so they go in the order
-    # host/load-order.json gives (the tests load them from the same list).
+    # host/load-order.json gives (the tests load them from the same list). They
+    # run from a file of their own, so a change to them is swapped in while the
+    # editor runs (lib/HostModule.ps1, patches/live-update).
     $hostOrder = Read-Text (Join-Path $PSScriptRoot 'host/load-order.json') | ConvertFrom-Json
     $hostJs = ($hostOrder | ForEach-Object { Read-Text (Join-Path $PSScriptRoot "host/$_") }) -join "`n"
+    $stub = Get-HostModuleStub $Ctx 'created-files' $hostJs.Trim()
 
     Write-Text $Ctx.WebJs ("/* CREATEDFILES */`n" + $runtime + "`n" + (Set-MatchText $wc $btn[0] $btn[0].Result($call)))
-    Write-Text $Ctx.Js ("/* CREATEDFILESHOST */`n" + $hostJs.Trim() + "`n" + $hooked)
+    Write-Text $Ctx.Js ("/* CREATEDFILESHOST */`n" + $stub + "`n" + $hooked)
     Write-Ok 'created-files icon + dialog in the panel header'
 
     # The dialog chrome, which otherwise arrives only with prompt-queue.

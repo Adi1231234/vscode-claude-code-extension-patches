@@ -6,6 +6,9 @@
    the order the patches put it - is that template with its few slots filled.
    Each slot is recognised by its shape, never by the minified name in it:
 
+     the live-update wrap      the patch scripts inside it, as written - it
+                               only lets a running host hand out newer ones
+                               (patches/live-update)
      the CSP <meta>            dropped - it only allows the editor's own origin
      nonce="${x}"              nonce="perf" (the scripts no longer need it)
      <link href="${x}" ...>    the stylesheet
@@ -41,7 +44,8 @@ export function panelHtml(extDir, opts, jsFile = 'extension.js') {
   let t = template(readFileSync(join(extDir, jsFile), 'utf8'));
   const root = `<div id="root" data-initial-session="${escape(opts.session)}"` +
     ` data-initial-auth-status="${escape(JSON.stringify(opts.auth))}"></div>`;
-  t = t.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '')
+  t = t.replace(/\$\{globalThis\.__ccLivePanel\?\.\([\w$]+\)\?\?`([^`]*)`\}/, (_m, run) => run)
+    .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '')
     .replace(/nonce="\$\{[\w$]+\}"/g, 'nonce="perf"')
     .replace(/<link href="\$\{[\w$]+\}" rel="stylesheet">/, `<link href="${opts.css}" rel="stylesheet">`)
     .replace(/src="\$\{[\w$]+\}" type="module"/, `src="${opts.js}" type="module"`)
