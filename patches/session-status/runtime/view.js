@@ -1,6 +1,6 @@
 /* What the dialog says for one moment of the store, as plain data - dialog.js
    only draws it. The question is the title, as the app's own confirm dialogs
-   put it; the subtitle is the state the button's colour stands for. */
+   put it; the subtitle is the state the button shows. */
 (function (S) {
     var KEPT = "The conversation is kept. Start Claude here, or send a message, and it carries on where it stopped.";
     var RESUMES = "It picks up this conversation where it stopped.";
@@ -25,6 +25,7 @@
             var error = S.errorOf(store, S.peek);
             return {
                 state: state,
+                look: S.look(state, error),
                 action: "start",
                 title: "Start Claude?",
                 sub: error ? "Stopped with an error" : "Stopped",
@@ -36,6 +37,7 @@
         var busy = !!(store.busy && store.busy.peek());
         return {
             state: state,
+            look: state,
             action: "stop",
             title: "Stop Claude?",
             sub: state === S.UP ? "Running" : "Starting",

@@ -310,7 +310,10 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
   `--corner-radius-small/medium/large` = 4/6/8, `--app-list-item-padding: 4px 8px`
   with `--app-list-gap: 2px` and `--app-list-hover/active-background`,
   `--app-modal-background: #000000bf` for a scrim - so a hand-picked 6px radius
-  or an `rgba(128,128,128,.16)` hover is a value nobody chose. (2) Its dialogs
+  or an `rgba(128,128,128,.16)` hover is a value nobody chose. Its
+  `--app-warning-foreground` is the menu foreground, a grey; the amber is
+  `--app-warning-accent` (`patches/session-status` drew "starting" grey for a
+  release by taking the first for the second). (2) Its dialogs
   and its menu popup carry **a 1px border and no shadow**; a drop shadow is the
   loudest thing you can add to this panel. (3) `--app-input-background` and
   `--app-primary-background` are **the same colour** (#191a1b). The app's own
