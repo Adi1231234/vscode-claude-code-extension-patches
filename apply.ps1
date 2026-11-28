@@ -52,6 +52,7 @@ $order = @(
     'session-name-sync'
     'reload-restore'
     'restore-breaker-frames'
+    'at-rest-metadata'
     'remote-control-pill-icon'
     'panel-settings'
     'footer-fit'
