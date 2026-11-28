@@ -25,7 +25,6 @@
             var error = S.errorOf(store, S.peek);
             return {
                 state: state,
-                look: S.look(state, error),
                 action: "start",
                 title: "Start Claude?",
                 sub: error ? "Stopped with an error" : "Stopped",
@@ -37,7 +36,6 @@
         var busy = !!(store.busy && store.busy.peek());
         return {
             state: state,
-            look: state,
             action: "stop",
             title: "Stop Claude?",
             sub: state === S.UP ? "Running" : "Starting",

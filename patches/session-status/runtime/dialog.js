@@ -35,7 +35,6 @@
         var unfollow = null, action = "", changedAt = 0;
         var sh = window.__ccModal({
             label: "Claude process",
-            /* A placeholder: render() puts in the glyph of the state. */
             icon: S.glyph(),
             cls: "cc-status-dialog",
             onClose: function () { if (unfollow) unfollow(); }
@@ -57,11 +56,7 @@
             var v = S.view(store);
             sh.title.textContent = v.title;
             sh.sub.textContent = v.sub;
-            var icon = "__qHeadIcon cc-status-" + v.look;
-            if (sh.icon.className !== icon) {
-                sh.icon.className = icon;
-                sh.icon.innerHTML = S.glyph(v.look);
-            }
+            sh.icon.className = "__qHeadIcon cc-status-" + v.state;
             err.show(v.error);
             text.textContent = v.text;
             warn.textContent = v.warn;

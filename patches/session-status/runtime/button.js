@@ -30,7 +30,6 @@
         if (!S.canRead(store)) return null;
         var state = S.state(store, S.value);
         var error = S.errorOf(store, S.value);
-        var look = S.look(state, error);
         return h(Button, {
             ariaLabel: S.label(state, error),
             iconSize: 20,
@@ -39,8 +38,8 @@
                 if (S.canRead(now)) S.openDialog(now, S.context);
             },
             children: h("span", {
-                className: "cc-status-glyph cc-status-" + look,
-                dangerouslySetInnerHTML: { __html: S.glyph(look) }
+                className: "cc-status-glyph cc-status-" + state,
+                dangerouslySetInnerHTML: { __html: S.glyph() }
             })
         });
     };

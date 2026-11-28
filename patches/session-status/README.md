@@ -3,20 +3,23 @@
 The panel header's "Learn Claude Code" button (the graduation cap) is replaced by
 a power button that shows whether the Claude process behind this chat is alive:
 
-- running: a filled green disc with the power symbol cut out of it
-- starting (launched, the CLI has not said it is ready yet): the outline, amber
-- stopped: the outline in the grey of the buttons beside it
-- stopped with an error: the outline, red
+- green: running
+- amber: starting (launched, the CLI has not said it is ready yet)
+- red: stopped, with or without an error
 
-On and off differ in shape, not only in colour. The first version had one
-outline for every state, green, amber or red: at 20px with a 1.2px stroke that
-was hard to tell apart, and it could not be told apart at all by someone who
-does not see red and green as different. The looks copy the app's own status
-dots - enabled is a filled disc in `--app-success-foreground`, idle and
-disabled the secondary grey, failed `--app-error-foreground` - so red is kept
-for a crash, the way the app keeps it. The amber is `--app-warning-accent`: the
-app's `--app-warning-foreground` is the menu foreground, a grey (#bfbfbf
-measured in the lab), so the first version's "amber" starting state was grey.
+The glyph is a filled disc with the power symbol cut out of it, so the colour
+covers the whole disc. Two earlier looks were not clear enough:
+
+- one 1.2px outline for every state, coloured the same way: at 20px the colour
+  of a line that thin is hard to read at a glance;
+- a filled green disc when running and a grey outline when stopped (the app's
+  own idle grey): stopped then read as just another button, not as "off".
+
+The colours are the app's own: `--app-success-foreground` and
+`--app-error-foreground` (what its status dots wear) and the amber
+`--app-warning-accent`. Not `--app-warning-foreground`: that is the menu
+foreground, a grey (#bfbfbf measured in the lab), and the first version's
+"amber" starting state was grey because of it.
 
 Clicking it opens a confirm dialog, "Stop Claude?" or "Start Claude?", in the
 shared dialog chrome (`lib/js/ccModal.js`). While the process is down, the red
@@ -97,9 +100,8 @@ with its own X to dismiss it, and is left alone.
 
 - header: power, Bookmarks, Restart Claude, Files this chat created, Session
   history, New session; no "Learn Claude Code"
-- Stop: the glyph went to the grey outline, no `claude.exe` left under the
-  editor
-- Start: a new `claude.exe`, the glyph went to the filled green disc
+- Stop: the disc went red, no `claude.exe` left under the editor
+- Start: a new `claude.exe`, the disc went amber and then green
 - killing `claude.exe` from outside while idle: no banner, red glyph, the
   dialog showed "Stopped with an error", the error's first sentence and 2,046
   characters of stderr scrolled to the end

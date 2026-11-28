@@ -1,11 +1,10 @@
 /* SESSIONSTATUSCSS */
-/* The colours of the app's own status dots: enabled --app-success-foreground,
-   failed --app-error-foreground, idle the secondary colour. Starting is the
-   app's amber, --app-warning-accent: its --app-warning-foreground is the menu
-   foreground, a grey (#bfbfbf, measured in the lab), which showed "starting"
-   as one more grey. Set on the glyph itself, so the header button's hover (which
-   recolours the button) leaves the state showing; down sets none and wears the
-   button's own, like the idle buttons beside it. */
+/* Green running, red stopped (with an error or without), amber starting: the
+   app's own --app-success-foreground and --app-error-foreground, the colours of
+   its status dots, and its amber --app-warning-accent. Not
+   --app-warning-foreground: that is the menu foreground, a grey (#bfbfbf,
+   measured in the lab). Set on the glyph itself, so the header button's hover
+   (which recolours the button) leaves the state showing. */
 .cc-status-glyph {
     display: flex;
 }
@@ -20,13 +19,9 @@
     color: var(--app-warning-accent);
 }
 
-.cc-status-glyph.cc-status-failed,
-.__qHeadIcon.cc-status-failed {
-    color: var(--app-error-foreground);
-}
-
+.cc-status-glyph.cc-status-down,
 .__qHeadIcon.cc-status-down {
-    color: var(--app-secondary-foreground);
+    color: var(--app-error-foreground);
 }
 
 /* The dialog's medallion, tinted by the state instead of the accent: the same
@@ -39,12 +34,8 @@
     background: color-mix(in srgb, var(--app-warning-accent) 15%, transparent);
 }
 
-.__qHeadIcon.cc-status-failed {
-    background: color-mix(in srgb, var(--app-error-foreground) 15%, transparent);
-}
-
 .__qHeadIcon.cc-status-down {
-    background: color-mix(in srgb, var(--app-secondary-foreground) 15%, transparent);
+    background: color-mix(in srgb, var(--app-error-foreground) 15%, transparent);
 }
 
 .cc-status-dialog [hidden] {
