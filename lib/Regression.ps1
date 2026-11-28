@@ -33,7 +33,9 @@ function Get-PatchGuardMap {
 # held path Read-Text returns the held copy (lib/Io.ps1).
 function Get-InstalledGuards {
     param([Parameter(Mandatory)]$Ctx, [Parameter(Mandatory)][hashtable]$GuardMap)
-    $text = (@($Ctx.Js, $Ctx.WebJs, $Ctx.Css) | Where-Object { $_ -and (Test-Path $_) } |
+    # The panel scripts' file too (lib/PanelScripts.ps1), which a fresh run
+    # holds before it is ever on disk.
+    $text = (@($Ctx.Js, $Ctx.WebJs, $Ctx.Css, $Ctx.Panel) | Where-Object { $_ -and ((Get-HeldKey $_) -or (Test-Path $_)) } |
         ForEach-Object { Read-Text $_ }) -join "`n"
     @($GuardMap.Keys | Where-Object { $text.Contains($_) })
 }

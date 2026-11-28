@@ -2,7 +2,7 @@
  * each patch.ps1 concatenates. Only lists read from a file both sides share
  * belong here - a copy written down twice goes stale (see below). A patch not
  * listed is still parsed as the browser gets it by the lab selftest, which
- * checks every guarded script in the patched bundle. Every path is resolved
+ * checks every guarded script in the patched webview/cc-panel.html. Every path is resolved
  * against the repo root, so the check gives the same answer from any directory.
  */
 import fs from "node:fs";
@@ -29,10 +29,12 @@ export const SCRIPTS = {
     order: fs.readdirSync(path.join(root, "lib/js"))
       .filter((f) => f.endsWith(".js")).map((f) => f.slice(0, -3)).sort(),
     /* Each of these is its own file, injected into somebody else's script -
-       concatenating them is not a program, so only the escape scan applies.
-       They were not scanned at all before, and ccRow.js shipped a swallowed
-       backslash because of it. */
-    escapesOnly: true
+       concatenating them is not a program, so each is parsed on its own. */
+    each: true,
+    /* Not scripts but pieces spliced into a bundle's expression: an object
+       spread (lib/Mods.ps1) and the panel template's slot for
+       webview/cc-panel.html (lib/PanelScripts.ps1). */
+    slots: ["ccModsArg", "ccPanelSlot"]
   },
   "phone-queue": {
     /* One fragment that opens and closes its own <script>. */

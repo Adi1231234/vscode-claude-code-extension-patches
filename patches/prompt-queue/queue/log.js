@@ -8,9 +8,9 @@
      load-time localStorage access breaks the webview. All storage access
      is lazy: inside ccLog (runs after load) and openLogModal (on click). */
   var _ccLogs = [];
-  /* Newline as a char code, never as a backslash-n escape: this file is injected
-     into a template literal in extension.js, which would turn a backslash-n into
-     a real newline and break the string. fromCharCode(10) survives untouched. */
+  /* Newline as a char code: written while this file sat inside a template
+     literal in extension.js (until 2026-11-29), which turned a backslash-n
+     into a real newline. */
   var NL = String.fromCharCode(10);
 
   function ccLog(tag) {

@@ -1,4 +1,4 @@
-<script nonce="${__NONCE__}">/* ZOOM */
+<script nonce="__NONCE__">/* ZOOM */
 let _z=parseFloat(localStorage.getItem("__zoom")||"1");
 document.body.style.zoom=_z;
 window.addEventListener("wheel",function(e){

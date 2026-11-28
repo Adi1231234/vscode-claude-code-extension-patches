@@ -63,9 +63,10 @@ function Close-TextBatch { $script:Held.Clear(); $script:Batching = $false }
 # held with them, so it reaches the disk only when they do: a running editor
 # loads it as soon as it changes (patches/live-update), and one written by a run
 # that kept the install as it was would run new code against the old bundles.
-# Outside a batch it is written at once.
+# Outside a batch it is written at once. Empty is a text too: the panel
+# scripts' file starts every run that way (lib/PanelScripts.ps1).
 function Set-HeldText {
-    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Text)
+    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][AllowEmptyString()][string]$Text)
     if (-not $script:Batching) { Write-NewText $Path $Text; return }
     $key = [System.IO.Path]::GetFullPath($Path)
     if (-not $script:Held.ContainsKey($key)) {
@@ -77,7 +78,7 @@ function Set-HeldText {
 
 # Write-Text to a path whose folder may not exist yet.
 function Write-NewText {
-    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Text)
+    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][AllowEmptyString()][string]$Text)
     [void][System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName([System.IO.Path]::GetFullPath($Path)))
     Invoke-FileIo { [System.IO.File]::WriteAllText($Path, $Text, $script:Utf8NoBom) }
 }
@@ -95,6 +96,8 @@ function Save-TextBatch {
         $h = $script:Held[$key]
         $script:Held.Remove($key)
         if ([string]::Equals($h.Text, $h.Original, [StringComparison]::Ordinal)) { continue }
+        # A file of ours that was not there and stays empty is not written.
+        if ($null -eq $h.Original -and $h.Text -eq '') { continue }
         try { Write-NewText $key $h.Text } catch { $failed += "$key : $($_.Exception.Message)" }
     }
     $failed

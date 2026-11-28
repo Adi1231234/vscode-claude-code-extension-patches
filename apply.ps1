@@ -6,9 +6,10 @@
 # function taking the shared $Ctx (see lib/Extension.ps1). Patches are dot-sourced
 # and invoked one at a time, so each is independent, reusable, and testable.
 #
-# Order matters only where a patch anchors on another's output: the webview script
-# injections (zoom -> input-rtl -> prompt-queue) chain, so they run in that order,
-# and live-update runs last: it wraps every panel script. The rest is independent.
+# Order matters only where a patch anchors on another's output: the panel scripts
+# (zoom -> input-rtl -> prompt-queue, lib/PanelScripts.ps1) chain, so they run in
+# that order, and live-update runs last: its panel script goes after every other.
+# The rest is independent.
 #
 # Re-run after each extension update. Every patch is idempotent and fail-safe:
 # already-applied patches skip; a missing anchor skips instead of corrupting.

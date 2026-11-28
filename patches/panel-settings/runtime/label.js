@@ -5,10 +5,8 @@
    `unwrap` because these fields are signals, but not uniformly across versions
    - reading .value off a plain string would quietly yield undefined and cost
    the toast its only identifying line. The backslash is built rather than
-   written: this file is prepended to webview/index.js today, where a literal
-   one would be fine, but every other injected script in this repo lives inside
-   a template literal that would eat it, and the idiom should not differ per
-   file. */
+   written, the idiom of the days the panel scripts sat inside a template
+   literal in extension.js (until 2026-11-29). */
 function __ccSettingsSessionLabel(session) {
     try {
         var summary = __ccSettingsUnwrap(session.summary);

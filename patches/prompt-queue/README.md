@@ -514,10 +514,9 @@ A restore also forces `paused`, so between that and the pause rule above there
 is **no unattended scheduling at all** - chosen knowingly over a hold that
 silently lets some items through.
 
-> Injected JS lands inside a template literal in `extension.js`, so the queue
-> fragments must contain **no backticks and no `${`** (even in comments) - they
-> would break out of the string. `node --check` the *patched* `extension.js`
-> (not just the standalone script) to catch this.
+> The queue script goes to `webview/cc-panel.html` as written
+> (`lib/PanelScripts.ps1`), so what `tools/check-injected.mjs` parses is what
+> the panel runs.
 
 ## Tests
 

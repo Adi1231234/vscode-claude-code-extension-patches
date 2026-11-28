@@ -14,13 +14,20 @@ function module(dir, version) {
 }
 
 run({
-  async 'a panel built after the panel scripts changed gets the new ones'() {
+  /* The 2026-11-29 crash: new host code held the panel scripts back while
+     webview/index.js, read from disk, was already new. A panel is built from
+     the scripts on disk whatever else changed, with the bundle beside them. */
+  async 'a panel built after the panel scripts changed gets the new ones, new host code or not'() {
     const dir = fresh();
-    assert.strictEqual(globalThis.__ccLivePanel('N'), undefined, 'unchanged: the template keeps its own');
+    assert.strictEqual(globalThis.__ccPanelFile('N'), '<script nonce="N">/* A */1</script>');
     write(dir, 'var a=1;', script('/* B */22'));
-    assert.strictEqual(globalThis.__ccLivePanel('N'), '<script nonce="N">/* B */22</script>');
+    assert.strictEqual(globalThis.__ccPanelFile('N'), '<script nonce="N">/* B */22</script>');
     write(dir, 'var a=2;', script('/* C */333'));
-    assert.strictEqual(globalThis.__ccLivePanel('N'), undefined, 'host code changed too: it waits for the restart');
+    globalThis.__ccLiveDecide();
+    assert.strictEqual(globalThis.__ccPanelFile('N'), '<script nonce="N">/* C */333</script>',
+      'host code changed too: the restart waits, a new panel still gets the scripts on disk');
+    fs.rmSync(path.join(dir, 'webview', 'cc-panel.html'));
+    assert.strictEqual(globalThis.__ccPanelFile('N'), '', 'no file: no panel scripts, and no error');
   },
 
   async 'new panel scripts or a new webview bundle reload every panel'() {

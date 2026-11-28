@@ -20,41 +20,7 @@ function Add-StyleBlock {
     Write-Ok "$Label appended"
 }
 
-# Inject a <script> into extension.js right after the </script> that follows the
-# first of $Anchors found. Used for the chained webview scripts (input-rtl, queue).
-function Add-ScriptAfterMarker {
-    param($Ctx, [string]$Script, [string]$Guard, [string]$Label, [string[]]$Anchors)
-    $js = Read-Text $Ctx.Js
-    if ($js.Contains($Guard)) { Write-Skip "$Label already patched"; return }
-    # The bundle has to BE a <script> element. A patch that concatenates
-    # something ahead of the fragment which opens the tag drops that text
-    # outside it, and the browser renders the source on the page for the user to
-    # read - which is how a shared lib file, prepended instead of inserted after
-    # the opening fragment, ended up printed across a live panel.
-    if (-not $Script.TrimStart().StartsWith('<script')) {
-        Write-Miss "$Label does not open with <script> - something is concatenated before the fragment that opens it, and it would render as page text"
-        return
-    }
-    # Ordinal: .NET Framework's IndexOf(string) compares by culture, which is
-    # far slower over a 5 MB bundle and buys nothing for ASCII markers.
-    $at = -1
-    foreach ($a in $Anchors) { $at = $js.IndexOf($a, [StringComparison]::Ordinal); if ($at -ge 0) { break } }
-    if ($at -lt 0) { Write-Miss "$Label anchor not found ($($Anchors -join ' / '))"; return }
-    $end = $js.IndexOf('</script>', $at, [StringComparison]::Ordinal) + '</script>'.Length
-    Write-Text $Ctx.Js ($js.Substring(0, $end) + "`n        " + $Script + $js.Substring($end))
-    Write-Ok "$Label injected"
-}
-
-# Inject a <script> after a regex-matched tag (pattern must capture the tag as $1).
-# Used for zoom, which anchors on the webview's module <script> tag.
-function Add-ScriptAfterRegex {
-    param($Ctx, [string]$Script, [string]$Pattern, [string]$Guard, [string]$Label)
-    $js = Read-Text $Ctx.Js
-    if ($js.Contains($Guard)) { Write-Skip "$Label already patched"; return }
-    if ($js -notmatch $Pattern) { Write-Miss "$Label anchor not found"; return }
-    Write-Text $Ctx.Js ($js -replace $Pattern, "`$1`n        $Script")
-    Write-Ok "$Label injected"
-}
+# The panel scripts (Add-PanelScript) are in lib/PanelScripts.ps1.
 
 # Every chat surface in extension.js (editor tab / sidebar / session list)
 # installs the same webview message listener: log the message, hand it to the

@@ -1,6 +1,6 @@
-# Zoom (Ctrl+Scroll / pinch), persisted in localStorage. Injected after the
-# webview's module <script> tag. Must run before input-rtl / prompt-queue.
-# The runtime lives in zoom.js (formatted JS); this only fills __NONCE__ + injects.
+# Zoom (Ctrl+Scroll / pinch), persisted in localStorage. The first panel
+# script (lib/PanelScripts.ps1): it must run before input-rtl / prompt-queue.
+# The runtime lives in zoom.js (formatted JS); this only injects it.
 #
 # The tag is matched by what identifies it - a module script with a src - with
 # any attributes before the src: 2.1.310 gave it an id ahead of the nonce
@@ -9,6 +9,6 @@
 # chain (input-rtl, the queue, copy-message ...) down with it.
 function Invoke-Patch {
     param($Ctx)
-    $script = Get-InjectedJs (Join-Path $PSScriptRoot 'zoom.js') @{ '__NONCE__' = $Ctx.Nonce }
-    Add-ScriptAfterRegex $Ctx $script '(<script(?: [\w-]+="[^"]*")* src="[^"]*" type="module"></script>)' '/* ZOOM */' 'zoom'
+    $script = Get-InjectedJs (Join-Path $PSScriptRoot 'zoom.js')
+    Add-PanelScript $Ctx $script '/* ZOOM */' 'zoom' -First
 }

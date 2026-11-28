@@ -1,4 +1,4 @@
-<script nonce="${__NONCE__}">/* COPYMSG */(function(){
+<script nonce="__NONCE__">/* COPYMSG */(function(){
   /* A copy-to-clipboard icon on every message YOU sent. Claude's replies are
      not decorated: the app draws its own "Copy response" button on those since
      2.1.278, and it has no copy for the user's own message. Two placements:

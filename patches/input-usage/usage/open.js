@@ -1,4 +1,4 @@
-<script nonce="${__NONCE__}">/* INPUTUSAGE */(function(){
+<script nonce="__NONCE__">/* INPUTUSAGE */(function(){
   /* How much of the 5-hour and the weekly usage is left, on a thin line at the
      very bottom of the composer box: "Session 77% left · Weekly 60% left".
 

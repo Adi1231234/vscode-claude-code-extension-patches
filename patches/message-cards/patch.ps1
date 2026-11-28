@@ -38,7 +38,7 @@ function Invoke-Patch {
         (Join-Path $PSScriptRoot 'cards/observe.js')
     )
     $script = ($parts | ForEach-Object { Read-Text $_ }) -join ''
-    $x = Expand-CssClasses $Ctx (Expand-JsTokens $script ([ordered]@{ '__NONCE__' = $Ctx.Nonce }))
+    $x = Expand-CssClasses $Ctx $script
     if ($x.Missing.Count) { Write-Miss "message-cards JS: no single app class for $($x.Missing -join ', ')"; return }
-    Add-ScriptAfterMarker $Ctx $x.Text '/* MSGCARDS */' 'message-cards JS' @('/* COPYMSG */', '/* QUEUE */', '/* INPUTRTL */', '/* ZOOM */')
+    Add-PanelScript $Ctx $x.Text '/* MSGCARDS */' 'message-cards JS' -After @('/* COPYMSG */', '/* QUEUE */', '/* INPUTRTL */', '/* ZOOM */')
 }

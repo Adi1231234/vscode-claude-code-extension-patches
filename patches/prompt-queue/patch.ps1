@@ -25,6 +25,6 @@ function Invoke-Patch {
 
     $order = Get-Content (Join-Path $PSScriptRoot 'order.json') -Raw | ConvertFrom-Json
     $script = ($order | ForEach-Object { Read-Text (Join-Path $repo $_) }) -join ''
-    $script = Expand-JsTokens $script ([ordered]@{ '__NONCE__' = $Ctx.Nonce; '__PVHASH__' = $Ctx.PvHash })
-    Add-ScriptAfterMarker $Ctx $script '/* QUEUE */' 'queue JS' @('/* INPUTRTL */', '/* ZOOM */')
+    $script = Expand-JsTokens $script ([ordered]@{ '__PVHASH__' = $Ctx.PvHash })
+    Add-PanelScript $Ctx $script '/* QUEUE */' 'queue JS' -After @('/* INPUTRTL */', '/* ZOOM */')
 }

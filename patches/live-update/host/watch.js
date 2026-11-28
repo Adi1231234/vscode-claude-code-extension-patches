@@ -1,7 +1,7 @@
 /* live-update, host: told by the system when apply.ps1 writes the extension.
 
    One watch per folder: the extension's own (extension.js), webview/
-   (index.js, index.css) and cc-host/ (the host modules). apply.ps1 writes them
+   (index.js, index.css, the patches' cc-panel.html) and cc-host/ (the host modules). apply.ps1 writes them
    one after another at the end of a run, so the decision waits until nothing
    has been written for SETTLE_MS and is then taken once (decide.js). The
    watches live as long as this host; they do not keep it running. */
@@ -29,7 +29,7 @@ globalThis.__ccLiveWatching = globalThis.__ccLiveWatching || (function () {
     }
 
     watch(D.dir, function (n) { return n === "extension.js"; });
-    watch(path.join(D.dir, "webview"), function (n) { return n === "index.js" || n === "index.css"; });
+    watch(path.join(D.dir, "webview"), function (n) { return n === "index.js" || n === "index.css" || n === "cc-panel.html"; });
     watch(path.join(D.dir, "cc-host"), function (n) { return /\.js$/.test(n); });
     return true;
 })();

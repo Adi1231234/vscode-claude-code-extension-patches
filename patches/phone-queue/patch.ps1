@@ -9,7 +9,7 @@
 #                    edits to the CLI spawn: the mods folder (lib/Mods.ps1,
 #                    shared) and the server's address (env, last, so it wins
 #                    over one inherited from whatever started the editor)
-#   extension.js     the panel script (webview/link.js), after the queue's,
+#   cc-panel.html    the panel script (webview/link.js), after the queue's,
 #                    because it drives window.__qRemote, which that one defines
 #
 # Mods need Claude Code 2.1.287 or later; on an older CLI the flag is accepted
@@ -33,7 +33,7 @@ function Invoke-Patch {
     # The panel half drives the queue's own surface; without the queue's script
     # there is nothing to drive, and a host with no panel half would answer
     # every /queue with a timeout.
-    if (-not $js.Contains('/* QUEUE */')) { Write-Miss 'the prompt-queue panel script is not there - nothing for /queue to drive'; return }
+    if (-not (Read-Text $Ctx.Panel).Contains('/* QUEUE */')) { Write-Miss 'the prompt-queue panel script is not there - nothing for /queue to drive'; return }
 
     # The env assignment beside pathToClaudeCodeExecutable / executableArgs in
     # the SDK options spawnClaude builds. It sits in spawnClaude's own body,
@@ -66,6 +66,6 @@ function Invoke-Patch {
     Write-Text $Ctx.Js ("/* PHONEQUEUEHOST */`n" + $hostJs + "`n" + $js)
     Write-Ok "/queue host + mod ($modDir)"
 
-    $link = Get-InjectedJs (Join-Path $PSScriptRoot 'webview/link.js') @{ '__NONCE__' = $Ctx.Nonce }
-    Add-ScriptAfterMarker $Ctx $link.Trim() '/* PHONEQUEUE */' '/queue panel link' @('/* QUEUE */')
+    $link = Get-InjectedJs (Join-Path $PSScriptRoot 'webview/link.js')
+    Add-PanelScript $Ctx $link.Trim() '/* PHONEQUEUE */' '/queue panel link' -After @('/* QUEUE */')
 }

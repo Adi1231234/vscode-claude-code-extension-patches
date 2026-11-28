@@ -16,9 +16,8 @@ function Invoke-Patch {
     )
     $script = ($parts | ForEach-Object { Read-Text $_ }) -join ''
     $script = Expand-JsTokens $script ([ordered]@{
-        '__NONCE__'    = $Ctx.Nonce
         '__MSGINPUT__' = $Ctx.MessageInputClass
         '__MIRROR__'   = $Ctx.MentionMirrorClass
     })
-    Add-ScriptAfterMarker $Ctx $script '/* INPUTRTL */' 'input-rtl' @('/* ZOOM */')
+    Add-PanelScript $Ctx $script '/* INPUTRTL */' 'input-rtl' -After @('/* ZOOM */')
 }

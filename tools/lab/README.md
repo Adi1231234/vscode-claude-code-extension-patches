@@ -17,7 +17,7 @@ node tools/lab/selftest/run.mjs --no-editor   # ...when the editor cannot start
 
 **When the editor will not start**, `--no-editor` runs everything that reads the
 bundle rather than the panel: every module and patch parses, every guard landed,
-the injected scripts survive their template literal, `apply.ps1` is idempotent,
+every panel script parses as the panel gets it, `apply.ps1` is idempotent,
 a throwing patch is reported without stopping the others, and a missing anchor
 writes nothing. Only the width section needs a panel. The reason this exists:
 a VS Code installer holding the `vscode-updating` mutex blocks every launch for as
@@ -59,7 +59,7 @@ else, and from the outside it looks exactly like the panel failing to register.
 
 **If you have just arrived:** `node tools/lab/selftest/run.mjs --fresh` builds a
 lab from nothing and checks the whole chain - every module and patch parses, every
-patch guard landed, the injected scripts survive the template literal they live in,
+patch guard landed, every panel script parses as the panel gets it,
 the panel width can be set exactly, `apply.ps1` is idempotent and refuses a
 half-applied run, a missing anchor leaves the bundle untouched, and the working
 tree is clean afterwards. It takes a couple of minutes, costs nothing, and leaves

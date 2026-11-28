@@ -1,4 +1,4 @@
-<script nonce="${__NONCE__}">/* MSGCARDS */(function(){
+<script nonce="__NONCE__">/* MSGCARDS */(function(){
   /* Every action in its own place, as one card - the two parts CSS cannot do:
      the badge's word (how long a command took, or how it exited), read off the
      session store, and a "Show all" where a clamp really hides something.
