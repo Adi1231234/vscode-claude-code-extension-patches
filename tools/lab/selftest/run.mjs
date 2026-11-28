@@ -41,9 +41,12 @@ const check = (name, ok, detail = '') => {
 };
 const head = (title) => console.log(`\n== ${title} ==`);
 /* Both streams: lab.mjs says what it did on stderr and prints its JSON on stdout,
-   so reading only stdout loses every line these checks are about. */
+   so reading only stdout loses every line these checks are about. Every call
+   names this suite's lab: without --port, `up` brought up (or reused) the
+   default-port lab while every check below read and rewrote the one at --port. */
 const lab = (...args) => {
-    const r = spawnSync(process.execPath, [join(REPO, 'tools/lab/lab.mjs'), ...args], { encoding: 'utf8', cwd: REPO });
+    const own = [`--port=${port}`, `--version=${version}`];
+    const r = spawnSync(process.execPath, [join(REPO, 'tools/lab/lab.mjs'), ...args, ...own], { encoding: 'utf8', cwd: REPO });
     return String(r.stdout || '') + String(r.stderr || '');
 };
 
