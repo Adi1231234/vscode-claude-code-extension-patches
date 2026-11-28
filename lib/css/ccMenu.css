@@ -49,6 +49,26 @@
     background: var(--app-list-hover-background, rgba(255, 255, 255, 0.06));
 }
 .cc-menu-label { white-space: nowrap; }
+/* An item's glyph (header-fit lists the header's folded buttons with theirs).
+   The app's own menus put an icon in the secondary colour, in a box that lines
+   the labels up, and brighten it with the row; 16px keeps the row at the
+   command menu's height. */
+.cc-menu-icon {
+    display: flex;
+    flex: none;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    color: var(--app-secondary-foreground);
+}
+.cc-menu-icon svg {
+    width: 16px;
+    height: 16px;
+}
+.cc-menu-item:hover .cc-menu-icon,
+.cc-menu-item:focus .cc-menu-icon { color: inherit; }
 .cc-menu-hint {
     flex: 1 1 auto;
     min-width: 0;

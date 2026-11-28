@@ -1,0 +1,23 @@
+/* HEADERFITCSS */
+/* The header's folded items (runtime/fit.js writes data-cc-out on each) and
+   the overflow button that lists them (data-cc-in while anything is folded).
+
+   Folded is out of the row and invisible, never display:none: the item keeps
+   its box, so the fitter reads its width the same folded or not, and a size
+   change while folded (the files size growing) still reaches the
+   ResizeObserver. visibility:hidden also takes it out of the tab order and the
+   accessibility tree, where the menu stands in for it. */
+.{{iconButton@iconButton16}}[data-cc-out],
+.cc-cf[data-cc-out],
+.cc-cf-size[data-cc-out],
+.cc-hf-more:not([data-cc-in]) {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* A header item like the icon buttons beside it, which never shrink. */
+.cc-hf-more {
+    display: flex;
+    flex-shrink: 0;
+}

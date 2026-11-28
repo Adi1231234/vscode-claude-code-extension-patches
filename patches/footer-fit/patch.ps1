@@ -70,7 +70,8 @@ function Invoke-Patch {
         '__SLASH__'  = "menuButton_$($Ctx.FooterHash)"
     }
     # The menu is placed in the panel's zoom (lib/js/ccPlace.js, shared; the first copy in wins).
-    $files = @((Get-LibJsPath 'ccPlace.js')) +
+    # The three-dots glyph is shared with header-fit (lib/js/ccDots.js).
+    $files = @((Get-LibJsPath 'ccPlace.js'), (Get-LibJsPath 'ccDots.js')) +
         (@('cut.js', 'fold.js', 'menu-items.js', 'menu.js', 'more.js') | ForEach-Object { Join-Path $PSScriptRoot "runtime/$_" })
     $runtime = ($files | ForEach-Object { Read-Text $_ }) -join "`n"
     Write-Text $Ctx.WebJs ("/* FOOTERFIT */`n" + (Expand-JsTokens $runtime $app) + "`n" + $wc)

@@ -77,6 +77,12 @@ machine), `--port N` (default 9555), `--width N` (panel width for `up` /
 `repatch`), `--code <path to Code.exe>` (default: the usual install locations).
 `--help` prints all of it. Needs Windows, VS Code and Node 22+.
 
+**Pick a port of your own when another chat may have a lab up.** A lab folder
+is named by version and port only (`%TEMP%\cc-lab\2.1.332-p9555`), so whatever
+lab holds the port counts as yours, whichever worktree started it - and
+`repatch` or the selftest then rewrite its bundles with your code. Pass the
+same `--port` to every call, `selftest/run.mjs --port=N` included.
+
 ## Width is a test parameter
 
 `up` opens the panel as an editor tab, which is **wide** - and anything the
