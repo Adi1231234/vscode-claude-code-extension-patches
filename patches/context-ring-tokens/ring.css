@@ -1,0 +1,23 @@
+/* CTXTOKENSCSS */
+/* The ring's button is a fixed 26px square in the footer
+   (.inputFooterV2 .usageButtonV2, specificity 0,2,0); with the label in it, it
+   takes the label's width. One class more wins without !important. */
+.{{inputFooterV2}} .{{usageButtonV2}}.{{usage@pie}} {
+    width: auto;
+}
+
+/* Copies the prompt-cache clock beside it ("59m"): no gap after the glyph, 8px
+   before the button's end, digits of one width. Size and colour come from the
+   button already (the footer's 0.85em, the primary foreground). */
+.cc-ctx-label {
+    padding-right: 8px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* When the row runs out of room the number goes first and the ring stays:
+   compact is the first rung patches/footer-fit adds past the app's own top
+   stage, the same moment the permission mode drops its label. */
+[data-cc-fit~="compact"] .cc-ctx-label {
+    display: none;
+}
