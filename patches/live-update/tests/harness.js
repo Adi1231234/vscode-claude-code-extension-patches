@@ -7,6 +7,11 @@ const path = require('path');
 const HOST = path.join(__dirname, '..', 'host');
 const LIB = path.join(__dirname, '..', '..', '..', 'lib', 'js');
 const TICK = '`';
+const RESTART = 'workbench.action.restartExtensionHost';
+
+/* Where remote.js notes a chat's Remote Control, away from the real one. */
+process.env.LOCALAPPDATA = fs.mkdtempSync(path.join(os.tmpdir(), 'live-app-'));
+const MARKS = path.join(process.env.LOCALAPPDATA, 'claude-code-patches', 'live-update', 'remote-control');
 
 /* setTimeout / clearTimeout that only move when the test says so. */
 const clock = { now: 0, seq: 0, timers: [] };
@@ -58,6 +63,7 @@ const req = (m) => (m === 'vscode' ? vs : require(m));
 const bundle = (host, run) => host + '\nvar html=' + TICK + '<html>$' + '{globalThis.__ccLivePanel?.(p)??' +
   TICK + run + TICK + '}</html>' + TICK + ';\n';
 const script = (body) => '<script nonce="$' + '{p}">' + body + '</script>';
+const write = (dir, host, run) => fs.writeFileSync(path.join(dir, 'extension.js'), bundle(host, run));
 
 /* A fresh extension folder and a fresh copy of the runtime, minus the watcher. */
 function fresh(host = 'var a=1;', run = script('/* A */1')) {
@@ -67,7 +73,7 @@ function fresh(host = 'var a=1;', run = script('/* A */1')) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'live-'));
   fs.mkdirSync(path.join(dir, 'webview'));
   fs.mkdirSync(path.join(dir, 'cc-host'));
-  fs.writeFileSync(path.join(dir, 'extension.js'), bundle(host, run));
+  write(dir, host, run);
   fs.writeFileSync(path.join(dir, 'webview', 'index.js'), 'web1');
   fs.writeFileSync(path.join(dir, 'webview', 'index.css'), 'css1');
   new Function('require', fs.readFileSync(path.join(LIB, 'ccHostModules.js'), 'utf8'))(req);
@@ -89,20 +95,18 @@ const SWEEP = 'let o=[...this.channels.keys(),...this.pendingChannels.keys()]' +
 
 /* A panel's comms object, shaped like upstream's: send() goes through the
    edit live-update makes there, closeChannel() is noted, init() is the sweep,
-   mayRestartNow() upstream's own check. */
+   toggleRemoteControl() is noted. */
 function comms(channels = {}) {
   const c = {
-    out: [], closed: [],
+    out: [], closed: [], toggled: [],
     channels: new Map(Object.entries(channels)),
     pendingChannels: new Map(),
     outstandingRequests: new Map(),
+    activeOAuthQuery: null,
     send(f) { if (globalThis.__ccLive.hold(this, f)) return; this.out.push(f); },
     closeChannel(id) { this.closed.push(id); this.channels.delete(id); return Promise.resolve(); },
-    init: new Function(SWEEP),
-    mayRestartNow(ch) {
-      const rc = ch.remoteControlState && ch.remoteControlState.status;
-      return ch.atRest && rc !== 'connected' && rc !== 'connecting';
-    }
+    toggleRemoteControl(id, on) { this.toggled.push([id, on]); return Promise.resolve(); },
+    init: new Function(SWEEP)
   };
   return c;
 }
@@ -134,4 +138,4 @@ async function run(tests) {
   process.exit(failed ? 1 : 0);
 }
 
-module.exports = { advance, vs, fresh, bundle, script, comms, ask, view, io, run };
+module.exports = { RESTART, MARKS, advance, vs, fresh, bundle, script, write, comms, ask, view, io, run };

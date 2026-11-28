@@ -61,17 +61,29 @@ What it did and why is written to the **Claude Code Patches** output channel
    `cc-host/`, settled for 1.5 s (`host/watch.js`), then `host/decide.js`.
    `apply.ps1` writes each file once, at the end of a run (`lib/Io.ps1`), the
    host modules together with the bundles.
-4. **The restart** (`host/restart.js`). It waits while any channel fails
-   upstream's own `mayRestartNow`, the check upstream makes before it restarts
-   a process itself: `atRest` false (a turn, a queued message, a background
-   task), a sign-in running, or Remote Control connected or connecting, which a
-   restart would cut off. A process still starting (`processStarted`) and a
-   debug session count too. Every frame sent to
-   a panel looks again, and so does a debug session's end. After 10 s of rest
-   the panels keep their drafts, then `workbench.action.restartExtensionHost`
-   runs. That command never answers the host it stops: the call ends
-   `Canceled`. An answer means something in the window turned it down; from
-   then on only the notification's button asks.
+4. **The restart** (`host/restart.js`). It waits while any channel has
+   `atRest` false (a turn, a queued message, a background task), a sign-in
+   running or Remote Control still connecting, while a process is still
+   starting (`processStarted`), and while a debug session runs. The Output
+   view ("Claude Code Patches") names what it waits for each time that
+   changes. Every frame sent to a panel looks again, and so does a debug
+   session's end. After 10 s of rest the panels keep their drafts, then
+   `workbench.action.restartExtensionHost` runs. That command never answers
+   the host it stops: the call ends `Canceled`. An answer means something in
+   the window turned it down; from then on only the notification's button asks.
+   - A **connected** Remote Control does not hold it, unlike upstream's own
+     `mayRestartNow`. With `remoteControlAtStartup` every chat is connected for
+     as long as it is open, so the first version, which used that check, never
+     restarted (measured 2026-11-28 in a real window: both chats idle for four
+     minutes, the restart still waiting). Instead `host/remote.js` notes each
+     chat that has it on (an empty file per session under
+     `%LOCALAPPDATA%\claude-code-patches\live-update\remote-control`) and turns
+     it back on with upstream's own toggle once that chat runs again and its
+     launch has decided about Remote Control. A resumed chat reattaches to the
+     phone's bridge session: same `cse_` session, its message count went on,
+     connected about 4 s after the launch.
+   - `atRest` also has to come back after a turn: `patches/at-rest-metadata`
+     stops the CLI's status-line clear after a turn from counting as work.
 5. **Drafts.** Kept in `localStorage` (shared by every panel of a window), read
    once the new page's connection has its `init` answer (which carries the
    key), put back only into an empty box, and only if under 2 minutes old
@@ -107,5 +119,6 @@ What it did and why is written to the **Claude Code Patches** output channel
 
 ## Tests
 
-`node tests/handover.test.js` and `node tests/update.test.js` (in the pull
-request check): the host half with `vscode` stubbed, on a clock the tests move.
+`node tests/handover.test.js`, `update.test.js`, `gate.test.js` (what holds a
+restart) and `remote.test.js` (Remote Control across one), in the pull
+request check: the host half with `vscode` stubbed, on a clock the tests move.

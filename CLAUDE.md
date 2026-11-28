@@ -487,9 +487,14 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
   page's `init` sweep stays upstream's and spares only that channel and its
   waiting requests: skipping the sweep left the old page's other channels,
   requests and voice input open. A host module is swapped in place. Any other
-  host code waits until upstream's own `mayRestartNow` holds for every channel
-  (at rest, no sign-in, no Remote Control connected), no process is starting
-  and no debug session runs, then the extension host restarts, drafts kept.
+  host code waits until every channel is at rest, with no sign-in and no
+  Remote Control still connecting, no process is starting and no debug session
+  runs, then the extension host restarts, drafts kept. Not upstream's
+  `mayRestartNow`: it also waits for a *connected* Remote Control, which
+  `remoteControlAtStartup` keeps on in every chat, so the restart never came;
+  live-update turns it back on after the restart instead, on the same phone
+  session. And `atRest` only comes back after a turn with
+  `patches/at-rest-metadata` (the CLI's post-turn `task_summary` read as work).
   So host code that changes often
   belongs in a host module (`lib/HostModule.ps1`), and a panel script has to be
   a plain `<script nonce="${nonce}">` block in the template or live-update

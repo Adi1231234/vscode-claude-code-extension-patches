@@ -6,6 +6,7 @@
   "frames.js",
   "handover.js",
   "views.js",
+  "remote.js",
   "restart.js",
   "decide.js",
   "watch.js",
