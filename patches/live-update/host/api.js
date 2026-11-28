@@ -14,5 +14,5 @@ globalThis.__ccLive = globalThis.__ccLive || (function () {
         return H.hold(comms, frame);
     }
 
-    return { hold: hold, keeps: H.keeps, reply: H.reply, take: H.take };
+    return { hold: hold, keeps: H.keeps, spare: H.spare, reply: H.reply, take: H.take };
 })();

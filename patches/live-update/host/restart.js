@@ -2,9 +2,12 @@
    extension host once no Claude in this window is working.
 
    A restart ends every claude.exe this window runs, so it waits until every
-   channel of every panel is at rest - upstream's own `atRest`, which a turn,
-   a queued message and a running background task all hold false - with no
-   process still starting and no debug session running (a debugger may live in
+   channel of every panel may end - upstream's own `mayRestartNow`, the check
+   it makes before it restarts a process itself: at rest (a turn, a queued
+   message and a running background task all hold `atRest` false), no sign-in
+   running on it, and no Remote Control connected or connecting, which a
+   restart would cut off. And with no process still starting (upstream's
+   `processStarted`) and no debug session running (a debugger may live in
    this host). Then it waits QUIET_MS more, and looks again.
 
    Nothing polls. Every frame a panel is sent passes api.js, which pokes
@@ -22,11 +25,16 @@ globalThis.__ccLiveRestart = globalThis.__ccLiveRestart || (function () {
     var QUIET_MS = 10000, LOOK_MS = 200, STASH_MS = 300;
     var wanted = null, quiet = null, look = null, going = false, declined = false;
 
+    function mayEnd(c, ch) {
+        if (!ch) return true;
+        return typeof c.mayRestartNow === "function" ? !!c.mayRestartNow(ch) : ch.atRest !== false;
+    }
+
     function working() {
         var busy = false;
         globalThis.__ccLiveViews.eachComms(function (c) {
-            if (c.pendingChannels && c.pendingChannels.size) busy = true;
-            if (c.channels) c.channels.forEach(function (ch) { if (ch && ch.atRest === false) busy = true; });
+            if (c.pendingChannels) c.pendingChannels.forEach(function (p) { if (p && p.processStarted) busy = true; });
+            if (c.channels) c.channels.forEach(function (ch) { if (!mayEnd(c, ch)) busy = true; });
         });
         return busy || !!vscode.debug.activeDebugSession;
     }

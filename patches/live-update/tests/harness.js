@@ -76,8 +76,20 @@ function fresh(host = 'var a=1;', run = script('/* A */1')) {
   return dir;
 }
 
+/* Upstream's init sweep (2.1.332) for a page that booted with no channel, with
+   the two edits live-update makes in it, read from their files. */
+const edit = (name, from, to) =>
+  fs.readFileSync(path.join(__dirname, '..', 'edits', name + '.js'), 'utf8').trim().split(from).join(to);
+const SWEEP = 'let o=[...this.channels.keys(),...this.pendingChannels.keys()]' +
+  '.filter((i)=>i!==this.startedChat?.channelId' + edit('sweep', '__ID__', 'i') + ');' +
+  'let s=[...this.outstandingRequests.values()];' + edit('spare', '__LIST__', 's') +
+  'this.outstandingRequests.clear();' +
+  'for(let i of s)i.reject(Error("The client reloaded before this request was answered"));' +
+  'for(let i of o)this.closeChannel(i,!1);';
+
 /* A panel's comms object, shaped like upstream's: send() goes through the
-   edit live-update makes there, closeChannel() is noted. */
+   edit live-update makes there, closeChannel() is noted, init() is the sweep,
+   mayRestartNow() upstream's own check. */
 function comms(channels = {}) {
   const c = {
     out: [], closed: [],
@@ -85,9 +97,22 @@ function comms(channels = {}) {
     pendingChannels: new Map(),
     outstandingRequests: new Map(),
     send(f) { if (globalThis.__ccLive.hold(this, f)) return; this.out.push(f); },
-    closeChannel(id) { this.closed.push(id); this.channels.delete(id); return Promise.resolve(); }
+    closeChannel(id) { this.closed.push(id); this.channels.delete(id); return Promise.resolve(); },
+    init: new Function(SWEEP),
+    mayRestartNow(ch) {
+      const rc = ch.remoteControlState && ch.remoteControlState.status;
+      return ch.atRest && rc !== 'connected' && rc !== 'connecting';
+    }
   };
   return c;
+}
+
+/* A request the host is waiting on, the way upstream's sendRequest keeps it. */
+function ask(c, requestId, channelId) {
+  const r = { requestId, rejected: null };
+  c.outstandingRequests.set(requestId, { resolve() {}, reject(e) { r.rejected = e.message; } });
+  c.send({ type: 'request', requestId, channelId });
+  return r;
 }
 
 /* A view the hook has seen; posted messages are noted. */
@@ -109,4 +134,4 @@ async function run(tests) {
   process.exit(failed ? 1 : 0);
 }
 
-module.exports = { advance, vs, fresh, bundle, script, comms, view, io, run };
+module.exports = { advance, vs, fresh, bundle, script, comms, ask, view, io, run };

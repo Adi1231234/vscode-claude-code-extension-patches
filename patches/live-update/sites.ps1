@@ -15,9 +15,11 @@ function Set-LiveUpdateSite {
 }
 
 # The comms class in extension.js: every frame to the panel passes send(); the
-# init of a page that booted with no channel closes them all; init_response
-# answers it; launch_claude starts a process. The `this` of all four is the
-# panel's comms object.
+# init of a page that booted with no channel sweeps what the old page left -
+# its channels, the requests it never answered, its own requests, voice input
+# - and spares the started chat, and with these two edits the kept channel
+# and its requests too; init_response answers it; launch_claude starts a
+# process. The `this` of all of them is the panel's comms object.
 function Edit-LiveUpdateHost {
     param([string]$Js)
     $sites = @(
@@ -25,8 +27,11 @@ function Edit-LiveUpdateHost {
            Rx = '(send\(([\w$]+)\)\{)(?=if\(this\.heldForStartedChat\(\2\)\)return;)'
            With = '${1}' + (Get-LiveUpdateEdit 'send' @{ '__ARG__' = '${2}' }) }
         @{ Label = 'the init channel sweep'
-           Rx = '(if\(this\.clientInitImpliesFreshClient&&![\w$]+\.channelId)(?=\)\{)'
-           With = '${1}' + (Get-LiveUpdateEdit 'sweep') }
+           Rx = '(\[\.\.\.this\.channels\.keys\(\),\.\.\.this\.pendingChannels\.keys\(\)\]\.filter\(\(([\w$]+)\)=>\2!==this\.startedChat\?\.channelId)(?=\))'
+           With = '${1}' + (Get-LiveUpdateEdit 'sweep' @{ '__ID__' = '${2}' }) }
+        @{ Label = 'the init request sweep'
+           Rx = '(let ([\w$]+)=\[\.\.\.this\.outstandingRequests\.values\(\)\];)(this\.outstandingRequests\.clear\(\);)(?=for\(let ([\w$]+) of \2\)\4\.reject\(Error\("The client reloaded before this request was answered"\)\))'
+           With = '${1}' + (Get-LiveUpdateEdit 'spare' @{ '__LIST__' = '${2}' }) + '${3}' }
         @{ Label = 'init_response'
            Rx = '(\{type:"init_response",)(?=startedChannelId:)'
            With = '${1}' + (Get-LiveUpdateEdit 'reply') }

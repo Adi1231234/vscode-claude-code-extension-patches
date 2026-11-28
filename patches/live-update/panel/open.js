@@ -6,4 +6,4 @@
      The host asks (host/views.js, host/restart.js); nothing here runs until it
      does, and a rebuilt page reads its draft once, when its composer is up.
 
-     Sections: open (here), draft, reload. */
+     Sections: open (here), shown, draft, reload. */

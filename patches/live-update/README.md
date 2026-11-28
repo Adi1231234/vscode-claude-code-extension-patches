@@ -37,32 +37,46 @@ What it did and why is written to the **Claude Code Patches** output channel
    may lean on new host code.
 2. **The handover.** 2.1.331 added a way to hand a chat started in one page to
    the next (`heldForStartedChat`, `tookStartedChat`, `takeStartedChannelId`).
-   Four edits in the comms class and two in the webview reuse it
+   Five edits in the comms class and two in the webview reuse it
    (`sites.ps1`, `edits/*.js`):
-   - the panel asks for its own rebuild (`ccLiveReload`: session, channel, draft key);
-   - the host keeps that channel out of the `init` sweep, holds what is sent to
-     it, and answers `init_response` with `ccLive: {channelId, draft}`;
+   - the panel asks for its own rebuild (`ccLiveReload`: session, channel, draft
+     key); a page still booting asks once it shows a conversation;
+   - the `init` sweep of the new page runs as upstream wrote it, but spares that
+     channel the way it spares a started chat, and the requests it is waiting on
+     (`keeps`, `spare`). Everything else the old page left goes as always: its
+     other channels, its other requests, its own requests to the host, voice
+     input;
+   - the host holds what is sent to the channel meanwhile, and answers
+     `init_response` with `ccLive: {channelId, draft}`;
    - the new page launches on that channel, and the host replays what it missed
      (`host/frames.js`): the status snapshot, the `init` of a turn still open,
-     the stream since `message_start`, what it held, and every request still
-     waiting for an answer (a permission prompt). Nothing finished is replayed;
-   - a page that does not come back within 60 s, or launches another channel,
-     lets go of the kept one (`closeChannel`).
+     the stream since `message_start`, what it held, and then the channel's
+     requests still waiting for an answer (a permission prompt). Nothing
+     finished is replayed;
+   - a page that does not come back within 60 s, or launches another channel or
+     another conversation, lets go of the kept one (`closeChannel`). Upstream
+     refuses a launch on an id still taken, so its own launch waits until the
+     kept one is gone.
 3. **Watching, not polling.** `fs.watch` on the extension folder, `webview/` and
    `cc-host/`, settled for 1.5 s (`host/watch.js`), then `host/decide.js`.
    `apply.ps1` writes each file once, at the end of a run (`lib/Io.ps1`), the
    host modules together with the bundles.
-4. **The restart** (`host/restart.js`). A Claude works while its comms has a
-   channel starting or a channel whose `atRest` is false (a turn, a queued
-   message, a background task); a debug session counts too. Every frame sent to
+4. **The restart** (`host/restart.js`). It waits while any channel fails
+   upstream's own `mayRestartNow`, the check upstream makes before it restarts
+   a process itself: `atRest` false (a turn, a queued message, a background
+   task), a sign-in running, or Remote Control connected or connecting, which a
+   restart would cut off. A process still starting (`processStarted`) and a
+   debug session count too. Every frame sent to
    a panel looks again, and so does a debug session's end. After 10 s of rest
    the panels keep their drafts, then `workbench.action.restartExtensionHost`
    runs. That command never answers the host it stops: the call ends
    `Canceled`. An answer means something in the window turned it down; from
    then on only the notification's button asks.
-5. **Drafts.** Kept in `localStorage` (shared by every panel of a window), put
-   back only into an empty box, and only if under 2 minutes old
-   (`panel/draft.js`).
+5. **Drafts.** Kept in `localStorage` (shared by every panel of a window), read
+   once the new page's connection has its `init` answer (which carries the
+   key), put back only into an empty box, and only if under 2 minutes old
+   (`panel/draft.js`). One never read back (its page was closed) is removed by
+   the next page that boots.
 
 ## Measured (lab, 2.1.332, 2026-11-28)
 
@@ -75,6 +89,9 @@ What it did and why is written to the **Claude Code Patches** output channel
   channels, and its header button was answered by the new copy.
 - A host change while a 35 s command ran: the restart waited, came 10 s after
   the turn ended, and the session and the draft came back on a new `claude.exe`.
+- Again with the narrower sweep: a reload with a permission prompt waiting
+  showed Claude working, asked the prompt again, and the answer given in the
+  new page reached the same `claude.exe`.
 
 ## Limits
 

@@ -48,7 +48,7 @@ function Get-LiveUpdatePanelScript {
     # The store and message-box finders, write-only-on-change, the one observer,
     # the session store as pushes: self-guarded, so copies after the first are no-ops.
     $parts += @('ccStore.js', 'ccDom.js', 'ccWatch.js', 'ccSession.js') | ForEach-Object { Get-LibJsPath $_ }
-    $parts += @('draft.js', 'reload.js') | ForEach-Object { Join-Path $PSScriptRoot "panel\$_" }
+    $parts += @('shown.js', 'draft.js', 'reload.js') | ForEach-Object { Join-Path $PSScriptRoot "panel\$_" }
     $script = ($parts | ForEach-Object { Read-Text $_ }) -join "`n"
     Expand-JsTokens $script @{ '__NONCE__' = $Nonce }
 }

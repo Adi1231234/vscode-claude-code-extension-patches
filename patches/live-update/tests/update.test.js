@@ -82,6 +82,27 @@ run({
     assert.deepStrictEqual(vs.ran, [RESTART]);
   },
 
+  async 'Remote Control or a process starting holds the restart too'() {
+    const dir = fresh();
+    const ch = { atRest: true, remoteControlState: { status: 'connected' } };
+    const c = comms({ c1: ch });
+    c.pendingChannels.set('p1', { processStarted: false });
+    view({}, c);
+    write(dir, 'var a=22;', script('/* A */1'));
+    globalThis.__ccLiveDecide();
+    await advance(60000);
+    assert.deepStrictEqual(vs.ran, [], 'the phone is still connected');
+    ch.remoteControlState = { status: 'disconnected' };
+    c.pendingChannels.set('p1', { processStarted: true });
+    globalThis.__ccLiveRestart.poke();
+    await advance(60000);
+    assert.deepStrictEqual(vs.ran, [], 'a process is starting');
+    c.pendingChannels.clear();
+    globalThis.__ccLiveRestart.poke();
+    await advance(12000);
+    assert.deepStrictEqual(vs.ran, [RESTART]);
+  },
+
   async 'a debug session holds the restart until it ends'() {
     const dir = fresh();
     view({}, comms({ c1: { atRest: true } }));

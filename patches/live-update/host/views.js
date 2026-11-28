@@ -53,7 +53,7 @@ globalThis.__ccLiveViews = globalThis.__ccLiveViews || (function () {
             log("a panel asked to reload, but nothing here can (panel-restart-button is not installed)");
             return;
         }
-        H.begin(comms, msg.channelId, msg.draft);
+        H.begin(comms, msg);
         if (!provider.__ccReloadWebview(view, msg.sessionId)) {
             H.cancel(comms);
             log("a panel asked to reload, but how it was built was never seen; it is left as it is");

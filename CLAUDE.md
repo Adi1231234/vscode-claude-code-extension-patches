@@ -462,10 +462,14 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
 - **A change reaches open windows by itself, and a panel can be rebuilt without
   restarting its Claude: `patches/live-update`.** New panel code rebuilds every
   panel, which takes back the Claude it had (upstream's own started-chat
-  handover, 2.1.331+, with the frames the new page missed replayed). A host
-  module is swapped in place. Any other host code waits until no Claude in the
-  window works (no channel starting, every `atRest`, no debug session), then
-  the extension host restarts, drafts kept. So host code that changes often
+  handover, 2.1.331+, with the frames the new page missed replayed). The new
+  page's `init` sweep stays upstream's and spares only that channel and its
+  waiting requests: skipping the sweep left the old page's other channels,
+  requests and voice input open. A host module is swapped in place. Any other
+  host code waits until upstream's own `mayRestartNow` holds for every channel
+  (at rest, no sign-in, no Remote Control connected), no process is starting
+  and no debug session runs, then the extension host restarts, drafts kept.
+  So host code that changes often
   belongs in a host module (`lib/HostModule.ps1`), and a panel script has to be
   a plain `<script nonce="${nonce}">` block in the template or live-update
   reports `[miss]`. Measured in the lab on 2026-11-28, mid-command and with a
