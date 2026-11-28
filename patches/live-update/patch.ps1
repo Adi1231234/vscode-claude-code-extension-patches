@@ -48,8 +48,8 @@ function Invoke-Patch {
     $webEdit = Edit-LiveUpdateWeb $wc
     if ($webEdit.Miss) { Write-Miss $webEdit.Miss; return }
 
-    $order = Read-Text (Join-Path $PSScriptRoot 'host\load-order.json') | ConvertFrom-Json
-    $runtime = ($order | ForEach-Object { Read-Text (Join-Path $PSScriptRoot "host\$_") }) -join "`n"
+    $hostOrder = Read-Text (Join-Path $PSScriptRoot 'host\load-order.json') | ConvertFrom-Json
+    $runtime = ($hostOrder | ForEach-Object { Read-Text (Join-Path $PSScriptRoot "host\$_") }) -join "`n"
     Write-Text $Ctx.Js ("/* LIVEUPDATEHOST */`n" + $runtime + "`n" + $hooked)
     Write-Text $Ctx.WebJs $webEdit.Text
     Write-Ok 'open panels take up changes by themselves; new host code waits for a quiet moment'

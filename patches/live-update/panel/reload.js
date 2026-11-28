@@ -6,12 +6,12 @@
   window.addEventListener("message", function (ev) {
     var m = ev && ev.data;
     if (!m || (m.type !== "ccLiveReload" && m.type !== "ccLiveStash")) return;
-    var s = window.__ccSession.store(), sid = sessionOf(s);
-    if (m.type === "ccLiveStash") { if (sid) keepDraft("session:" + sid); return; }
+    var s = window.__ccSession.store();
+    if (m.type === "ccLiveStash") { keepDraft(sessionKey(s)); return; }
     var conn = s && s.connection && s.connection.peek();
     if (!conn || typeof conn.send !== "function") return;
     var key = Math.random().toString(36).slice(2);
     keepDraft(key);
-    conn.send({ type: "ccLiveReload", sessionId: sid, channelId: s.claudeChannelId, draft: key });
+    conn.send({ type: "ccLiveReload", sessionId: sessionOf(s), channelId: s.claudeChannelId, draft: key });
   });
 })()</script>

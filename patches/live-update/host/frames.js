@@ -11,9 +11,9 @@
    and, per comms object, every `request` still unanswered - a permission
    prompt the new page has to show again.
 
-   Everything the host sends a panel passes `send` (edits/send.js), so it is
-   noted there. While handover.js replays these frames into the new page it
-   sets `quiet`, or the replay would be noted a second time. */
+   Everything the host sends a panel passes `send` (edits/send.js, api.js), so
+   it is noted there. While handover.js replays these frames into the new page
+   it hushes this, or the replay would be noted a second time. */
 globalThis.__ccLiveFrames = globalThis.__ccLiveFrames || (function () {
     var byComms = new WeakMap();   // comms -> { channels: Map(id -> rec), asks: Map(requestId -> frame) }
     var quiet = false;

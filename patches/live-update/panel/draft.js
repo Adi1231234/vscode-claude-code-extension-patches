@@ -28,9 +28,13 @@
 
   function sessionOf(s) { return s && s.sessionId && s.sessionId.peek(); }
 
+  /* The key a draft is kept under before an extension host restart. */
+  function sessionKey(s) { var sid = sessionOf(s); return sid ? "session:" + sid : null; }
+
+  /* Both keys are read, so neither is left behind. */
   function putBack(s) {
     var conn = s.connection && s.connection.peek(), live = conn && conn.__ccLive;
-    var mine = takeDraft(live && live.draft), saved = takeDraft(sessionOf(s) && "session:" + sessionOf(s));
+    var mine = takeDraft(live && live.draft), saved = takeDraft(sessionKey(s));
     var text = mine || saved, el = box();
     if (!text || !el || (el.textContent || "").trim()) return;
     el.textContent = text;

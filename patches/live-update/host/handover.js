@@ -62,9 +62,8 @@ globalThis.__ccLiveHand = globalThis.__ccLiveHand || (function () {
         return { channelId: r.channelId, draft: r.draft };
     }
 
+    /* A frame for the kept channel while its page reloads. True: held here. */
     function hold(comms, frame) {
-        F.note(comms, frame);
-        if (globalThis.__ccLiveRestart) globalThis.__ccLiveRestart.poke();
         var r = kept.get(comms);
         if (!r || !r.channelId || !frame || frame.channelId !== r.channelId) return false;
         r.held.push(frame);

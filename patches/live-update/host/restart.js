@@ -7,7 +7,7 @@
    process still starting and no debug session running (a debugger may live in
    this host). Then it waits QUIET_MS more, and looks again.
 
-   Nothing polls. Every frame a panel is sent passes handover.js, which pokes
+   Nothing polls. Every frame a panel is sent passes api.js, which pokes
    this, and so does a debug session's end: a turn ending is a frame. The
    notification offers to do it right away; drafts are kept either way
    (panel/draft.js).
@@ -52,6 +52,7 @@ globalThis.__ccLiveRestart = globalThis.__ccLiveRestart || (function () {
         going = true;
         clearTimeout(quiet);
         clearTimeout(look);
+        quiet = look = null;
         log("restarting the extension host: " + why);
         Promise.all(globalThis.__ccLiveViews.stashAll()).then(function () { setTimeout(restart, STASH_MS); });
     }
@@ -89,5 +90,5 @@ globalThis.__ccLiveRestart = globalThis.__ccLiveRestart || (function () {
 
     try { vscode.debug.onDidTerminateDebugSession(poke); } catch (e) {}
 
-    return { schedule: schedule, poke: poke, working: working };
+    return { schedule: schedule, poke: poke };
 })();

@@ -37,6 +37,7 @@ function Set-LiveUpdateWrap {
     $last = $run.LastIndexOf('</script>', [StringComparison]::Ordinal)
     $cut = if ($last -ge 0) { $last + '</script>'.Length } else { 0 }
     $run = $run.Substring(0, $cut) + "`n        " + $Script + $run.Substring($cut)
+    # The run goes in last, so nothing inside it is taken for a placeholder.
     $wrap = Get-InjectedJs (Join-Path $PSScriptRoot 'edits\template.js') ([ordered]@{ '__NONCE__' = $Nonce; '__REGION__' = $run })
     $Js.Substring(0, $Region.Start) + $wrap.Trim() + $Js.Substring($Region.End)
 }
@@ -44,8 +45,8 @@ function Set-LiveUpdateWrap {
 function Get-LiveUpdatePanelScript {
     param([string]$Nonce)
     $parts = @(Join-Path $PSScriptRoot 'panel\open.js')
-    # The composer finder, write-only-on-change, the one observer, the session
-    # store as pushes: self-guarded, so the copies after the first are no-ops.
+    # The store and message-box finders, write-only-on-change, the one observer,
+    # the session store as pushes: self-guarded, so copies after the first are no-ops.
     $parts += @('ccStore.js', 'ccDom.js', 'ccWatch.js', 'ccSession.js') | ForEach-Object { Get-LibJsPath $_ }
     $parts += @('draft.js', 'reload.js') | ForEach-Object { Join-Path $PSScriptRoot "panel\$_" }
     $script = ($parts | ForEach-Object { Read-Text $_ }) -join "`n"

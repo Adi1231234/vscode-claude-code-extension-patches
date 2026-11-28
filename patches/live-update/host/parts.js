@@ -36,5 +36,11 @@ globalThis.__ccLiveParts = globalThis.__ccLiveParts || (function () {
         };
     }
 
-    return { split: split, hash: hash };
+    /* The run as the template evaluates it: a template literal whose one
+       interpolation is the nonce (region.ps1 writes it only when that holds). */
+    function compile(parts) {
+        return new Function(parts.nonce, "return " + TICK + parts.region + TICK);
+    }
+
+    return { split: split, compile: compile };
 })();

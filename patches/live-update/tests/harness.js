@@ -109,4 +109,4 @@ async function run(tests) {
   process.exit(failed ? 1 : 0);
 }
 
-module.exports = { clock, advance, flush, vs, fresh, bundle, script, comms, view, io, run };
+module.exports = { advance, vs, fresh, bundle, script, comms, view, io, run };
