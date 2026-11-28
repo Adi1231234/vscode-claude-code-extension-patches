@@ -66,6 +66,6 @@ function Invoke-Patch {
     Write-Text $Ctx.WebJs ("/* SESSIONSTATUS */`n" + $runtime + "`n" + $wc)
     Write-Ok 'Claude process status button in the header, in place of Learn'
 
-    Add-StyleBlock $Ctx (Get-LibCssPath 'ccModal.css') '/* QMODAL */' 'shared dialog CSS'
+    Add-SharedStyle $Ctx 'ccModal.css' '/* QMODAL */' 'shared dialog CSS'
     Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'session-status.css') '/* SESSIONSTATUSCSS */' 'session status CSS'
 }

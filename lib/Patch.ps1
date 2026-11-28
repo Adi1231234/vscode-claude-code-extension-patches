@@ -137,13 +137,8 @@ function Get-InjectedJs {
     Expand-JsTokens (Read-Text $Path) $Subs
 }
 
-# Path to a shared runtime JS resource in lib/js (e.g. 'ccCopyText.js'). For the
-# patches that build their injected <script> from an ordered fragment list: drop
-# this in at the right position instead of copying the runtime into the patch.
-function Get-LibJsPath { param([string]$Name) Join-Path $PSScriptRoot "js/$Name" }
-# The shared stylesheets, appended by whichever patch runs first - the guard in
-# the file makes the second and third call a no-op.
-function Get-LibCssPath { param([string]$Name) Join-Path $PSScriptRoot "css/$Name" }
+# The shared lib/js and lib/css resources (Get-LibJsPath, Add-SharedStyle) are
+# in lib/Shared.ps1.
 
 # There was a third loader here, Add-CcWtResolveHelper, which prepended a
 # resolver that found a <sid>.jsonl across the worktree project dirs. Its only

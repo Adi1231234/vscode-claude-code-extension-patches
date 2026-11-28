@@ -62,8 +62,8 @@ function Invoke-Patch {
     Write-Ok 'created-files icon + dialog in the panel header'
 
     # The dialog chrome, which otherwise arrives only with prompt-queue.
-    Add-StyleBlock $Ctx (Get-LibCssPath 'ccModal.css') '/* QMODAL */' 'shared dialog CSS'
-    Add-StyleBlock $Ctx (Get-LibCssPath 'ccMenu.css') '/* CCMENUCSS */' 'shared menu CSS'
+    Add-SharedStyle $Ctx 'ccModal.css' '/* QMODAL */' 'shared dialog CSS'
+    Add-SharedStyle $Ctx 'ccMenu.css' '/* CCMENUCSS */' 'shared menu CSS'
     Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'created-files.css') '/* CREATEDFILESCSS */' 'created-files CSS'
     Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'created-files-tree.css') '/* CREATEDFILESTREECSS */' 'created-files tree CSS'
 }

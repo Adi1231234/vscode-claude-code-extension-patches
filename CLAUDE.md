@@ -31,7 +31,9 @@ in place. Read this before changing anything so the structure stays clean.
     dialog chrome - overlay, head, foot, Esc, backdrop, focus trap) and `ccMenu.js`
     (`window.__ccMenu`, a popup menu in the app's command-menu style, keyboard as
     the WAI-ARIA menu pattern; a dialog passes it keys with `__ccMenu.takeKey`;
-    `created-files` uses it, the queue's older row menu does not yet) and
+    `created-files` and `header-fit` use it, the queue's older row menu does not
+    yet; a row can carry an icon), `ccDots.js` (`window.__ccDots`, the "⋯" glyph
+    of every overflow button - `footer-fit`, `header-fit`) and
     `ccPlace.js` (`window.__ccPlace`, where a box we float goes in the panel's
     zoom - every menu, tooltip and toast of ours places through it) - each pulled
     into a patch's fragment list with `Get-LibJsPath`. Plus the **webview
@@ -69,10 +71,14 @@ in place. Read this before changing anything so the structure stays clean.
     chat CLI as its one `--plugin-dir` (a folder with no plugin marker of its
     own loads every child with a `.claude-plugin/plugin.json`). A patch with a
     mod adds a folder and never edits the spawn itself.
-  - `css/` - the shared stylesheets, `Get-LibCssPath`: `ccScroll.css` (the
-    scrollbar), `ccModal.css` (the dialog chrome that goes with
-    `lib/js/ccModal.js`) and `ccMenu.css` (the menu of `lib/js/ccMenu.js`). Whichever patch runs first appends them; the guard in
-    the file makes the rest a no-op.
+  - `css/` - the shared stylesheets: `ccScroll.css` (the scrollbar),
+    `ccModal.css` (the dialog chrome that goes with `lib/js/ccModal.js`) and
+    `ccMenu.css` (the menu of `lib/js/ccMenu.js`). A patch adds one with
+    `Add-SharedStyle $Ctx 'ccMenu.css' '<guard>' '<label>'`: whichever runs
+    first appends it, the rest find it in place and say nothing (it is not a
+    skip, and a run from the original reports none).
+  - `Shared.ps1` - where those live: `Get-LibJsPath`, `Get-LibCssPath`,
+    `Add-SharedStyle`.
 - **`patches/<name>/`** - one folder per feature or bug fix. Contains:
   - `patch.ps1` - defines a single `function Invoke-Patch { param($Ctx) ... }`.
   - `README.md` - what it does + the proven root cause.
@@ -118,7 +124,7 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
 3. Put any injected JS in its own `.js` file (never a PS string - see conventions below) and pull it in with the loaders:
    - `Get-InjectedJs <jsPath> @{ '__TOKEN__' = $value; ... }` - read a `.js` resource and substitute its `__TOKEN__` placeholders (literal `.Replace`). This is how zoom / input-rtl / reload-restore inject their scripts.
    - `Expand-JsTokens <string> @{ ... }` - same substitution on an already-built string (e.g. `prompt-queue`, which joins its `queue/*.js` fragments first).
-4. Reuse the `lib/Patch.ps1` helpers instead of re-writing read/guard/inject/write:
+4. Reuse the `lib/Patch.ps1` and `lib/Shared.ps1` helpers instead of re-writing read/guard/inject/write:
    - `Add-StyleBlock $Ctx <cssPath> '<guard>' '<label>' [@{ '__TOKEN__' = … }]` -
      append a CSS resource once. An app class is written `.{{toolSummary}}` (or
      `.{{root@toolSummary}}` when several modules define the key) and filled in
@@ -131,6 +137,7 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
    - `Add-ScriptAfterMarker $Ctx <script> '<guard>' '<label>' @('<anchor1>','<anchor2>')` - inject a `<script>` after an existing marker (chained webview scripts).
    - `Add-ScriptAfterRegex $Ctx <script> '<pattern>' '<guard>' '<label>'` - inject after a regex-matched tag.
    - `Get-LibJsPath '<name>.js'` - the path to a shared runtime in `lib/js/`, to drop into a patch's ordered fragment list (see `copy-message` / `inline-code-copy` pulling in `ccCopyText.js`). Never copy a shared runtime into a patch folder.
+   - `Add-SharedStyle $Ctx '<name>.css' '<guard>' '<label>'` - a stylesheet from `lib/css/` that several patches need; quiet when another patch already added it.
    - `Set-MatchText $text $match $new` - replace exactly the span a regex match covered with plain text, for a replacement assembled from captures of more than one match, where `[regex]::Replace` would read a captured `$` name as a substitution (`footer-fit`).
    - `Add-WebviewMessageHook $js <hookPath>` - put a returning guard at the top of **every** chat surface's `onDidReceiveMessage` in `extension.js`, so a patch can answer messages of its own before the app's protocol switch logs them as unknown. The hook's `__WV__` / `__MSG__` / `__COMMS__` placeholders are filled for you; returns the new text, or `$null` when the shape is gone (then `Write-Miss` and write nothing). Several patches hook the same listener - what is already there is carried through, so their order does not matter (`panel-settings`, `panel-restart-button`).
 
@@ -186,7 +193,12 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
     `scrollHeight` / `getBoundingClientRect` makes the second read lay the
     panel out again. The first `message-cards` did it once per command row and
     held a panel for 1.2-2.0 s whenever a long conversation opened (188 forced
-    style passes in one task); collect a pass's reads first, then write.
+    style passes in one task); collect a pass's reads first, then write. And
+    read where the layout is already done: a React ref and a `__ccWatch`
+    callback run before it, so a measurement there lays the panel out early.
+    Measure from a `ResizeObserver` callback, and to get one for a change that
+    moves no box, observe the element again - `observe()` always reports once
+    (`patches/header-fit`: 12 forced layouts on open down to 2).
   - **CSS the browser can index: exact classes, no `:has()` on a row.** Blink
     tries a rule only on the elements carrying the class, id or tag its last
     part names; `[class*="x_"]` names none, so it runs on every element of the
@@ -356,6 +368,12 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
   compact were made to need a real cut), and its fitter counts a `display:none`
   child as a member of the row (2px of gap each) unless it is also
   `position:absolute`.
+- **The panel header has no fitter of its own; `patches/header-fit/` is it.** Its
+  icon buttons never shrink and only the title has `min-width: 0`, so a narrow
+  panel ate the title and then pushed "+" out of the frame. The patch folds the
+  secondary buttons into a "⋯" before "+" (power, "+" and the title never fold).
+  A header button you add needs a line in `runtime/units.js` (`LIST`, in fold
+  order), or it never folds and the row runs out again.
 - **The `rtl` patch flips the whole panel to `direction: rtl`.** Any UI you inject
   inherits that. Watch out for `position: absolute` + `inset-inline-end` on a
   full-width container: the element lands at the *far side of the viewport*, not
