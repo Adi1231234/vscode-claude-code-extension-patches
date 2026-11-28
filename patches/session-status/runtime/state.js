@@ -8,14 +8,13 @@
                           frame arrives (init, or a status with launchTiming).
 
    So no channel is "down", a channel the CLI has answered on is "up", and a
-   channel still waiting for that answer is "starting". The three words match
-   the app's own MCP status dots (connected / failed / pending), which are what
-   the colours copy (session-status.css).
+   channel still waiting for that answer is "starting". How each one looks is
+   runtime/glyph.js.
 
    Releases up to about 2.1.294 keep the ready channel in a plain field
    (readyChannelId), which nothing can be told about. There a launched process
-   reads as "up" straight away: the button is right about green and red, and
-   only has no amber to show.
+   reads as "up" straight away: the button is right about on and off, and only
+   has no "starting" to show.
 
    Every read takes a reader: S.value inside a render, so the component that
    renders subscribes to what it read, and S.peek anywhere else. */

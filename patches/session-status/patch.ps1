@@ -1,6 +1,6 @@
 # session-status - the header's "Learn Claude Code" button gives its place to a
-# power button that shows whether this chat's Claude process is running
-# (green), starting, or stopped (red), and stops or starts it behind a confirm
+# power button that shows whether this chat's Claude process is running (a
+# filled green disc), starting, or stopped, and stops or starts it behind a confirm
 # dialog. While the process is down, the red error banner it left stands down:
 # the button and its dialog carry that error instead.
 #
@@ -66,6 +66,6 @@ function Invoke-Patch {
     Write-Text $Ctx.WebJs ("/* SESSIONSTATUS */`n" + $runtime + "`n" + $wc)
     Write-Ok 'Claude process status button in the header, in place of Learn'
 
-    Add-StyleBlock $Ctx (Get-LibCssPath 'ccModal.css') '/* QMODAL */' 'shared dialog CSS'
+    Add-SharedStyle $Ctx 'ccModal.css' '/* QMODAL */' 'shared dialog CSS'
     Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'session-status.css') '/* SESSIONSTATUSCSS */' 'session status CSS'
 }

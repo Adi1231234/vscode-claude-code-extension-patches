@@ -66,6 +66,7 @@ $order = @(
     'mcp-reconnect-all'
     'mcp-self-control'
     'created-files'
+    'header-fit'
     'agent-tree'
     'agent-input'
     'live-update'

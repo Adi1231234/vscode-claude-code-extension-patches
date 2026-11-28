@@ -12,21 +12,8 @@
    it follows whatever upstream does to its menu. data-cc-tail tells
    lib/js/ccRow.js that the buttons other patches place go in front of it. */
 (function (fold) {
-    /* Three dots on the row's own signature (see panel-settings' gear): a
-       20-unit box, the glyph spanning 4.4 to 15.6 like the "/" and the gear. */
-    var DOTS = "M6.6 10A1.1 1.1 0 1 1 4.4 10A1.1 1.1 0 1 1 6.6 10Z" +
-        "M11.1 10A1.1 1.1 0 1 1 8.9 10A1.1 1.1 0 1 1 11.1 10Z" +
-        "M15.6 10A1.1 1.1 0 1 1 13.4 10A1.1 1.1 0 1 1 15.6 10Z";
-
-    function glyph(h) {
-        return h("svg", {
-            width: "20", height: "20", viewBox: "0 0 20 20", fill: "none",
-            xmlns: "http://www.w3.org/2000/svg", style: { display: "block" },
-            children: h("path", { d: DOTS, fill: "currentColor" })
-        });
-    }
-
-    /* h is the bundle's jsx factory, css the "+" module's class map. */
+    /* h is the bundle's jsx factory, css the "+" module's class map. The three
+       dots are the shared glyph (lib/js/ccDots.js), header-fit's too. */
     fold.more = function (h, css) {
         return h("div", {
             className: "cc-more",
@@ -42,7 +29,7 @@
                     ev.preventDefault();
                     __ccFoldMenu.toggle(ev.currentTarget, css, ev.detail === 0);
                 },
-                children: glyph(h)
+                children: __ccDots(h)
             })
         });
     };
