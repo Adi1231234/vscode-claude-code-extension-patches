@@ -119,25 +119,26 @@ globalThis.__ccCF = globalThis.__ccCF || (function () {
         refresh(id);
     }
 
-    var acting = globalThis.__ccCFActing(refresh, deliver);
+    var ask = globalThis.__ccCFOps(refresh, deliver, globalThis.__ccCFActing(refresh, deliver));
 
     function handle(msg, view) {
         if (!msg || msg.type !== "ccCF" || !view) return false;
         var id = ofView.get(view.webview);
         if (msg.op === "subscribe") subscribe(view, msg.sessionId);
-        else if (!id) return true;
-        else if (msg.op === "refresh") refresh(id, null, { again: true });
-        else if (msg.op === "view") { V.setOpen(view.webview, msg.open); if (msg.open) deliver(id, null, view.webview); }
-        else if (msg.op === "toggle") { V.toggle(view.webview, msg.key); deliver(id, null, view.webview); }
-        else if (msg.op === "more") { V.more(view.webview, msg.key); deliver(id, null, view.webview); }
-        else if (msg.op === "agent") { V.pick(view.webview, msg.key); deliver(id, null, view.webview); }
-        else if (msg.op === "reveal") acting.reveal(id, msg.path);
-        else if (msg.op === "copyAll") acting.copyAll(id);
-        else if (msg.op === "copyItems") acting.copyItems(id, V.itemsOf(id, msg.path), String(msg.key), view.webview);
-        else if (msg.op === "delete") acting.remove(id, msg.path);
-        else if (msg.op === "deleteAll") acting.removeAll(id, msg.list);
+        else if (id) ask(id, msg, view.webview);
         return true;
     }
 
-    return { handle: handle };
+    /* This copy is being replaced (lib/js/ccHostModules.js). The panels then
+       reload and subscribe to the new one. */
+    function dispose() {
+        folder.stop();
+        timers.forEach(function (t) { clearTimeout(t); });
+        timers.clear();
+        byId.clear();
+        ofView.clear();
+        latest.clear();
+    }
+
+    return { handle: handle, dispose: dispose };
 })();

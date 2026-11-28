@@ -10,6 +10,8 @@
 #   4. once saved, nothing is held: a write goes straight to disk again
 #   5. a file that cannot be written is reported, and the others still are
 #   6. a file patched back to exactly what was on disk is not written
+#   7. a file a run adds (Set-HeldText, a host module) reaches the disk with
+#      the bundles, folder and all, and not at all when the run is dropped
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\Ui.ps1')
 . (Join-Path $PSScriptRoot '..\Io.ps1')
@@ -60,6 +62,19 @@ try {
     $bad = @(Save-TextBatch)
     Check 'a file patched back to what was on disk is not written' (
         -not $bad.Count -and (Get-Item $css).LastWriteTimeUtc -eq $stamp -and (& $disk $css) -eq 'p{}')
+
+    $mod = Join-Path $dir 'cc-host\m.js'
+    Open-TextBatch @($js)
+    Set-HeldText $mod 'one'
+    Check 'a new file of the run waits for the save' (-not (Test-Path $mod) -and (Read-Text $mod) -eq 'one')
+    Close-TextBatch
+    Check 'a run that is dropped writes none of it' (-not (Test-Path $mod))
+    Open-TextBatch @($js)
+    Set-HeldText $mod 'two'
+    $bad = @(Save-TextBatch)
+    Check 'the save writes it, folder and all' (-not $bad.Count -and (& $disk $mod) -eq 'two')
+    Set-HeldText $mod 'three'
+    Check 'outside a run it is written at once' ((& $disk $mod) -eq 'three')
 }
 finally {
     Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue

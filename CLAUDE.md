@@ -9,7 +9,7 @@ in place. Read this before changing anything so the structure stays clean.
 - **`install.ps1`** - one-line bootstrap: downloads the repo zip, runs `apply.ps1`, cleans up. Users never edit this.
 - **`apply.ps1`** - orchestrator. Dot-sources `lib/*.ps1`, finds every install (one `$Ctx` each), then runs each patch in the `$order` list against each of them. `-ExtensionsDir <dir>` patches one specific dir instead of auto-discovering.
 - **`lib/`** - shared plumbing, one file per concern. Never put patch-specific logic here.
-  - `Io.ps1` - `Read-Text` / `Write-Text` / `Add-Text` (UTF-8, no BOM). Always use these for file I/O; the bundles contain glyphs that a non-UTF-8 write mangles. They also wait out a file another process holds for a moment (a sharing violation, retried for about 3 s - an anti-virus scan of the previous write once left an install half-patched). And `apply.ps1` holds an install's three bundles in memory while its patches run (`Open-TextBatch` / `Save-TextBatch`) and writes each one once, at the end: every write of a 5 MB bundle is scanned, and the next open of it waits for the scan (100-560 ms a time, measured - most of a run's time when each patch wrote its own). So mid-run the bundle on disk is still the install as the run found it - even the restore of the original happens in the held copy: read it with `Read-Text`, never with anything else. `lib/tests/run.ps1` runs the proofs (`io-retry`, `io-batch`, `regression`), on every pull request too.
+  - `Io.ps1` - `Read-Text` / `Write-Text` / `Add-Text` (UTF-8, no BOM), and `Set-HeldText` for a file written beside the bundles, held with them. Always use these for file I/O; the bundles contain glyphs that a non-UTF-8 write mangles. They also wait out a file another process holds for a moment (a sharing violation, retried for about 3 s - an anti-virus scan of the previous write once left an install half-patched). And `apply.ps1` holds an install's three bundles in memory while its patches run (`Open-TextBatch` / `Save-TextBatch`) and writes each one once, at the end: every write of a 5 MB bundle is scanned, and the next open of it waits for the scan (100-560 ms a time, measured - most of a run's time when each patch wrote its own). So mid-run the bundle on disk is still the install as the run found it - even the restore of the original happens in the held copy: read it with `Read-Text`, never with anything else. `lib/tests/run.ps1` runs the proofs (`io-retry`, `io-batch`, `regression`), on every pull request too.
   - `Regression.ps1` - a run never writes an install with fewer working patches than it found. The patch guards it carries are read before the run; if any is gone afterwards the held bundles are dropped, the install stays as it was, and the run fails naming the patch. Only patches the run applies count (`-Skip` and `$order` are choices), and a fresh extension folder takes a partial run. On 2026-10-09 an `install.ps1` run from a master with a bug in it wrote 47 of 54 patches over a full install and took RTL away.
   - `PublishedOriginal.ps1` - a bundle already patched with no `.pristine` beside it (patched before `.pristine` existed) gets its original from that exact version on Open VSX, kept as the `.pristine`. Measured: the VSIX bundles there are byte-for-byte what a fresh install keeps.
   - `Anchor.ps1` - `Find-IdentifierAnchored` / `Find-NearLiteral`, for an anchor that opens with a captured identifier. Such a pattern has no literal for the regex engine to jump to and is tried at every position of the bundle (1.2 s a pass over 5 MB, measured); these find the literal after it with an ordinal search and run the pattern only there - same matches, a few ms.
@@ -64,8 +64,16 @@ in place. Read this before changing anything so the structure stays clean.
     Host runtimes (prepended to `extension.js`, not the webview):
     `ccProjects.js` (where transcripts live), `ccTranscript.js`
     (`__ccTranscript`: a session's transcript found by id, and its records of
-    one type read newest first without loading a tens-of-MB file) and
-    `ccMods.js` (the mods folder on the CLI's spawn, see `Mods.ps1`).
+    one type read newest first without loading a tens-of-MB file),
+    `ccMods.js` (the mods folder on the CLI's spawn, see `Mods.ps1`) and
+    `ccHostModules.js` (`__ccHostModules`: a host part run from a file of its
+    own, so `patches/live-update` can swap it while the editor runs).
+  - `HostModule.ps1` - `Get-HostModuleStub`: a patch's host code goes to
+    `<ext>/cc-host/<name>.js` (`Set-HeldText`, held with the bundles) and
+    `extension.js` gets the loader and the call that runs it. Such a part reaches
+    everything through `globalThis` at each use and gives a `dispose()` to each
+    value that holds something open (a watch, a timer, a worker): the old copy
+    is let go when a new one is swapped in. `created-files` is the worked example.
   - `Mods.ps1` - the Claude Code mods patches ship: `Install-Mod` copies one to
     `<ext>/patches-mods/<name>`, and `Add-ModsToSpawn` hands that folder to the
     chat CLI as its one `--plugin-dir` (a folder with no plugin marker of its
@@ -120,7 +128,7 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
 ## Adding a new patch
 
 1. `mkdir patches/<kebab-name>`; add `patch.ps1` with `function Invoke-Patch { param($Ctx) ... }` and a short `README.md`.
-2. Add `<kebab-name>` to the `$order` array in `apply.ps1`. Order matters only for the webview-script chain (`zoom` -> `input-rtl` -> `prompt-queue`); everything else is independent.
+2. Add `<kebab-name>` to the `$order` array in `apply.ps1`. Order matters only for the webview-script chain (`zoom` -> `input-rtl` -> `prompt-queue`), and `live-update` stays last (it wraps every panel script); everything else is independent.
 3. Put any injected JS in its own `.js` file (never a PS string - see conventions below) and pull it in with the loaders:
    - `Get-InjectedJs <jsPath> @{ '__TOKEN__' = $value; ... }` - read a `.js` resource and substitute its `__TOKEN__` placeholders (literal `.Replace`). This is how zoom / input-rtl / reload-restore inject their scripts.
    - `Expand-JsTokens <string> @{ ... }` - same substitution on an already-built string (e.g. `prompt-queue`, which joins its `queue/*.js` fragments first).
@@ -470,7 +478,23 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
   (`patches/panel-settings`: `done` -> `{op:"decided",shown,focused}`, `ping` ->
   `{op:"pong"}`, a warning box in the dialog when nothing comes back). A version
   compare would not have helped: what matters is whether that code is behind
-  this panel.
+  this panel. Since `patches/live-update`, a window whose host started with it
+  takes a run up by itself (below); one started before it still needs one reload.
+- **A change reaches open windows by itself, and a panel can be rebuilt without
+  restarting its Claude: `patches/live-update`.** New panel code rebuilds every
+  panel, which takes back the Claude it had (upstream's own started-chat
+  handover, 2.1.331+, with the frames the new page missed replayed). The new
+  page's `init` sweep stays upstream's and spares only that channel and its
+  waiting requests: skipping the sweep left the old page's other channels,
+  requests and voice input open. A host module is swapped in place. Any other
+  host code waits until upstream's own `mayRestartNow` holds for every channel
+  (at rest, no sign-in, no Remote Control connected), no process is starting
+  and no debug session runs, then the extension host restarts, drafts kept.
+  So host code that changes often
+  belongs in a host module (`lib/HostModule.ps1`), and a panel script has to be
+  a plain `<script nonce="${nonce}">` block in the template or live-update
+  reports `[miss]`. Measured in the lab on 2026-11-28, mid-command and with a
+  permission prompt waiting: its README.
 - **One panel can be reloaded on its own, and that restarts its CLI too.**
   Re-assigning `webview.html` (rebuilt by the host's own `getHtmlForWebview`,
   which mints a fresh nonce every call, so the string always differs) re-runs

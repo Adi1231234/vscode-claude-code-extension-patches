@@ -42,6 +42,9 @@ jobs:
       - name: File writes (a brief lock waited out, each bundle written once)
         run: powershell -NoProfile -ExecutionPolicy Bypass -File lib/tests/run.ps1
 
+      - name: Live update (a reloaded panel keeps its Claude, host code waits for a quiet window)
+        run: node patches/live-update/tests/handover.test.js && node patches/live-update/tests/update.test.js
+
       - name: Measure the patched panel against the published one
         run: node tools/perf/perf.mjs --json perf.json
 

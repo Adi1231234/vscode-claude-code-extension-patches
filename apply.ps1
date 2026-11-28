@@ -7,8 +7,8 @@
 # and invoked one at a time, so each is independent, reusable, and testable.
 #
 # Order matters only where a patch anchors on another's output: the webview script
-# injections (zoom -> input-rtl -> prompt-queue) chain, so they run in that order.
-# Everything else is independent.
+# injections (zoom -> input-rtl -> prompt-queue) chain, so they run in that order,
+# and live-update runs last: it wraps every panel script. The rest is independent.
 #
 # Re-run after each extension update. Every patch is idempotent and fail-safe:
 # already-applied patches skip; a missing anchor skips instead of corrupting.
@@ -69,6 +69,7 @@ $order = @(
     'header-fit'
     'agent-tree'
     'agent-input'
+    'live-update'
 )
 
 # The anchors track the current extension line. An install left far behind (easy to
@@ -142,7 +143,7 @@ if ($script:failures) {
     foreach ($f in $script:failures) { Write-Host "  $f" -ForegroundColor Red }
     exit 1
 }
-Write-Host "`nDone ($editors). Reload the window: Ctrl+Shift+P -> Developer: Reload Window" -ForegroundColor Cyan
+Write-Host "`nDone ($editors). A window already running live-update (Claude Code 2.1.331+) takes this up by itself; any other needs Developer: Reload Window once." -ForegroundColor Cyan
 # Said, not left over: under `& apply.ps1` a caller reads $LASTEXITCODE, which
 # otherwise still holds whatever the last native command before it returned.
 exit 0
