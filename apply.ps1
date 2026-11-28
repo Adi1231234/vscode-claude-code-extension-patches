@@ -57,6 +57,8 @@ $order = @(
     'panel-settings'
     'footer-fit'
     'history-dialog-clip'
+    'footer-tooltip-zoom'
+    'context-ring-tokens'
     'panel-restart-button'
     'session-status'
     'phone-queue'
