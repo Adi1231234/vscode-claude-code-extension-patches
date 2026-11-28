@@ -1,4 +1,4 @@
-<script nonce="${__NONCE__}">/* LIVEUPDATE */(function(){
+<script nonce="__NONCE__">/* LIVEUPDATE */(function(){
   /* The panel's half of live-update: a page that is about to be rebuilt keeps
      what was typed in its message box, and the page built after it puts it
      back.

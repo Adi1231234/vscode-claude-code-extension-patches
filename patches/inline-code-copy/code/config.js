@@ -1,4 +1,4 @@
-<script nonce="${__NONCE__}">/* INLINECODE */(function(){
+<script nonce="__NONCE__">/* INLINECODE */(function(){
   /* Double-click an inline code chip in the transcript to copy it.
      Fenced code blocks are excluded: the app already gives those their own copy
      button, and inside one a double-click is how you select a word.

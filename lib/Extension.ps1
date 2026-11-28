@@ -29,6 +29,9 @@ function Find-ClaudeExtension {
         Js                 = Join-Path $latest.FullName "extension.js"
         WebJs              = Join-Path $latest.FullName "webview\index.js"
         Css                = Join-Path $latest.FullName "webview\index.css"
+        # The patches' panel scripts, read from disk beside index.js for every
+        # panel built (lib/PanelScripts.ps1). Written by apply.ps1, not shipped.
+        Panel              = Join-Path $latest.FullName "webview\cc-panel.html"
         # sensible fallbacks; overwritten by detection below
         Nonce              = 'B'
         MessageInputClass  = 'messageInput_cKsPxg'

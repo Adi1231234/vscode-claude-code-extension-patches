@@ -5,7 +5,7 @@
 #       module-level signal that nothing outside its bundle can reach. A getter
 #       for it (expose.js) goes in right before the function that writes it,
 #       globalThis.__ccUsageWindows().
-#   (2) extension.js: the script that subscribes to that signal and draws the
+#   (2) the panel scripts (lib/PanelScripts.ps1): the script that subscribes to that signal and draws the
 #       line (usage/*.js, in usage/order.json), plus its stylesheet.
 # Both anchors are resolved before a byte is written: without the signal the
 # script would have nothing to draw.
@@ -44,6 +44,5 @@ function Invoke-Patch {
     $parts += @('ccStore.js', 'ccDom.js', 'ccWatch.js') | ForEach-Object { Get-LibJsPath $_ }
     $parts += $order | Where-Object { $_ -ne 'open' } | ForEach-Object { Join-Path $PSScriptRoot "usage/$_.js" }
     $script = ($parts | ForEach-Object { Read-Text $_ }) -join "`n"
-    $script = Expand-JsTokens $script @{ '__NONCE__' = $Ctx.Nonce }
-    Add-ScriptAfterMarker $Ctx $script '/* INPUTUSAGE */' 'input-usage JS' @('/* QUEUE */', '/* INPUTRTL */', '/* ZOOM */')
+    Add-PanelScript $Ctx $script '/* INPUTUSAGE */' 'input-usage JS' -After @('/* QUEUE */', '/* INPUTRTL */', '/* ZOOM */')
 }

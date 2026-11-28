@@ -1,7 +1,6 @@
 /* The checks that need nothing but the repo and a patched lab: does everything
-   parse, did every patch land, and - the one a plain `node --check` cannot answer -
-   does the injected script still parse after the template literal around it has
-   been evaluated, which is what the browser actually runs. */
+   parse, did every patch land, and does every panel script parse in the form
+   the browser gets it (webview/cc-panel.html). */
 
 import { readFileSync, readdirSync, existsSync, writeFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -64,8 +63,10 @@ export function bundleChecks(check, lay) {
     check('patched extension.js parses', !parses(js), parses(js) || '');
     check('patched webview/index.js parses', !parses(web), parses(web) || '');
 
+    const panelFile = join(ext, 'webview', 'cc-panel.html');
+    const panel = existsSync(panelFile) ? readFileSync(panelFile, 'utf8') : '';
     const bundles = [readFileSync(js, 'utf8'), readFileSync(web, 'utf8'),
-        readFileSync(join(ext, 'webview', 'index.css'), 'utf8')];
+        readFileSync(join(ext, 'webview', 'index.css'), 'utf8'), panel];
     const guards = [...new Set(readdirSync(join(REPO, 'patches')).flatMap((name) => {
         const f = join(REPO, 'patches', name, 'patch.ps1');
         return existsSync(f) ? [...readFileSync(f, 'utf8').matchAll(/'(\/\* [A-Z0-9 _-]+ \*\/)'/g)].map((m) => m[1]) : [];
@@ -73,34 +74,24 @@ export function bundleChecks(check, lay) {
     const missing = guards.filter((g) => !bundles.some((b) => b.includes(g)));
     check(`all ${guards.length} patch guards landed`, !missing.length, missing.join(', '));
 
-    evaluatedScript(check, readFileSync(js, 'utf8'));
+    panelScripts(check, panel);
 }
 
-/* The hazard the conventions describe: a webview script injected into extension.js
-   lands INSIDE a template literal, so a backtick or ${ breaks out of it, and every
-   escape is evaluated before the browser sees the script - a \n inside a string
-   becomes a real newline and breaks it. `node --check extension.js` passes on the
-   two-character \n and sees none of that.
-
-   So every injected <script> is pulled out, evaluated as the literal it lives in,
-   and checked in that form, which is what the browser actually runs. Scanning the
-   .js sources for backticks instead would flag host code and prose in comments that
-   never go near a template literal, and would miss anything assembled at patch
-   time. */
-function evaluatedScript(check, d) {
+/* The panel scripts as the browser runs them: webview/cc-panel.html is handed to
+   every panel as written (lib/js/ccPanelFile.js), so each guarded <script> in it
+   is pulled out and parsed in that form. Patch-time assembly is covered too:
+   this reads what apply.ps1 wrote, not the sources. */
+function panelScripts(check, d) {
     const blocks = [...d.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
         .filter((m) => /\/\* [A-Z0-9]+ \*\//.test(m[1]));
-    check('the patched bundle carries injected scripts', blocks.length > 0);
+    check('webview/cc-panel.html carries the panel scripts', blocks.length > 0);
 
     for (const m of blocks) {
         const guard = (m[1].match(/\/\* [A-Z0-9]+ \*\//) || ['?'])[0];
-        let evaluated;
-        try { evaluated = new Function('nonce', 'u', 'return `' + m[1] + '`')('NONCE', 'NONCE'); }
-        catch (e) { check(`${guard} survives its template literal`, false, e.message); continue; }
         const out = join(process.env.TEMP, `_cclab-eval-${process.pid}.js`);
-        writeFileSync(out, evaluated);
+        writeFileSync(out, m[1]);
         const err = parses(out);
         rmSync(out, { force: true });
-        check(`${guard} parses as the browser runs it (${evaluated.split('\n').length} lines)`, !err, err || '');
+        check(`${guard} parses as the browser runs it (${m[1].split('\n').length} lines)`, !err, err || '');
     }
 }

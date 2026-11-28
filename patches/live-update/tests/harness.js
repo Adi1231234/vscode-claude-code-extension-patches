@@ -59,11 +59,15 @@ const vs = {
 };
 const req = (m) => (m === 'vscode' ? vs : require(m));
 
-/* extension.js as the patch leaves it: host code, then the wrapped run. */
-const bundle = (host, run) => host + '\nvar html=' + TICK + '<html>$' + '{globalThis.__ccLivePanel?.(p)??' +
-  TICK + run + TICK + '}</html>' + TICK + ';\n';
-const script = (body) => '<script nonce="$' + '{p}">' + body + '</script>';
-const write = (dir, host, run) => fs.writeFileSync(path.join(dir, 'extension.js'), bundle(host, run));
+/* extension.js as apply.ps1 leaves it: host code, and a template whose panel
+   scripts come from the slot (lib/js/ccPanelSlot.js); the scripts themselves in
+   webview/cc-panel.html (lib/PanelScripts.ps1). */
+const bundle = (host) => host + '\nvar html=' + TICK + '<html>$' + '{globalThis.__ccPanelFile?.(p)??""}</html>' + TICK + ';\n';
+const script = (body) => '<script nonce="__NONCE__">' + body + '</script>';
+function write(dir, host, run) {
+  fs.writeFileSync(path.join(dir, 'extension.js'), bundle(host));
+  if (run !== undefined) fs.writeFileSync(path.join(dir, 'webview', 'cc-panel.html'), run);
+}
 
 /* A fresh extension folder and a fresh copy of the runtime, minus the watcher. */
 function fresh(host = 'var a=1;', run = script('/* A */1')) {
@@ -77,6 +81,7 @@ function fresh(host = 'var a=1;', run = script('/* A */1')) {
   fs.writeFileSync(path.join(dir, 'webview', 'index.js'), 'web1');
   fs.writeFileSync(path.join(dir, 'webview', 'index.css'), 'css1');
   new Function('require', fs.readFileSync(path.join(LIB, 'ccHostModules.js'), 'utf8'))(req);
+  new Function('require', '__dirname', fs.readFileSync(path.join(LIB, 'ccPanelFile.js'), 'utf8'))(req, dir);
   require('../host/load-order.json').filter((f) => f !== 'watch.js').forEach((f) =>
     new Function('require', '__dirname', fs.readFileSync(path.join(HOST, f), 'utf8'))(req, dir));
   return dir;

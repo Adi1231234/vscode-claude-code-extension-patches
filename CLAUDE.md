@@ -67,7 +67,14 @@ in place. Read this before changing anything so the structure stays clean.
     one type read newest first without loading a tens-of-MB file),
     `ccMods.js` (the mods folder on the CLI's spawn, see `Mods.ps1`) and
     `ccHostModules.js` (`__ccHostModules`: a host part run from a file of its
-    own, so `patches/live-update` can swap it while the editor runs).
+    own, so `patches/live-update` can swap it while the editor runs) and
+    `ccPanelFile.js` (`__ccPanelFile`: `webview/cc-panel.html` read for every
+    panel the host builds; `ccPanelSlot.js` is the slot of the panel template
+    that calls it).
+  - `PanelScripts.ps1` - `Add-PanelScript`: every patch's panel `<script>`
+    goes to `webview/cc-panel.html`, never into `extension.js`, and the panel
+    template gets one slot that reads that file for each panel it builds. See
+    "A patch's two halves" below for why.
   - `HostModule.ps1` - `Get-HostModuleStub`: a patch's host code goes to
     `<ext>/cc-host/<name>.js` (`Set-HeldText`, held with the bundles) and
     `extension.js` gets the loader and the call that runs it. Such a part reaches
@@ -128,7 +135,7 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
 ## Adding a new patch
 
 1. `mkdir patches/<kebab-name>`; add `patch.ps1` with `function Invoke-Patch { param($Ctx) ... }` and a short `README.md`.
-2. Add `<kebab-name>` to the `$order` array in `apply.ps1`. Order matters only for the webview-script chain (`zoom` -> `input-rtl` -> `prompt-queue`), and `live-update` stays last (it wraps every panel script); everything else is independent.
+2. Add `<kebab-name>` to the `$order` array in `apply.ps1`. Order matters only for the panel-script chain (`zoom` -> `input-rtl` -> `prompt-queue`), and `live-update` stays last (its panel script goes after every other); everything else is independent.
 3. Put any injected JS in its own `.js` file (never a PS string - see conventions below) and pull it in with the loaders:
    - `Get-InjectedJs <jsPath> @{ '__TOKEN__' = $value; ... }` - read a `.js` resource and substitute its `__TOKEN__` placeholders (literal `.Replace`). This is how zoom / input-rtl / reload-restore inject their scripts.
    - `Expand-JsTokens <string> @{ ... }` - same substitution on an already-built string (e.g. `prompt-queue`, which joins its `queue/*.js` fragments first).
@@ -142,8 +149,7 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
      token table expands `__TOKEN__` placeholders too.
    - `Expand-CssClasses $Ctx <text>` - the same `{{key}}` filling for injected JS
      that names app classes (`message-cards`); returns `.Text` and `.Missing`.
-   - `Add-ScriptAfterMarker $Ctx <script> '<guard>' '<label>' @('<anchor1>','<anchor2>')` - inject a `<script>` after an existing marker (chained webview scripts).
-   - `Add-ScriptAfterRegex $Ctx <script> '<pattern>' '<guard>' '<label>'` - inject after a regex-matched tag.
+   - `Add-PanelScript $Ctx <script> '<guard>' '<label>' [-After @('<marker1>','<marker2>')] [-First]` - add a panel `<script nonce="__NONCE__">` to `webview/cc-panel.html`: after the script of the first marker found, first of all, or at the end. The host fills the nonce for each panel.
    - `Get-LibJsPath '<name>.js'` - the path to a shared runtime in `lib/js/`, to drop into a patch's ordered fragment list (see `copy-message` / `inline-code-copy` pulling in `ccCopyText.js`). Never copy a shared runtime into a patch folder.
    - `Add-SharedStyle $Ctx '<name>.css' '<guard>' '<label>'` - a stylesheet from `lib/css/` that several patches need; quiet when another patch already added it.
    - `Set-MatchText $text $match $new` - replace exactly the span a regex match covered with plain text, for a replacement assembled from captures of more than one match, where `[regex]::Replace` would read a captured `$` name as a substitution (`footer-fit`).
@@ -166,9 +172,14 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
 - **No duplication.** Shared runtime JS goes in `lib/js/` and is injected via a `lib/Patch.ps1` helper. Shared PowerShell goes in `lib/`. If you copy a block twice, extract it.
 - **File size.** Every file under 150 lines (hard), aim under 100. Split large injected JS into descriptively named fragments (see `patches/prompt-queue/queue/*.js`, concatenated in the explicit `$order` list in that patch's `patch.ps1` - do not rely on filename sorting).
 - **UTF-8 no BOM.** Only touch files through the `lib/Io.ps1` helpers.
-- **Injected webview JS lives inside a template literal - two hazards.** Scripts injected via `Add-ScriptAfterMarker`/`Add-ScriptAfterRegex` land *inside a `` `...` `` template literal* in `extension.js`. Two distinct failure modes, BOTH from the same fact, neither caught by a plain `node --check`:
-  1. **No `` ` `` or `${` anywhere (even in comments)** - they *break out* of the template literal and corrupt `extension.js`. Caught by `node --check` of the **patched `extension.js`** (not the fragment).
-  2. **No backslash at all, beyond a \u escape** - the literal evaluates every escape *before the browser sees the script*. \n / \t / \r become real newlines and break the string they sit in; \d, \w, \. in a regex silently lose the backslash and change what the pattern matches; a lone backslash in a string is a syntax error. A \u escape is the one exception (it yields a normal glyph, and the icons rely on it). For a newline use `String.fromCharCode(10)`, for a backslash `String.fromCharCode(92)`, and write regexes with character classes (`[0-9]`, `[.]`) rather than escapes. Grep the fragment for backslashes before shipping. This is invisible to `node --check` of *both* the fragment and the patched `extension.js` (both still hold the two-char `\n`); only checking the **template-literal-evaluated** script catches it: extract the injected `<script>` body and `` node -e 'eval("`"+body+"`")' `` then `node --check` the result (that is exactly what the webview executes). Make this check part of Testing for any webview-JS change.
+- **A panel script is served as written.** `webview/cc-panel.html` reaches the
+  panel byte for byte, so a backtick, a `${` or a backslash in it is just
+  JavaScript. Until 2026-11-29 the scripts sat inside the template literal in
+  `extension.js`, which ate escapes and broke on a backtick; the
+  `String.fromCharCode(10)` and character-class idioms you will find are from
+  then and need no rewrite. The one hazard left is HTML's: no `</script>` in
+  a script. `tools/check-injected.mjs` and the lab selftest parse the scripts
+  in the form the panel gets them.
 - **The webview runtime: every panel pays for every patch, on one thread.** The
   Claude panels of *all* editor windows are same-origin iframes, so Chromium runs
   them in **one renderer process on one main thread**. Measured 2026-09-24 with
@@ -480,6 +491,15 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
   compare would not have helped: what matters is whether that code is behind
   this panel. Since `patches/live-update`, a window whose host started with it
   takes a run up by itself (below); one started before it still needs one reload.
+  **Never put panel code where only the host reads it.** Measured 2026-11-29:
+  a panel crashed with `window.__ccPlace.body is not a function`. Its inline
+  scripts came from the template in the host's copy of `extension.js` (old),
+  `webview/index.js` came from disk (new), the old copy of the shared
+  `ccPlace` loaded first and won (`window.__ccPlace || ...`), and the new
+  `index.js` called a function only the new copy has. So the panel scripts
+  live in `webview/cc-panel.html`, read for each panel like `index.js`
+  (`lib/PanelScripts.ps1`): both halves of the panel always come from the
+  same run.
 - **A change reaches open windows by itself, and a panel can be rebuilt without
   restarting its Claude: `patches/live-update`.** New panel code rebuilds every
   panel, which takes back the Claude it had (upstream's own started-chat
@@ -496,10 +516,8 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
   session. And `atRest` only comes back after a turn with
   `patches/at-rest-metadata` (the CLI's post-turn `task_summary` read as work).
   So host code that changes often
-  belongs in a host module (`lib/HostModule.ps1`), and a panel script has to be
-  a plain `<script nonce="${nonce}">` block in the template or live-update
-  reports `[miss]`. Measured in the lab on 2026-11-28, mid-command and with a
-  permission prompt waiting: its README.
+  belongs in a host module (`lib/HostModule.ps1`). Measured in the lab on
+  2026-11-28, mid-command and with a permission prompt waiting: its README.
 - **One panel can be reloaded on its own, and that restarts its CLI too.**
   Re-assigning `webview.html` (rebuilt by the host's own `getHtmlForWebview`,
   which mints a fresh nonce every call, so the string always differs) re-runs
@@ -696,18 +714,10 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
 4. Verify: `node --check` on the patched `extension.js` and `webview/index.js`,
    confirm the guard markers landed, then re-run `apply.ps1` and confirm every
    patch reports `[skip]` (idempotency).
-5. **For any webview-JS change, also check the template-literal-evaluated form**
-   (what the browser actually runs, see conventions hazard #2): extract the
-   injected `<script>` body from the patched `extension.js`, evaluate it as a
-   template literal, and `node --check` the result:
-   ```
-   node -e 'const fs=require("fs"),d=fs.readFileSync("extension.js","utf8"),
-     q=d.indexOf("/* QUEUE */"),g=d.indexOf(">",d.lastIndexOf("<script",q)),
-     c=d.indexOf("</"+"script>",q),u="NONCE";
-     fs.writeFileSync("_eval.js",eval("`"+d.slice(g+1,c)+"`"))' && node --check _eval.js
-   ```
-   A plain `node --check` passes on the two-char `\n`; only this catches the
-   real newline that breaks the served script.
+5. **For any panel-script change, parse what the panel gets**:
+   `node tools/check-injected.mjs --all` parses the fragment lists as
+   assembled, and the lab selftest parses every script in the patched
+   `webview/cc-panel.html`.
 6. **Run it for real** - a parse-clean bundle can still fail to render. Do not
    assemble a throwaway editor by hand; `node tools/lab/lab.mjs up` does the
    whole thing (pristine VSIX -> `apply.ps1` -> editor -> panel open -> a CDP

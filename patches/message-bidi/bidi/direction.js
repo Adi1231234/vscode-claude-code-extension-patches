@@ -1,4 +1,4 @@
-<script nonce="${__NONCE__}">/* MSGBIDI */(function () {
+<script nonce="__NONCE__">/* MSGBIDI */(function () {
   /* Which way a rendered message should read.
 
      The app marks every markdown block unicode-bidi:plaintext, which makes the UA
@@ -24,9 +24,9 @@
   var RTL_SHARE = 0.4;
 
   /* Strong direction of one code point: -1 RTL, 1 LTR, 0 weak/neutral.
-     Numeric ranges rather than a regex on purpose - this file is injected inside
-     a template literal, which would evaluate a backslash-u escape away (or fail
-     to parse) long before the browser ever saw it. */
+     Numeric ranges rather than a regex: written while the panel scripts sat
+     inside a template literal in extension.js (until 2026-11-29), which ate
+     escapes. */
   function strength(c) {
     if (c >= 0x0590 && c <= 0x08FF) return -1;   /* Hebrew, Arabic, Syriac, Thaana, NKo, Samaritan */
     if (c >= 0xFB1D && c <= 0xFDFF) return -1;   /* Hebrew + Arabic presentation forms A */
@@ -70,9 +70,7 @@
     if (hasLtr) counts.total++;
   }
 
-  /* Split on whitespace by code point, never with a regex: a backslash escape in
-     this file is eaten by the template literal it is injected into, so a literal
-     whitespace class would reach the browser as the letter it escapes. */
+  /* Split on whitespace by code point, for the same reason as above. */
   function count(text, counts) {
     var word = "";
     for (var i = 0; i < text.length; i++) {

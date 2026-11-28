@@ -17,6 +17,5 @@ function Invoke-Patch {
         (Join-Path $PSScriptRoot 'code/dblclick-copy.js')
     )
     $script = ($parts | ForEach-Object { Read-Text $_ }) -join ''
-    $script = Expand-JsTokens $script ([ordered]@{ '__NONCE__' = $Ctx.Nonce })
-    Add-ScriptAfterMarker $Ctx $script '/* INLINECODE */' 'inline-code-copy JS' @('/* MSGBIDI */', '/* COPYMSG */', '/* QUEUE */', '/* INPUTRTL */', '/* ZOOM */')
+    Add-PanelScript $Ctx $script '/* INLINECODE */' 'inline-code-copy JS' -After @('/* MSGBIDI */', '/* COPYMSG */', '/* QUEUE */', '/* INPUTRTL */', '/* ZOOM */')
 }

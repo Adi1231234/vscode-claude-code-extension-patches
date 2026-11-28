@@ -96,5 +96,8 @@ function Restore-Pristine {
         Copy-Item $file $pristine -Force
         Write-Info "kept the original as $([System.IO.Path]::GetFileName($pristine))"
     }
+    # The panel scripts' file is ours alone (lib/PanelScripts.ps1): its original
+    # is no file, so every run starts it empty, held with the bundles.
+    if ($Ctx.Panel) { Set-HeldText $Ctx.Panel '' }
     return $ok
 }

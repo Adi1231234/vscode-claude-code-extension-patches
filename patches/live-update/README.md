@@ -18,9 +18,8 @@ What it did and why is written to the **Claude Code Patches** output channel
 
 ## Why a window needed a reload
 
-- `extension.js` is loaded once, when the window's extension host starts, and
-  the panel scripts live in a template literal inside it. A newer copy on disk
-  reaches no panel until that host restarts.
+- `extension.js` is loaded once, when the window's extension host starts. A
+  newer copy on disk reaches no panel until that host restarts.
 - Rebuilding one panel (`panel-restart-button`) restarts its CLI: the new page
   sends `init` with no `channelId`, and the comms class
   (`clientInitImpliesFreshClient`) closes every channel it holds.
@@ -28,13 +27,15 @@ What it did and why is written to the **Claude Code Patches** output channel
 
 ## How
 
-1. **Panel scripts served from disk.** `region.ps1` wraps the run of panel
-   scripts in the HTML template as `${globalThis.__ccLivePanel?.(nonce)??`...`}`.
-   The host reads `extension.js` from disk (cached by size and mtime) and splits
-   it into the run and the rest (`host/parts.js`). When only the run changed, a
-   new panel gets the disk copy (`host/panel.js`). When the rest changed too, it
-   gets the one it was built with and waits for the restart: the new panel code
-   may lean on new host code.
+1. **Panel code is always the copy on disk.** The patches' panel scripts are
+   in `webview/cc-panel.html`, read for every panel the host builds
+   (`lib/PanelScripts.ps1`), the same way `webview/index.js` always was. So a
+   panel rebuilt now gets both halves from the same run, whatever else
+   changed. They are never held back for new host code: until 2026-11-29 they
+   were, the panel scripts stayed old while `index.js` was new, and an old
+   `ccPlace` without `body` crashed the panel
+   (`window.__ccPlace.body is not a function`). New host code is
+   `extension.js` changing (`host/disk.js`, a hash, cached by size and mtime).
 2. **The handover.** 2.1.331 added a way to hand a chat started in one page to
    the next (`heldForStartedChat`, `tookStartedChat`, `takeStartedChannelId`).
    Five edits in the comms class and two in the webview reuse it
@@ -111,9 +112,9 @@ What it did and why is written to the **Claude Code Patches** output channel
 - Needs `panel-restart-button`, which rebuilds a panel.
 - A window whose extension host started before live-update was installed runs
   none of this: it needs one `Developer: Reload Window`.
-- Runs last in `apply.ps1`: the run it wraps must hold every patch's panel
-  script. Anything in that run other than `<script nonce="${nonce}">` blocks
-  (or a backtick, or another `${...}`) makes it `[miss]` and write nothing.
+- A window whose extension host started before 2026-11-29 holds the panel
+  scripts in its own copy of `extension.js`: it gets the file only after its
+  next host restart (the first host change restarts it by itself).
 - Editor tabs that are not visible come back when shown; the editor restores
   them lazily, as after any reload.
 

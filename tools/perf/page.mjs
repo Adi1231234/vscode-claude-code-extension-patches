@@ -1,14 +1,15 @@
 /* The chat panel's HTML, exactly as the extension builds it, for a plain browser.
 
    The page a panel loads is a template literal inside extension.js
-   (getHtmlForWebview), and every webview patch injects its <script> into that
-   template. So the faithful page - the app's own skeleton plus every patch in
-   the order the patches put it - is that template with its few slots filled.
-   Each slot is recognised by its shape, never by the minified name in it:
+   (getHtmlForWebview), and the patches' panel scripts are read into one slot
+   of it from webview/cc-panel.html (lib/PanelScripts.ps1). So the faithful
+   page - the app's own skeleton plus every patch in the order the patches put
+   it - is that template with its few slots filled. Each slot is recognised by
+   its shape, never by the minified name in it:
 
-     the live-update wrap      the patch scripts inside it, as written - it
-                               only lets a running host hand out newer ones
-                               (patches/live-update)
+     the panel scripts slot    webview/cc-panel.html, as the host hands it out
+                               (lib/js/ccPanelFile.js): an interpolated value,
+                               so it is not cooked
      the CSP <meta>            dropped - it only allows the editor's own origin
      nonce="${x}"              nonce="perf" (the scripts no longer need it)
      <link href="${x}" ...>    the stylesheet
@@ -22,7 +23,7 @@
    literal would cook it, so the browser gets the same bytes the webview does.
    A ${ that survives is a template this does not know: it throws rather than
    hand the browser a page that is not the real one. */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 function template(extensionJs) {
@@ -44,7 +45,10 @@ export function panelHtml(extDir, opts, jsFile = 'extension.js') {
   let t = template(readFileSync(join(extDir, jsFile), 'utf8'));
   const root = `<div id="root" data-initial-session="${escape(opts.session)}"` +
     ` data-initial-auth-status="${escape(JSON.stringify(opts.auth))}"></div>`;
-  t = t.replace(/\$\{globalThis\.__ccLivePanel\?\.\([\w$]+\)\?\?`([^`]*)`\}/, (_m, run) => run)
+  const SLOT = '\u0000cc-panel\u0000';
+  const panel = existsSync(join(extDir, 'webview', 'cc-panel.html'))
+    ? readFileSync(join(extDir, 'webview', 'cc-panel.html'), 'utf8').split('nonce="__NONCE__"').join('nonce="perf"') : '';
+  t = t.replace(/\$\{globalThis\.__ccPanelFile\?\.\([\w$]+\)\?\?""\}/, SLOT)
     .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '')
     .replace(/nonce="\$\{[\w$]+\}"/g, 'nonce="perf"')
     .replace(/<link href="\$\{[\w$]+\}" rel="stylesheet">/, `<link href="${opts.css}" rel="stylesheet">`)
@@ -55,5 +59,5 @@ export function panelHtml(extDir, opts, jsFile = 'extension.js') {
   if (t.includes('${')) throw new Error(`unknown slot in the panel template: ${t.slice(t.indexOf('${'), t.indexOf('${') + 60)}`);
   const cooked = (0, eval)('`' + t.replace(/`/g, '\\`') + '`');
   const host = opts.host.map((u) => `<script src="${u}"></script>`).join('');
-  return cooked.replace('<head>', '<head>' + host);
+  return cooked.split(SLOT).join(panel).replace('<head>', '<head>' + host);
 }

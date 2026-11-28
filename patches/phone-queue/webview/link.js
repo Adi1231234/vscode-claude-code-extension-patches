@@ -1,4 +1,4 @@
-<script nonce="${__NONCE__}">/* PHONEQUEUE */(function () {
+<script nonce="__NONCE__">/* PHONEQUEUE */(function () {
   /* The panel's end of /queue (see ../README.md): run what the host posts
      through the queue's own surface (window.__qRemote,
      prompt-queue/queue/remote-api.js) and send the answer back.

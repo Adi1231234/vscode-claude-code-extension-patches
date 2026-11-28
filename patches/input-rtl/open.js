@@ -1,1 +1,1 @@
-<script nonce="${__NONCE__}">/* INPUTRTL */
+<script nonce="__NONCE__">/* INPUTRTL */

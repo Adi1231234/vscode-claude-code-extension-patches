@@ -20,10 +20,9 @@ function Invoke-Patch {
     )
     $script = ($parts | ForEach-Object { Read-Text $_ }) -join ''
     $script = Expand-JsTokens $script ([ordered]@{
-        '__NONCE__'   = $Ctx.Nonce
         '__MSG__'     = "message_$($Ctx.MsgHash)"
         '__USERMSG__' = "userMessage_$($Ctx.MsgHash)"
         '__ACTBTN__'  = $Ctx.MsgActionBtnClass
     })
-    Add-ScriptAfterMarker $Ctx $script '/* COPYMSG */' 'copy-message JS' @('/* QUEUE */', '/* INPUTRTL */', '/* ZOOM */')
+    Add-PanelScript $Ctx $script '/* COPYMSG */' 'copy-message JS' -After @('/* QUEUE */', '/* INPUTRTL */', '/* ZOOM */')
 }
