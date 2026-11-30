@@ -291,6 +291,16 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
   two frames arrive, and the third such reload put an empty chat in every tab.
   `patches/restore-breaker-frames` settles the open without frames when the panel
   is alive; a tab already skipped needs its conversation reopened from history.
+- **A floating editor window that is missing after a restart, or shows up empty
+  gray, is a VS Code bug, not ours.** A floating window that was maximized when
+  the editor closed is restored hidden: `AuxiliaryWindow.tryClaimWindow` applies
+  its state before the window exists, so `maximize()` / `show()` do nothing and
+  never run again (since VS Code commit d1e225f89d). Opening an editor that lives
+  in it then calls `moveTop()`, which shows it without it ever painting. Proven
+  on 1.147 on 2026-11-30 (reproduced 3/3, one-variable A/B, and the one-line fix
+  tested); upstream issue microsoft/vscode#330650, fix microsoft/vscode#351274.
+  The next start or Reload Window brings it back, because the failed restore
+  saves it as not maximized; until the fix ships, do not quit with one maximized.
 - **The `zoom` patch puts the panel in a second coordinate system.** `patches/zoom`
   sets `document.body.style.zoom`, and the browser then counts in two units.
   Since Chromium's standardized zoom (measured 2026-11-24 at zoom 1.2):
