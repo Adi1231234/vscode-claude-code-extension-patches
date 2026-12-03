@@ -92,7 +92,9 @@ The patched copy does not self-update (no Store identity), so an **Adi Tools
 task** runs the command above on a schedule. The task's script is the one-line
 bootstrap with `-Scope desktop`; its triggers (startup / login / daily) decide
 how often it checks for a new release. The sibling VS Code task runs the same
-bootstrap with `-Scope vscode`.
+bootstrap with `-Scope vscode`. Two installs started together (both tasks fire
+at login) take turns: the second waits for the first and then finds the copy up
+to date (`install/Lock.ps1`).
 
 ## Testing
 
@@ -125,7 +127,9 @@ inject / launch / boot path.
 - `apply.ps1` - build + inject into a given install dir (`-InstallDir`).
 - `install-desktop.ps1` + `install/` - fetch the latest release, extract, patch
   the copy, place the shim, make the shortcut. `install/Msix.ps1` (fetch +
-  extract `app/`), `install/Shortcut.ps1` (the launcher shortcut).
+  extract `app/`), `install/Shortcut.ps1` (the launcher shortcut),
+  `install/Swap.ps1` (build beside the live copy, swap in only a complete one),
+  `install/Lock.ps1` (one install at a time, across processes).
 - `fingerprint/` - the `version.dll` shim: `src/ccfingerprint.c`, `build.ps1`,
   and the prebuilt `version.dll` that ships.
 
@@ -147,13 +151,10 @@ inject / launch / boot path.
       hash, and no CIG remediation fires (it runs outside the MSIX).
 - [x] One-command install / auto-update (`install.ps1 -Scope`, `install-desktop.ps1`)
       - fetch latest release, extract, patch, shim, shortcut; idempotent.
+- [x] The Adi Tools task (bootstrap with `-Scope desktop`, startup/login/daily).
 
 `node desktop/tools/test.mjs` runs every offline check (the build, the phone
 main side); `tools/chrome-live/` holds the live ones.
-
-Open:
-
-- [ ] Wire the Adi Tools task (bootstrap with `-Scope desktop`, startup/login/daily).
 
 Not applicable here:
 

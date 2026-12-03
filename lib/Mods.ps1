@@ -23,12 +23,15 @@ function Add-AfterOnly {
     Set-MatchText $Text $m[0] ($m[0].Value + $New)
 }
 
+# Held with the bundles (Set-HeldText), so a file is written only when its text
+# changed. Writing all of them on every run woke the Adi Tools task that watches
+# the extensions folder, which ran this again 5 s later, nonstop (measured
+# 2026-11-24: one run every 7-25 s, these the only files that changed).
 function Copy-ModTree {
     param([string]$From, [string]$To)
     foreach ($f in Get-ChildItem $From -Recurse -File -Force) {
         $dest = Join-Path $To $f.FullName.Substring($From.Length).TrimStart('\', '/')
-        New-Item -ItemType Directory -Force (Split-Path $dest -Parent) | Out-Null
-        Write-Text $dest (Read-Text $f.FullName)
+        Set-HeldText $dest (Read-Text $f.FullName)
     }
 }
 
