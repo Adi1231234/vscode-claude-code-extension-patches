@@ -391,7 +391,9 @@ also cancels one that is already waiting.
   availablePermissionModes:…`) through `("div",{className:X.spacer}),`. That one
   match yields the session variable, the minified jsx factory and the CSS-module
   map, so none of the three is hardcoded. On 2.1.278 the session variable is
-  literally `$`, which is why the capture class is `[\w$]+` and not `\w+`.
+  literally `$`, which is why the capture class is `[\w$]+` and not `\w+`. The
+  span up to the spacer is lazy and bounded at 15,000 chars: it was 4,324 on
+  2.1.332 and 6,190 on 2.1.334, past the old 6,000 bound.
 - **host**: `Add-WebviewMessageHook`, which anchors on
   `X.webview.onDidReceiveMessage((m)=>{` plus the nearest `?.fromClient(m)`.
 

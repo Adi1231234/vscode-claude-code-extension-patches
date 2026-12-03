@@ -23,14 +23,9 @@ function Invoke-Patch {
         Write-Skip 'already patched'; return
     }
 
-    # <j>(<icon button>,{ref:<r>,ariaLabel:"Session history",...}),<j>(<same>,{ariaLabel:"New session",...
-    # Zero-width: the lookahead only identifies the header group and captures the
-    # minified element factory / component / context / store names - nothing is
-    # consumed or retyped. The factory is captured rather than written: it was `b`
-    # when this was authored and is `j` now, and the name carries no meaning.
-    $rxBtn = '(?=([\w$]+)\(([\w$]+),\{ref:[\w$]+,ariaLabel:"Session history",iconSize:20,.{0,60}?\}\),' +
-             '\1\(\2,\{ariaLabel:"New session",iconSize:20,onClick:\(\)=>\{' +
-             'if\(!([\w$]+)\.startNewConversationTab\(\)\)([\w$]+)\.createSession\(\)\})'
+    # The header's Session history + New session pair (lib/HeaderAnchor.ps1): a
+    # zero-width match that captures the element factory, icon button, context
+    # and store - nothing is consumed or retyped.
     # getHtmlForWebview(<webview>,<session>,<prompt>,<sidebar>,<fullEditor>,<listOnly>[,...]){
     # - the definition; every call site carries a `this.` prefix and real arguments.
     # 2.1.294 added a seventh, `<reopenedAfterRestart>=!1`, so anything after the
@@ -38,9 +33,7 @@ function Invoke-Patch {
     # reopen after a restart, and its default is what a fresh render passes.
     $rxHtml = '(getHtmlForWebview\(([\w$]+),([\w$]+),([\w$]+),([\w$]+),([\w$]+),([\w$]+)(?:,[\w$]+(?:=[\w$!.]+)?)*\)\{)'
 
-    # Run only around the header's own literal (lib/Anchor.ps1): a pass over the
-    # whole bundle of a pattern that opens with an identifier cost 2.4 s.
-    $btn = Find-NearLiteral $wc 'ariaLabel:"Session history",iconSize:20,' $rxBtn -Before 200 -After 600
+    $btn = Find-HeaderIconGroup $wc
     $nBtn = $btn.Count
     $nHtml = [regex]::Matches($xc, $rxHtml).Count
     if ($nBtn -ne 1) { Write-Miss "header button anchor not found ($nBtn matches)"; return }

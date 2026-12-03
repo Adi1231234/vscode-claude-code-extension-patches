@@ -31,8 +31,11 @@ function Invoke-Patch {
     if (-not $mPred.Success) { Write-Miss 'message-time predicate not found'; return }
 
     # The folded reads row: the constructor call right after its own
-    # "Successfully read" result, its source rows captured.
-    $rxFold = 'Successfully read [\s\S]{0,400}?new [\w$]+\("assistant",[\w$]+,\{uuid:void 0,hiddenFromChat:([\w$]+)\[0\]\.hiddenFromChat(?=\})'
+    # "Successfully read" result, its source rows captured. The first row is
+    # `<rows>[0]` up to 2.1.332 and `<at>(<rows>,0)` (a checked index) since
+    # 2.1.334; either way the group `rows` is the rows array.
+    $rxFold = 'Successfully read [\s\S]{0,400}?new [\w$]+\("assistant",[\w$]+,\{uuid:void 0,hiddenFromChat:' +
+              '(?:(?<rows>[\w$]+)\[0\]|[\w$]+\((?<rows>[\w$]+),0\))\.hiddenFromChat(?=\})'
     $mFold = [regex]::Match($wc, $rxFold)
     if ($wc.Contains('Successfully read ') -and -not $mFold.Success) { Write-Miss 'folded reads row anchor not found'; return }
 
@@ -41,7 +44,7 @@ function Invoke-Patch {
                   Text = (Get-InjectedJs (Join-Path $PSScriptRoot 'every-row.js') @{ '__MSG__' = $mPred.Groups[1].Value }).Trim() + "`n" })
     if ($mFold.Success) {
         $edits += @{ At = $mFold.Index + $mFold.Length
-                     Text = (Get-InjectedJs (Join-Path $PSScriptRoot 'merged-reads.js') @{ '__ROWS__' = $mFold.Groups[1].Value }).Trim() }
+                     Text = (Get-InjectedJs (Join-Path $PSScriptRoot 'merged-reads.js') @{ '__ROWS__' = $mFold.Groups['rows'].Value }).Trim() }
     }
     foreach ($e in ($edits | Sort-Object { $_.At } -Descending)) {
         $wc = $wc.Substring(0, $e.At) + $e.Text + $wc.Substring($e.At)

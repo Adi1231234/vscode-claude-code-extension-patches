@@ -39,7 +39,10 @@ identifier captured. Four insertions, each a file in `sites/`:
 
 - the gate hands the button `__ccTokens: { used, full }` (`pass.js`)
 - the button takes it (`param.js`)
-- the ring gets the label beside it (`children.js`, `runtime/ctx.js`)
+- the ring gets the label beside it (`children.js`, `runtime/ctx.js`). Since
+  2.1.334 the child picks the ring by look
+  (`<nl>&&<gate>()?<nl>.contextRing(<pct>):<jsx>(<ring>,...)`); the whole
+  expression is taken, so the label sits beside either ring
 - the tooltip's sentence carries the numbers (`tip.js`)
 
 Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`).

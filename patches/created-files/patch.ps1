@@ -25,14 +25,11 @@ function Invoke-Patch {
         Write-Skip 'already patched'; return
     }
 
-    # (1) The header icon group: the same signature panel-restart-button uses - a
-    # zero-width lookahead on the Session history + New session buttons - so we
-    # capture the app's jsx factory and its icon-button component without
-    # consuming or retyping anything. Insert our button right before it.
-    $rxBtn = '(?=([\w$]+)\(([\w$]+),\{ref:[\w$]+,ariaLabel:"Session history",iconSize:20,.{0,60}?\}\),' +
-             '\1\(\2,\{ariaLabel:"New session",iconSize:20,onClick:\(\)=>\{' +
-             'if\(!([\w$]+)\.startNewConversationTab\(\)\)([\w$]+)\.createSession\(\)\})'
-    $btn = Find-NearLiteral $wc 'ariaLabel:"Session history",iconSize:20,' $rxBtn -Before 200 -After 600
+    # (1) The header icon group, shared with panel-restart-button
+    # (lib/HeaderAnchor.ps1): a zero-width match on the Session history + New
+    # session buttons that captures the app's jsx factory and its icon-button
+    # component without consuming or retyping anything. Our button goes before it.
+    $btn = Find-HeaderIconGroup $wc
     if ($btn.Count -ne 1) { Write-Miss "header button anchor not found ($($btn.Count) matches)"; return }
 
     # (2) The host listener - resolved now, written only once (1) is good.

@@ -29,8 +29,11 @@ function Invoke-Patch {
     # spacer inside it. That one match yields the session variable, the minified
     # jsx factory and the CSS-module map, so none of the three is hardcoded. A
     # prop or two between `session` and `mode` are allowed: 2.1.330 added
-    # `contextUsageThreshold` there, and the gear went missing.
-    $rxFooter = 'function [\w$]+\(\{session:([\w$]+),(?:[\w$]+:[\w$]+,){0,4}?mode:[\w$]+,availablePermissionModes:[\s\S]{0,6000}?([\w$]+)\("div",\{className:([\w$]+)\.spacer\}\),'
+    # `contextUsageThreshold` there, and the gear went missing. The body before
+    # the spacer grew from 4,324 chars (2.1.332) to 6,190 (2.1.334, the New Look
+    # hooks in the fitter) and broke a 6,000 bound; the lazy span still stops at
+    # the component's own spacer, the first one after its signature.
+    $rxFooter = 'function [\w$]+\(\{session:([\w$]+),(?:[\w$]+:[\w$]+,){0,4}?mode:[\w$]+,availablePermissionModes:[\s\S]{0,15000}?([\w$]+)\("div",\{className:([\w$]+)\.spacer\}\),'
     $m = [regex]::Match($wc, $rxFooter)
     if (-not $m.Success) { Write-Miss 'input-footer spacer anchor not found'; return }
 

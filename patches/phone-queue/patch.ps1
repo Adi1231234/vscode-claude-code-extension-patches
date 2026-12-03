@@ -48,12 +48,13 @@ function Invoke-Patch {
     # moved it into the launch closure (`;let v={},P=async(o,p)=>{O.env=`), an
     # arrow function, so `this` is still the comms object. What lies between is
     # crossed, not spelled out. Since 2.1.318 the object holds one nested object
-    # (a gated `{...}` spread), so one level of nesting is allowed; deeper, or a
-    # `;`, is a miss.
+    # (a gated `{...}` spread), and 2.1.334 nests another gated spread inside
+    # that one, so the braces are counted (a .NET balancing group) to the env
+    # object's own closing brace; a `;` before it is still a miss.
     $js = Add-ModsToSpawn $js
     if (-not $js) { Write-Miss 'CLI spawn extraArgs anchor not found exactly once'; return }
     $rxEnv = '([\w$]+)\.pathToClaudeCodeExecutable=[\w$]+,\1\.executableArgs=[\w$]+[,;][\s\S]{0,200}?' +
-             '\1\.env=\{(?:[^{};]|\{[^{};]*\})+(?=\})'
+             '\1\.env=\{(?>[^{};]+|\{(?<d>)|\}(?<-d>))+(?(d)(?!))(?=\})'
     $js = Add-AfterOnly $js $rxEnv (Read-Text (Join-Path $PSScriptRoot 'host/env.js')).Trim() '.pathToClaudeCodeExecutable='
     if (-not $js) { Write-Miss 'CLI spawn env anchor not found exactly once'; return }
     $js = Add-WebviewMessageHook $js (Join-Path $PSScriptRoot 'host/hook.js')

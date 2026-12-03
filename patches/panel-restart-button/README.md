@@ -54,7 +54,9 @@ reloads exactly as it was first built.
   existing markup, so the injected button is upstream's own component with
   upstream's own `iconSize` - nothing about its size, hover, focus ring or
   aria/title wiring is chosen here. Nothing is consumed, so no existing code is
-  retyped.
+  retyped. Shared with `created-files` in `lib/HeaderAnchor.ps1`. Since 2.1.334
+  Session history is drawn by a wrapper of its own (`{ref,sessions,ariaLabel:...}`),
+  so the icon button is captured from New session.
 - **`getHtmlForWebview(<6 params>[, more]){`** - the definition (call sites all
   carry a `this.` prefix and non-identifier arguments, so the regex cannot hit
   them). 2.1.292 added a seventh, `<reopenedAfterRestart>=!1`, and the exact

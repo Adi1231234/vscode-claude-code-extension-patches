@@ -38,7 +38,9 @@ function Invoke-Patch {
     # function <banner>({error:<e>,...}){let <resume>=<f>(<e>)...;return <h>("div",{className:<m>.errorBanner,
     # - the guard goes in before that return. 2.1.332 has a second value in the
     # let (the startup failure kind) and 2.1.294 none; [^;]* takes either.
-    $rxBanner = 'function [\w$]+\(\{error:([\w$]+),[^)]*\}\)\{let ([\w$]+)=[\w$]+\(\1\)[^;]*;' +
+    # 2.1.334 hands the resume check the startup failure reason too
+    # (`<resume>=<f>(<e>,<reason>)`), so arguments after the error are allowed.
+    $rxBanner = 'function [\w$]+\(\{error:([\w$]+),[^)]*\}\)\{let ([\w$]+)=[\w$]+\(\1(?:,[\w$]+)*\)[^;]*;' +
                 '(?=return [\w$]+\("div",\{className:[\w$]+\.errorBanner,)'
     $banner = Find-NearLiteral $wc '.errorBanner,' $rxBanner -Before 600 -After 0
     if ($banner.Count -ne 1) { Write-Miss "error banner anchor not found ($($banner.Count) matches)"; return }
