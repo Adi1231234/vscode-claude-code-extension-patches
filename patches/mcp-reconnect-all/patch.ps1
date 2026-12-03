@@ -18,15 +18,20 @@ function Invoke-Patch {
     if ($wc.Contains('/* MCPRECONNECTALL */')) { Write-Skip 'already patched'; return }
 
     # 1: handler  2: its argument  3: clear  4: set busy  5: operations  6: set
-    # success  7: the caught error  8: set error  9: refresh
+    # success  7: the caught error  8: set error  9: what the catch does after
+    # it  10: refresh  11: what the finally does after it
+    # 2.1.334 reworded the fallback ("Couldn't reconnect") and added a step on
+    # each side (`,setRead("reading")` / `,setRead((r)=>r&&"read")`: the error
+    # waits for the list to be read again). Both tails are carried into the button.
     $rxHandler = '([\w$]+)=[\w$]+\(async\(([\w$]+)\)=>\{([\w$]+)\(\),([\w$]+)\(\{server:\2,action:"reconnect"\}\);' +
                  'try\{await ([\w$]+)\.reconnectMcpServer\(\2\),([\w$]+)\(`Reconnected to \$\{\2\}`\)\}' +
-                 'catch\(([\w$]+)\)\{([\w$]+)\(\7 instanceof Error\?\7\.message:"Failed to reconnect"\)\}' +
-                 'finally\{\4\(null\),await ([\w$]+)\(\)\}'
+                 'catch\(([\w$]+)\)\{([\w$]+)\(\7 instanceof Error\?\7\.message:"[^"]*"\)((?:,[^{};]*)?)\}' +
+                 'finally\{\4\(null\),await ([\w$]+)\(\)((?:,[^{};]*)?)\}'
     # 1: the condition  2: the server list  3: the jsx factory  (the filter field
     # follows) ... 4: the dialog's CSS-module map, read off the empty-state line
+    # (2.1.334 gives the field one more prop, `canComeLate:!0`, after autoFocus)
     $rxFilter = '(![\w$]+&&![\w$]+&&([\w$]+)\.length>0&&![\w$]+&&)([\w$]+)\([\w$]+,\{value:[\w$]+,onChange:[\w$]+,' +
-                'placeholder:"Filter servers[^"]*",autoFocus:!0\}\),[^,]{0,80}?&&[\w$]+\("div",\{className:([\w$]+)\.emptyState'
+                'placeholder:"Filter servers[^"]*",autoFocus:!0[^{}()]*\}\),[^,]{0,80}?&&[\w$]+\("div",\{className:([\w$]+)\.emptyState'
 
     $mHandler = [regex]::Match($wc, $rxHandler)
     $mFilter = [regex]::Match($wc, $rxFilter)
@@ -49,7 +54,9 @@ function Invoke-Patch {
         '__OPS__'      = $h[5].Value
         '__SETDONE__'  = $h[6].Value
         '__SETERROR__' = $h[8].Value
-        '__REFRESH__'  = $h[9].Value
+        '__ONERROR__'  = $h[9].Value
+        '__REFRESH__'  = $h[10].Value
+        '__ONREAD__'   = $h[11].Value
     })
     $wc = $wc.Substring(0, $mFilter.Index) + $button.Trim() + $wc.Substring($mFilter.Index)
     Write-Text $Ctx.WebJs $wc

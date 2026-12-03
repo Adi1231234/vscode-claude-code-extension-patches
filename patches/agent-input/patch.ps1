@@ -19,8 +19,10 @@ $MinVersion = [version]'2.1.287'
 $C = '([\w$]+)'
 $N = '[\w$]+'
 # The chat's submit, the one session.send the panel makes for a typed message:
-# the session it sends through (1), and what follows `.send(` (rest).
-$SendRx = "await $C\.send\((?<rest>$N,$N,$N,\{kind:`"human`"\},\{inlinePastes:$N\}\))"
+# the session it sends through (1), and what follows `.send(` (rest). 2.1.334
+# adds options after inlinePastes (`canEdit:!x,fromCompactButton:y`); they are
+# carried through, not spelled out.
+$SendRx = "await $C\.send\((?<rest>$N,$N,$N,\{kind:`"human`"\},\{inlinePastes:$N(?:,[^{}()]*)?\}\))"
 $SendLit = ',{kind:"human"},{inlinePastes:'
 # The host's request switch, at the app's own request for an agent.
 $CaseRx = "case`"stop_subagent`":return await this\.stopSubagent\($C\.channelId,"

@@ -16,12 +16,14 @@
       try {
         const ccResults = await Promise.allSettled(ccNames.map((n) => __OPS__.reconnectMcpServer(n)));
         const ccFailed = ccNames.filter((n, k) => ccResults[k].status === "rejected");
+        /* After the error and after the refresh: whatever the dialog's own
+           Reconnect does there (empty up to 2.1.332), copied from it. */
         if (ccFailed.length) __SETERROR__("Reconnected " + (ccNames.length - ccFailed.length) + " of " +
-          ccNames.length + ". Could not reconnect: " + ccFailed.join(", "));
+          ccNames.length + ". Could not reconnect: " + ccFailed.join(", "))__ONERROR__;
         else __SETDONE__("Reconnected all " + ccNames.length + " servers");
       } finally {
         __SETBUSY__(null);
-        await __REFRESH__();
+        await __REFRESH__()__ONREAD__;
       }
     },
     children: __BUSY__?.action === "reconnectAll" ? "Reconnecting all…" : "Reconnect all",

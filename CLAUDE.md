@@ -13,6 +13,11 @@ in place. Read this before changing anything so the structure stays clean.
   - `Regression.ps1` - a run never writes an install with fewer working patches than it found. The patch guards it carries are read before the run; if any is gone afterwards the held bundles are dropped, the install stays as it was, and the run fails naming the patch. Only patches the run applies count (`-Skip` and `$order` are choices), and a fresh extension folder takes a partial run. On 2026-10-09 an `install.ps1` run from a master with a bug in it wrote 47 of 54 patches over a full install and took RTL away.
   - `PublishedOriginal.ps1` - a bundle already patched with no `.pristine` beside it (patched before `.pristine` existed) gets its original from that exact version on Open VSX, kept as the `.pristine`. Measured: the VSIX bundles there are byte-for-byte what a fresh install keeps.
   - `Anchor.ps1` - `Find-IdentifierAnchored` / `Find-NearLiteral`, for an anchor that opens with a captured identifier. Such a pattern has no literal for the regex engine to jump to and is tried at every position of the bundle (1.2 s a pass over 5 MB, measured); these find the literal after it with an ordinal search and run the pattern only there - same matches, a few ms.
+  - `HeaderAnchor.ps1` - `Find-HeaderIconGroup`: the panel header's
+    "Session history" / "New session" buttons, where `panel-restart-button`
+    and `created-files` put theirs.
+  - `PatchReport.ps1` - `Write-PatchReport`: what a run could not apply, for
+    the editor to name (`patches/patch-report`).
   - `Ui.ps1` - `Write-Head/Ok/Skip/Miss/Info` console helpers.
   - `Editors.ps1` - the table of supported VS Code builds and where each keeps its extensions (`.vscode`, `.vscode-insiders`, `.vscode-oss`). The only place that knows about them; add a build = add a row. The project is VS Code only.
   - `Extension.ps1` - `Find-ClaudeExtension` (one dir) / `Find-ClaudeExtensions` (every editor) -> the `$Ctx` object (see below).
@@ -23,6 +28,14 @@ in place. Read this before changing anything so the structure stays clean.
     the `root` of the module that also defines `toolSummary`. A key that
     resolves to no class or to several writes nothing. In a stylesheet a
     `/* comment */` is left as written, so a comment can name `{{key}}`.
+  - `CssOverlays.ps1` - which maps are *not* today's panel. 2.1.334 ships a
+    second design ("New Look") and 75 maps that reuse old keys under new
+    hashes, which made 758 keys ambiguous and 20 patches `[miss]`. An overlay
+    (the second argument of the bundle's merge helper, appended to the old
+    class at start-up whatever the look) and a map `index.css` never styles
+    (a new-look-only part) are left out, so the old key stays exact. The host
+    serves `newLook.css` *instead of* `index.css` when the new look is on
+    (`getHtmlForWebview`), and then no stylesheet patch of ours loads.
   - `Patch.ps1` - reusable inject helpers.
   - `js/` - shared runtime JS, one copy each: `ccCopyText.js`
     (`window.__ccCopyText`), `ccStore.js` (`__ccStore` / `__ccFiber`, the webview
@@ -117,6 +130,11 @@ in place. Read this before changing anything so the structure stays clean.
     (`.github/workflows/perf.yml`). Its README has what each number means.
     It also fails a pull request whose apply.ps1 run on the current extension has
     any `[fail]` or `[miss]`.
+  - `tools/upstream-check/` - every day (`.github/workflows/upstream-check.yml`)
+    patches the newest version on OpenVSX and opens an `upstream-break` issue
+    when anything misses. The perf check only tries the version
+    `budgets.json` pins, so 2.1.334 broke 20 patches unseen for days. Users
+    see the same list in the editor (`patches/patch-report`).
   - `tools/apply-run.mjs` - **the one way a tool runs apply.ps1**: `& apply.ps1`,
     the way `install.ps1` does, never `-File` (under `-File` the lib/ functions are
     global and a closure bug that broke seven patches for users passes). The lab,

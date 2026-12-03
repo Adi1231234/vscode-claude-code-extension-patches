@@ -18,11 +18,14 @@ function Invoke-Patch {
     if ($wc.Contains('/* CTXTOKENS */')) { Write-Skip 'already patched'; return }
 
     # The gate's third prop changed (onCompact up to 2.1.294, threshold later),
-    # so the signature ends at the second.
+    # so the signature ends at the second. Since 2.1.334 the ring is chosen by
+    # look - `<newLook>&&<gate>()?<newLook>.contextRing(<pct>):<jsx>(<ring>,...)` -
+    # so the child is taken whole, from `children:` to the old ring's call, and
+    # the label goes beside whichever ring it draws.
     $rx = 'function [\w$]+\(\{usedTokens:(?<used>[\w$]+),contextWindow:(?<full>[\w$]+),' +
           '.{0,300}?return (?<jsx>[\w$]+)\((?<button>[\w$]+),\{(?<pass>)percentageUsed:' +
           '.{0,300}?\}function \k<button>\(\{(?<param>)percentageUsed:(?<pct>[\w$]+),' +
-          '.{0,1500}?children:(?<ring>[\w$]+\([\w$]+,\{percentage:\k<pct>,className:[\w$]+\.pie\}\))' +
+          '.{0,2500}?children:(?<ring>[^,{}]{0,120}?[\w$]+\([\w$]+,\{percentage:\k<pct>,className:[\w$]+\.pie\}\))' +
           '.{0,600}?text:(?<tip>`\$\{Math\.round\((?<left>[\w$]+)\)\}% of context remaining until auto-compact\.`)'
     $hits = Find-NearLiteral -Text $wc -Literal '% of context remaining until auto-compact.' -Pattern $rx -Before 3000 -After 60
     if ($hits.Count -ne 1) { Write-Miss "context ring anchor not found ($($hits.Count) matches)"; return }

@@ -19,7 +19,10 @@ function Invoke-Patch {
     if ($js.Contains('/* MCPSELFCONTROL */')) { Write-Skip 'already patched'; return }
 
     # 1: everything up to the hand-over  2: the chat's channel id  3: the server
-    $rxLaunch = '(channelId:([\w$]+),filePath:[\w$]+,oldContent:[\s\S]{0,800}?)' +
+    # The channel id is read off the launch's own spawn-failure log line, a
+    # few hundred characters before the hand-over: the `file_updated` send
+    # that named it up to 2.1.332 moved into a method of its own in 2.1.334.
+    $rxLaunch = '(Error spawning Claude \(on channel \$\{([\w$]+)\}\)[\s\S]{0,1500}?)' +
                 '\(([\w$]+)\)=>this\.registerVSCodeMcpServerTools\(\3\)'
     # 1: up to the schema's first field  2: z.string, spelled `qe` or `$1.string`
     $rxString = '(registerTool\([\w$]+,\{description:[\w$]+,inputSchema:\{uri:)([\w$]+(?:\.string)?)\(\)(?=\.optional\(\))'

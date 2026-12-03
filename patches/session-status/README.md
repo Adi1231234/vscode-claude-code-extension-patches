@@ -89,7 +89,9 @@ and clears the channel in the same update, and a launch clears the error.
   onboarding turned off.
 - the banner's `function <x>({error:<e>,...}){let <resume>=<f>(<e>)...;` right
   before its `return <h>("div",{className:<m>.errorBanner,`. 2.1.332 has a
-  second value in that `let` and 2.1.294 none; the anchor takes either.
+  second value in that `let` and 2.1.294 none; the anchor takes either. Since
+  2.1.334 the resume check also takes the startup failure reason
+  (`<f>(<e>,<reason>)`), so arguments after the error are allowed.
 
 Both are found before anything is written; either missing writes nothing.
 
