@@ -28,8 +28,10 @@ function Invoke-Patch {
     # text - not by how it reads the code point: 2.1.334 swapped
     # `c.codePointAt(0)` for a helper call. The same class now also feeds two
     # display forms (`«U+...»`, `<U+...>`), and the lookahead keeps those out.
+    # Up to 2.1.333 the callback has a block body (`=>{return`\\u${`), from
+    # 2.1.334 an expression body (`=>`\\u${`); the `{return` is optional.
     $rx = 'var ([\w$]+)=(/\[[^\]]*\]/g);(.{0,200}?)([\w$]+)\.replace\(\1,' +
-          '(?=\([\w$]+\)=>`\\\\u\$\{)'
+          '(?=\([\w$]+\)=>(?:\{return)?`\\\\u\$\{)'
     $hits = [regex]::Matches($wc, $rx)
     if ($hits.Count -ne 1) {
         Write-Miss "bidi sanitiser not found ($($hits.Count) matches, expected 1)"
