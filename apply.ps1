@@ -73,6 +73,7 @@ $order = @(
     'header-fit'
     'agent-tree'
     'agent-input'
+    'patch-report'
     'live-update'
 )
 
@@ -108,6 +109,7 @@ foreach ($Ctx in $installs) {
         $script:failures += "$($Ctx.Editor) : no unpatched copy of the bundle to apply to"
         continue
     }
+    $ctxMissed = @()
     foreach ($name in $order) {
         if ($Skip -contains $name) { Write-Skip "$name left out (-Skip)"; continue }
         $patchFile = Join-Path $here "patches\$name\patch.ps1"
@@ -127,27 +129,16 @@ foreach ($Ctx in $installs) {
             # finds, so the same patch name can fail on one and be fine on another.
             $script:failures += "$($Ctx.Editor) / $name : $($_.Exception.Message)"
             Write-Fail "$name threw: $($_.Exception.Message)"
+            $ctxMissed += $name
         }
-        if ((Get-MissCount) -gt $missesBefore) { $script:missed += "$($Ctx.Editor) / $name" }
+        if ((Get-MissCount) -gt $missesBefore) { $script:missed += "$($Ctx.Editor) / $name"; $ctxMissed += $name }
     }
+    # The editor names what did not apply (patches/patch-report).
+    Write-PatchReport $Ctx $ctxMissed
     foreach ($f in Save-UnlessRegressed $Ctx $guardMap $installed) {
         $script:failures += "$($Ctx.Editor) : $f"
         Write-Fail $f
     }
 }
 
-$editors = ($installs | ForEach-Object { $_.Editor }) -join ' / '
-if ($script:missed) {
-    Write-Host "`n$($script:missed.Count) patch(es) reported [miss] - they are NOT in the bundle:" -ForegroundColor DarkYellow
-    foreach ($m in $script:missed) { Write-Host "  $m" -ForegroundColor DarkYellow }
-    Write-Host "  An anchor that stopped matching in a new release looks exactly like this." -ForegroundColor DarkYellow
-}
-if ($script:failures) {
-    Write-Host "`n$($script:failures.Count) patch(es) failed - the install below is only partly patched:" -ForegroundColor Red
-    foreach ($f in $script:failures) { Write-Host "  $f" -ForegroundColor Red }
-    exit 1
-}
-Write-Host "`nDone ($editors). A window already running live-update (Claude Code 2.1.331+) takes this up by itself; any other needs Developer: Reload Window once." -ForegroundColor Cyan
-# Said, not left over: under `& apply.ps1` a caller reads $LASTEXITCODE, which
-# otherwise still holds whatever the last native command before it returned.
-exit 0
+exit (Write-RunSummary $installs $script:missed $script:failures)

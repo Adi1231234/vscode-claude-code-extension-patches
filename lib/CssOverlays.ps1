@@ -17,7 +17,8 @@
 #      is the map the element is drawn from, and our rules name that one.
 #   2. New-look components. Whole parts redrawn for the new look, each with its
 #      own map and its CSS only in webview/newLook.css. index.css - the sheet the
-#      panel loads - never styles them. On 2.1.332 every one of 125 maps was
+#      panel loads in the current look, the one our patches style - never
+#      styles them. On 2.1.332 every one of 125 maps was
 #      styled there, so a map it does not style is not part of today's panel.
 
 # The names of the maps passed as the second argument of the merge helper.
