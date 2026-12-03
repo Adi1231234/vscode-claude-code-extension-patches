@@ -24,11 +24,17 @@ $script:CssPlaceholder = '\{\{(?<key>[A-Za-z][A-Za-z0-9_]*)(?:@(?<within>[A-Za-z
 # ("katex-display":"katex-display_-a7MRw"). 2.1.301 put KaTeX's classes into the
 # markdown module, and a reader that took bare keys only dropped that whole map -
 # codeBlockWrapper with it - so rtl and message-bidi wrote nothing.
+#
+# Only the maps of what the panel draws today are kept: an overlay merged into
+# another map, or a map index.css ($Css) never styles, would make the old key
+# ambiguous (lib/CssOverlays.ps1).
 function Get-CssModules {
-    param([string]$WebJs)
+    param([string]$WebJs, [string]$Css)
     $mods = @()
+    $overlays = Get-CssOverlayNames $WebJs
     $key = '(?:([\w$]+)|"([\w-]+)")'
     foreach ($m in [regex]::Matches($WebJs, '\{((?:' + $key + ':"[\w-]+",?)+)\}')) {
+        if ($overlays.ContainsKey((Get-AssignedName $WebJs $m.Index))) { continue }
         $keys = @{}
         $hashes = @{}
         foreach ($p in [regex]::Matches($m.Groups[1].Value, $key + ':"([\w-]+)"')) {
@@ -37,7 +43,8 @@ function Get-CssModules {
             $keys[$k] = $v
             $hashes[$v.Substring($k.Length + 1)] = $true
         }
-        if ($keys -and $keys.Count -gt 0 -and $hashes.Count -eq 1) { $mods += , $keys }
+        if (-not $keys -or $keys.Count -eq 0 -or $hashes.Count -ne 1) { continue }
+        if (Test-CssStyled $Css @($hashes.Keys)[0]) { $mods += , $keys }
     }
     return , $mods
 }
@@ -47,6 +54,13 @@ function Resolve-CssClass {
     $hits = @($Modules | Where-Object { $_.ContainsKey($Key) -and (-not $Within -or $_.ContainsKey($Within)) })
     if ($hits.Count -ne 1) { return $null }
     return $hits[0][$Key]
+}
+
+# The hash of the one module that defines $Key ("07S1Yg" for messagesContainer).
+function Get-CssHash {
+    param($Modules, [string]$Key)
+    $c = Resolve-CssClass $Modules $Key
+    if ($c) { return $c.Substring($Key.Length + 1) }
 }
 
 # Fill in every {{key}} / {{key@within}}. Returns the text and the placeholders

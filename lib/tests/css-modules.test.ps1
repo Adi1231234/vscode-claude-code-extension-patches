@@ -7,12 +7,14 @@
 #   2. classes of that map resolve, alone and as {{root@...}}
 #   3. a map of bare keys is read as before
 #   4. an object whose values are not <key>_<hash> is not a module
+#   5. a new-look overlay or new-look-only map does not make an old key
+#      ambiguous (2.1.334: 20 patches wrote nothing, lib/CssOverlays.ps1)
 #
 # The fixtures are the shapes of 2.1.301's markdown module (KaTeX's classes
 # quoted beside codeBlockWrapper) and of a plain one. A reader that took bare
 # keys only dropped the first, and rtl and message-bidi wrote nothing.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot '..\CssModules.ps1')
+foreach ($f in 'Anchor', 'CssOverlays', 'CssModules') { . (Join-Path $PSScriptRoot "..\$f.ps1") }
 
 $failed = 0
 function Check([string]$Name, [bool]$Ok) {
@@ -34,5 +36,21 @@ Check 'its classes resolve, alone and as root@' ($r.Missing.Count -eq 0 -and
     $r.Text -eq '.codeBlockWrapper_-a7MRw .root_-a7MRw .root_o3SSrg')
 Check 'a map of bare keys is read as before' (@($mods | Where-Object { $_.ContainsKey('toolSummary') }).Count -eq 1)
 Check 'an object that is not a module is left out' ($mods.Count -eq 2)
+
+# 2.1.334's shape: the old chat map, a new-look overlay merged into it by the
+# bundle's helper, and a new-look-only component that index.css never styles.
+# The old key stays exact; neither of the other two makes it ambiguous.
+$look = 'var me={messageGradient:"messageGradient_07S1Yg",turn:"turn_07S1Yg"};' +
+        'var Ott={messageGradient:"messageGradient_S9APUw",turn:"turn_S9APUw"};' +
+        'var Ln={otherInput:"otherInput_hONcXw"};var U4e={otherInput:"otherInput_DQw33w"};' +
+        'function Xe(e,t){for(let[n,o]of Object.entries(t))if(n in e&&o!==void 0)e[n]+=` ${o}`}' +
+        'function Fin(){for(let e of[Vo,fn,me])Xe(e,Ott)}'
+$css = '.messageGradient_07S1Yg{} .turn_S9APUw{} .otherInput_hONcXw{}'
+$Ctx = @{ CssModules = (Get-CssModules $look $css) }
+$r = Expand-CssClasses $Ctx '.{{messageGradient}} .{{otherInput}}'
+Check 'an overlay and an unstyled new-look map leave the old class exact' ($r.Missing.Count -eq 0 -and
+    $r.Text -eq '.messageGradient_07S1Yg .otherInput_hONcXw')
+Check 'without the stylesheet only the overlay is ruled out' (
+    (Expand-CssClasses @{ CssModules = (Get-CssModules $look) } '.{{messageGradient}} .{{otherInput}}').Missing -join ',' -eq '{{otherInput}}')
 
 if ($failed) { exit 1 }
