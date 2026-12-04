@@ -3,6 +3,7 @@
 # so every read/write goes through these helpers.
 
 $script:Utf8NoBom = New-Object System.Text.UTF8Encoding $false
+. (Join-Path $PSScriptRoot 'WholeFile.ps1')
 
 # A file just written can be held for a moment by another process. Measured on
 # 2026-10-09: an apply.ps1 run lost its last write to extension.js to "being
@@ -80,7 +81,7 @@ function Set-HeldText {
 function Write-NewText {
     param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][AllowEmptyString()][string]$Text)
     [void][System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName([System.IO.Path]::GetFullPath($Path)))
-    Invoke-FileIo { [System.IO.File]::WriteAllText($Path, $Text, $script:Utf8NoBom) }
+    Write-WholeText $Path $Text
 }
 
 # Writes every held file whose text differs from what was on disk, and lets go of
@@ -114,12 +115,13 @@ function Write-Text {
     param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Text)
     $held = Get-HeldKey $Path
     if ($held) { $script:Held[$held].Text = $Text; return }
-    Invoke-FileIo { [System.IO.File]::WriteAllText($Path, $Text, $script:Utf8NoBom) }
+    Write-WholeText $Path $Text
 }
 
 function Add-Text {
     param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Text)
     $held = Get-HeldKey $Path
     if ($held) { $script:Held[$held].Text += $Text; return }
-    Invoke-FileIo { [System.IO.File]::AppendAllText($Path, $Text, $script:Utf8NoBom) }
+    $old = if (Test-Path -LiteralPath $Path) { Read-Text $Path } else { '' }
+    Write-WholeText $Path ($old + $Text)
 }

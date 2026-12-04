@@ -40,8 +40,10 @@ function Save-PublishedOriginals {
                 $entry = $archive.GetEntry("extension/$rel")
                 if (-not $entry) { continue }
                 $pristine = "$file.pristine"
-                [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $pristine, $true)
-                if (Test-AlreadyPatched -Path $pristine -Guards $Guards) { Remove-Item $pristine; continue }
+                # Beside it first, and in place only once whole (lib/WholeFile.ps1).
+                [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, "$pristine.cc-new", $true)
+                if (Test-AlreadyPatched -Path "$pristine.cc-new" -Guards $Guards) { Remove-Item "$pristine.cc-new"; continue }
+                Move-NewFile "$pristine.cc-new" $pristine
                 Write-Ok "kept the published original as $([System.IO.Path]::GetFileName($pristine))"
                 $saved += $file
             }
