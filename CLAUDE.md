@@ -26,7 +26,8 @@ in place. Read this before changing anything so the structure stays clean.
     `{{key@within}}` placeholders filled in from it (`Expand-CssClasses`;
     `Add-StyleBlock` does it for every stylesheet). `{{root@toolSummary}}` is
     the `root` of the module that also defines `toolSummary`. A key that
-    resolves to no class or to several writes nothing. In a stylesheet a
+    resolves to no class or to several is a miss; in a stylesheet only the
+    selectors naming it are left out (`CssRules.ps1`, reported `[part]`). In a stylesheet a
     `/* comment */` is left as written, so a comment can name `{{key}}`.
   - `CssOverlays.ps1` - which maps are *not* today's panel. 2.1.334 ships a
     second design ("New Look") and 75 maps that reuse old keys under new
@@ -129,10 +130,10 @@ in place. Read this before changing anything so the structure stays clean.
     into master, and master will not merge one it fails
     (`.github/workflows/perf.yml`). Its README has what each number means.
     It also fails a pull request whose apply.ps1 run on the current extension has
-    any `[fail]` or `[miss]`.
+    any `[fail]`, `[miss]` or `[part]`.
   - `tools/upstream-check/` - every day (`.github/workflows/upstream-check.yml`)
-    patches the newest version on OpenVSX and opens an `upstream-break` issue
-    when anything misses. The perf check only tries the version
+    patches the ten newest versions on OpenVSX and opens an `upstream-break`
+    issue when anything misses. The perf check only tries the version
     `budgets.json` pins, so 2.1.334 broke 20 patches unseen for days. Users
     see the same list in the editor (`patches/patch-report`).
   - `tools/apply-run.mjs` - **the one way a tool runs apply.ps1**: `& apply.ps1`,
@@ -161,8 +162,10 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
    - `Add-StyleBlock $Ctx <cssPath> '<guard>' '<label>' [@{ '__TOKEN__' = … }]` -
      append a CSS resource once. An app class is written `.{{toolSummary}}` (or
      `.{{root@toolSummary}}` when several modules define the key) and filled in
-     from the bundle's CSS-module maps (`lib/CssModules.ps1`); one that resolves
-     to no class or to several writes nothing. Never write a hash down and never
+     from the bundle's CSS-module maps (`lib/CssModules.ps1`); a selector whose
+     class resolves to no class or to several is left out, a rule with none left
+     goes, and the run says `[part]` - the rest of the sheet stands (2.1.336 lost
+     every RTL rule to one gone dialog module). Never write a hash down and never
      match a class by substring (see "CSS the browser can index"). The optional
      token table expands `__TOKEN__` placeholders too.
    - `Expand-CssClasses $Ctx <text>` - the same `{{key}}` filling for injected JS
@@ -181,9 +184,8 @@ Need another minified name? Detect it once in `Extension.ps1` and add it to `$Ct
   patch needs about the install is already on `$Ctx`.
 - **Guard marker.** Every patch writes a unique `/* NAME */` comment and returns early via `Write-Skip` if it is already present. This is what makes re-running safe.
 - **Fail-safe.** If an anchor is missing, `Write-Miss` and return / skip that site - never write a partial or guessed edit. A missing anchor must leave the file untouched.
-- **Version tolerance.** Anchor on semantic, non-minified tokens where possible; when you must match minified code, capture the minified names with regex groups (`(\w+)`) rather than hardcoding them. Anchor on the *shape that identifies the site*, not on whatever happened to be next to it - matching a function body's first statement breaks the moment that statement is rewritten, while the signature plus its `{` keeps working. When a site's neighbourhood grows an optional piece across versions (a cleanup call, a `.catch` tail), make it an optional group and thread it into the injected JS as a placeholder rather than forking the resource. **When an injection point has two identifying ends, match only those and *capture* what lies between**, re-emitting it verbatim: `bidi-mark-strip` spelled the middle out (`function <fn>(<arg>){if(typeof <arg>==="string")return <arg>.replace(<rx>,`), upstream factored that recursion into a generic deep-map helper in **2.1.269**, and the patch went `[miss]` for eleven releases while the panel printed `‎` again. Matching only `var <rx>=/[...]/g;` and the `.replace(<rx>,` that consumes it lands on both shapes.
-- **An identifier is `[\w$]`, never `\w`, and it is never written down.** Two separate facts, both measured on the pristine bundles. (1) The name mangler changed in **2.1.245**: `$` went from 0 uses as a parameter in 2.1.241 to 10,914 in 2.1.245 (15,683 in the webview bundle), and the whole alphabet moved from `r t n i e o s a` to `X J Y Q $ z W G`. `\w` is `[A-Za-z0-9_]` and cannot match `$`, so **eleven anchors across eight patches broke in that single release** - every one of them matched again the moment the class was widened. Names can also carry digits (`f0`), so `[A-Za-z]+` is not an identifier class either. (2) Even within one mangler the names are reassigned **every release** - `renameSession(e,t,r)` -> `($,J,X)` -> `($,Q,J)` with no code change between the last two - because they are allocated by global frequency, so any edit anywhere reshuffles the whole file. Anchor on what the mangler cannot touch (string literals, property names, `this.` paths, the shape of the code) and capture every identifier as `([\w$]+)`, threading it into the injected JS as a placeholder. `panel-restart-button` and `electron-run-as-node` are the worked counter-examples: they wrote `b(`, `c`, `e`, `r` into the anchor and broke hardest.
-- **A captured name spliced back into a regex must go through `[regex]::Escape`.** `reload-restore` builds its second anchor from the name captured by its first. Once that name became `$`, the unescaped splice turned into an end-of-string anchor and the site silently stopped matching - a `[miss]`, not an error.
+- **A site is found in the syntax tree, never by a regex over the bundle.** Each patch asks for its sites in `patches/<name>/sites.mjs` (shared ones in `lib/sites/`), by what the code means: a method name, a `this.` path, a `case` label, a protocol string, an object's keys. `lib/ast/README.md` has the vocabulary and the run. Why, measured over 2.1.326-2.1.337: six of those twelve releases broke patches, and every break was code added between the two ends a regex spelled out, the same code in another form (a named function turned into a memo-wrapped anonymous one), a distance bound outgrown, a reworded UI string, or a CSS module gone. Each fix added one optional piece to one regex and the next release broke it again; a tree query is indifferent to the first three. So: never match UI wording, never match by position among siblings, and when a place has two identifying ends, match those and take what lies between as a node.
+- **A minified name is never written down: take it from the tree.** Names are reassigned **every release** - `renameSession(e,t,r)` -> `($,J,X)` -> `($,Q,J)` with no code change between the last two - because the mangler allocates them by global frequency; and in **2.1.245** its alphabet moved to `X J Y Q $ z W G`, so `$` became the commonest name (eleven `\w` anchors across eight patches broke in that one release). A query returns the name it found (`t.name(node)`) and the patch threads it into the injected JS as a `__TOKEN__`. `panel-restart-button` and `electron-run-as-node` once wrote `b(`, `c`, `e`, `r` into their anchors and broke hardest.
 - **A re-anchored patch does not reach an already-patched install.** A multi-site patch writes its guard once *any* site matched, so an install patched before the fix reports `[skip]` and silently keeps the partial result. After changing an anchor, restore the pristine bundles (or reinstall the extension) and re-run `apply.ps1` - and say so in the PR, because everyone else's install is in the same state.
 - **No JS inside a PowerShell string - ever.** Every piece of JS that gets written into a bundle - a whole `<script>`, an injected runtime, a replacement expression, even a single swapped value like `20000` or `!0` - lives in its own real, formatted `.js` file, never as a string literal in a `.ps1`. Languages do not mix in one file. Pull it in with `Get-InjectedJs` (single resource) or `Expand-JsTokens` (a pre-joined string). The `.ps1` only *locates, fills placeholders, and writes* - it never *contains* authored JS. Parameterize the JS with `__TOKEN__` placeholders (e.g. `__NONCE__`, `__PE__`) that the loader substitutes with `.Replace` (literal, never regex). For a `[regex]::Replace`, map the placeholder to the `${n}` **backref** of the capture group (see `panel-settings`, `reload-restore`) - the injected bytes then stay identical while the JS still lives in the file. The **only** JS-looking text allowed in a `.ps1` is a *search anchor* (a regex used to *find* existing bundle code - e.g. `electron-run-as-node`'s `Rx` / `RxAll` values) - that is the find-mechanism, not authored runtime, and every patch has one.
 - **The extracted `.js` obeys the same rules as any code.** Injected JS is not exempt: SRP, DRY, reusable helpers, under 150 lines (split into named fragments like `patches/prompt-queue/queue/*.js`), and **properly formatted** - real indentation and line breaks, never a minified one-liner. This includes shared runtimes in `lib/js/`.
