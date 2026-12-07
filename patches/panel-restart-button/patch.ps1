@@ -39,7 +39,7 @@ function Invoke-Patch {
     if ($nBtn -ne 1) { Write-Miss "header button anchor not found ($nBtn matches)"; return }
     if ($nHtml -ne 1) { Write-Miss "getHtmlForWebview anchor not found ($nHtml matches)"; return }
 
-    $hooked = Add-WebviewMessageHook $xc (Join-Path $PSScriptRoot 'js\host-hook.js')
+    $hooked = Add-WebviewMessageHook $Ctx $xc (Join-Path $PSScriptRoot 'js\host-hook.js')
     if (-not $hooked) { Write-Miss 'webview message-listener anchor not found'; return }
 
     $button = Get-InjectedJs (Join-Path $PSScriptRoot 'js\restart-button.js') ([ordered]@{

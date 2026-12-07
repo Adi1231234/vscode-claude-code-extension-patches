@@ -45,16 +45,17 @@ function Install-Mod {
 }
 
 # extension.js with the mods folder handed to the chat CLI's spawn, or $null
-# when the spawn's extraArgs is not found exactly once. Since 2.1.322 the
-# bundled SDK's query() builds an `extraArgs:{` of its own, and 2.1.323's
-# prompt-suggestions helper a third; the chat spawn's is the one that carries
-# "replay-user-messages" - another would load the mods into every SDK query,
-# or into a throwaway haiku process.
+# when the spawn's extraArgs is not found exactly once: the one that carries
+# "replay-user-messages", found in the syntax tree (lib/sites/mods.mjs) -
+# another would load the mods into every SDK query, or into a throwaway haiku
+# process.
 function Add-ModsToSpawn {
-    param([string]$Js)
+    param($Ctx, [string]$Js)
     if ($Js.Contains('/* CCMODS */')) { return $Js }
+    $site = Get-Site $Ctx 'lib-mods/spawnArgs'
+    if (-not $site) { return $null }
     $arg = (Read-Text (Get-LibJsPath 'ccModsArg.js')).Trim()
-    $out = Add-AfterOnly $Js 'extraArgs:\{(?=[^{}]*"replay-user-messages":null)' $arg
+    $out = Set-SiteEdit $Js $site.at $arg
     if (-not $out) { return $null }
     $runtime = Get-InjectedJs (Get-LibJsPath 'ccMods.js') @{ '__MODSDIR__' = $script:ModsDir }
     "/* CCMODS */`n" + $runtime.Trim() + "`n" + $out

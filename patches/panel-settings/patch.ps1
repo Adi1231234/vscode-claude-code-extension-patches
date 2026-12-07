@@ -34,7 +34,7 @@ function Invoke-Patch {
     if (-not $site) { return }
 
     # (2) The host listener - resolved now, written only once (1) is known good.
-    $hooked = Add-WebviewMessageHook $js (Join-Path $PSScriptRoot 'host/hook.js')
+    $hooked = Add-WebviewMessageHook $Ctx $js (Join-Path $PSScriptRoot 'host/hook.js')
     if (-not $hooked) { Write-Miss 'webview message listener not found'; return }
 
     $ps1 = Read-Text (Join-Path $PSScriptRoot 'host/toast.ps1')

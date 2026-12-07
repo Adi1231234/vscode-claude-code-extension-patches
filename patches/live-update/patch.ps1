@@ -42,7 +42,7 @@ function Invoke-Patch {
 
     $hostEdit = Edit-LiveUpdateHost $Ctx $js
     if ($hostEdit.Miss) { Write-Miss $hostEdit.Miss; return }
-    $hooked = Add-WebviewMessageHook $hostEdit.Text (Join-Path $PSScriptRoot 'host\hook.js')
+    $hooked = Add-WebviewMessageHook $Ctx $hostEdit.Text (Join-Path $PSScriptRoot 'host\hook.js')
     if (-not $hooked) { Write-Miss 'webview message listener not found'; return }
     $webEdit = Edit-LiveUpdateWeb $Ctx $wc
     if ($webEdit.Miss) { Write-Miss $webEdit.Miss; return }

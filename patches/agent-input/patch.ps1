@@ -55,7 +55,7 @@ function Invoke-Patch {
 
     # Nothing is written until the end, so the spawn edit can come first and
     # the request switch is found in the text it gives back.
-    $js = Add-ModsToSpawn $js
+    $js = Add-ModsToSpawn $Ctx $js
     if (-not $js) { Write-Miss 'CLI spawn extraArgs anchor not found exactly once'; return }
     $send = Find-AgentInputSite $wc $SendLit $SendRx 'the chat submit send'
     $case = Find-AgentInputSite $js 'case"stop_subagent":' $CaseRx 'the host request switch'

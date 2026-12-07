@@ -33,7 +33,7 @@ function Invoke-Patch {
     if ($btn.Count -ne 1) { Write-Miss "header button anchor not found ($($btn.Count) matches)"; return }
 
     # (2) The host listener - resolved now, written only once (1) is good.
-    $hooked = Add-WebviewMessageHook $js (Join-Path $PSScriptRoot 'host/hook.js')
+    $hooked = Add-WebviewMessageHook $Ctx $js (Join-Path $PSScriptRoot 'host/hook.js')
     if (-not $hooked) { Write-Miss 'webview message listener not found'; return }
 
     # Shared webview runtimes (self-guarded, so re-including is a no-op), then our
