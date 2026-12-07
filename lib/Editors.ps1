@@ -5,7 +5,6 @@
 # *location* of the install differs. That knowledge lives here alone;
 # Extension.ps1 builds the $Ctx for one install and apply.ps1 runs the patches
 # over each.
-
 #
 # Cli / Exe / Install say where the build's own program is: lib/Node.ps1 runs
 # the site queries (lib/ast) with it when no Node is installed - every machine

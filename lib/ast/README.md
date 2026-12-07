@@ -78,7 +78,7 @@ by type; `find(pred, root)` walks every node (a million of them) and is for a
 small `root` - `functions(pred, root)`, `methods(name)`, `cases(label)`, `calls(path, root)` (`'this.x'`,
 `'*.webview.html'`, `?.` counts as `.`), `strings(value, root)`,
 `objects(keys, root)`, `componentsWith(keys)`, `bound(pattern, key)`,
-`isPath`, `isCall`, `isString`, `keyOf`, `keysOf`, `prop`, `up(n, pred)`,
+`declarations(name, root)`, `isPath`, `isCall`, `isString`, `isTrue` (`!0`), `keyOf`, `keysOf`, `prop`, `up(n, pred)`, `ownsThis` (`up(n, t.ownsThis)`: the method around an arrow),
 `statementOf(n)`, `bare(n)` (unwraps `a?.b()`), `text(n)`.
 
 ## Checking a query

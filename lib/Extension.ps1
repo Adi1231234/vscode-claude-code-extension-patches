@@ -57,7 +57,7 @@ function Find-ClaudeExtension {
 # bundles (lib/sites/panel.mjs, lib/sites/css.mjs): the panel script's nonce,
 # every CSS-module map, and the classes named through them. Every class comes
 # from the same resolver as {{key}}: since 2.1.334 a key can be a new-look
-# overlay's too (lib/CssOverlays.ps1). A key with a unique sibling is named
+# overlay's too (lib/sites/css.mjs). A key with a unique sibling is named
 # through it ("root" alone is far too common; four modules define
 # actionButton, three a pill). One not found stays $null and is reported.
 function Set-BundleContext {

@@ -1,6 +1,6 @@
 # Tiny console-output helpers so every patch reports in a consistent style.
 
-# A run prints sixty lines, and one "[miss] anchor not found" in the middle of
+# A run prints sixty lines, and one "[miss] site not found" in the middle of
 # them scrolls past unread while the script still exits 0 - which is how
 # bidi-mark-strip stopped landing in 2.1.269 and nobody noticed for eleven
 # releases, with the panel printing ‎ again the whole time. So every miss

@@ -1,6 +1,6 @@
 /* What apply.ps1 does when things go wrong, which is the part nobody exercises by
    hand: a second run must change nothing, a patch that throws must not pass for a
-   patched install, and a missing anchor must leave the bundle untouched.
+   patched install, and a site not found must leave the bundle untouched.
 
    Each of these deliberately breaks something in the repo and puts it straight
    back, so the working tree is the same afterwards - `git status` is part of the
@@ -51,7 +51,7 @@ export async function idempotency(check, lay) {
         `${before.length} -> ${readFileSync(bundle).length}`);
     check('a second apply reports no failure', count(r.out, 'fail') === 0);
     check('a second apply reaches Done and exits 0', /\nDone \(/.test(r.out) && r.code === 0, `exit ${r.code}`);
-    check('a second apply misses no anchor', count(r.out, 'miss') === 0,
+    check('a second apply misses no site', count(r.out, 'miss') === 0,
         (r.out.match(/\[miss\][^\n]*/g) || []).join(' | '));
 }
 
@@ -77,7 +77,7 @@ export async function keepsInstall(check, lay) {
    way through still had plenty of [ok] behind it.
 
    These two run against PRISTINE bundles. Against already-patched ones every patch
-   answers [skip], and "did the rest still run" and "did a missing anchor leave the
+   answers [skip], and "did the rest still run" and "did a missing site leave the
    file alone" both become unanswerable - the first self-test run said 0 sites
    patched and read it as a failure. */
 export async function throwingPatch(check, lay) {
@@ -91,23 +91,24 @@ export async function throwingPatch(check, lay) {
     check('the run exits non-zero', r.code !== 0, `exit ${r.code}`);
 }
 
-/* The project's core safety rule: a missing anchor leaves the file untouched. */
-export async function missingAnchor(check, lay) {
+/* The project's core safety rule: a site that is not found leaves the file
+   untouched. Simulated by asking cwd-drive-case's query for a key no object has. */
+export async function missingSite(check, lay) {
     await vsix.restore(lay);
-    const r = await withBrokenPatch('cwd-drive-case/patch.ps1',
-        (s) => s.replace("$rxSdk = '", "$rxSdk = 'NO_SUCH_ANCHOR_zzz"),
+    const r = await withBrokenPatch('cwd-drive-case/sites.mjs',
+        (s) => s.replace("'onUserDialog'])", "'NO_SUCH_KEY_zzz'])"),
         () => runApply(lay.extensions));
-    if (r.skipped) return check('a missing anchor can be simulated', false, r.skipped);
+    if (r.skipped) return check('a missing site can be simulated', false, r.skipped);
     /* up to whichever patch runs next, so a patch added to $order does not land in it */
     const from = r.out.indexOf('==> cwd-drive-case');
     const section = r.out.slice(from, r.out.indexOf('==> ', from + 4));
     check('the broken patch reports a miss, not an ok', /\[miss\]/.test(section) && !/\[ok\]/.test(section), section.trim().replace(/\s+/g, ' '));
+    check('the miss says which site and why', /cwd-drive-case\/cwds: the launch options: 0 matches/.test(section));
     check('the run still finishes', /Done \(/.test(r.out));
     check('no patch threw', count(r.out, 'fail') === 0);
 
     const dir = readdirSync(lay.extensions).find((d) => d.includes('claude-code'));
     const js = readFileSync(join(lay.extensions, dir, 'extension.js'), 'utf8');
-    check('nothing of the broken anchor was written', !js.includes('NO_SUCH_ANCHOR'));
     check('no half-written guard was left', !js.includes('/* CWDDRIVECASE */'));
     const panel = readFileSync(join(lay.extensions, dir, 'webview', 'cc-panel.html'), 'utf8');
     check('the other patches still landed', js.includes('/* PHONEQUEUEHOST */') && panel.includes('/* QUEUE */'));

@@ -8,13 +8,13 @@
 #   3. a map of bare keys is read as before
 #   4. an object whose values are not <key>_<hash> is not a module
 #   5. a new-look overlay or new-look-only map does not make an old key
-#      ambiguous (2.1.334: 20 patches wrote nothing, lib/CssOverlays.ps1)
+#      ambiguous (2.1.334: 20 patches wrote nothing, lib/sites/css.mjs)
 #
 # The fixtures are the shapes of 2.1.301's markdown module (KaTeX's classes
 # quoted beside codeBlockWrapper) and of a plain one. A reader that took bare
 # keys only dropped the first, and rtl and message-bidi wrote nothing.
 $ErrorActionPreference = 'Stop'
-foreach ($f in 'CssOverlays', 'CssModules', 'Editors', 'Node', 'Io') { . (Join-Path $PSScriptRoot "..\$f.ps1") }
+foreach ($f in 'CssModules', 'Editors', 'Node', 'Io') { . (Join-Path $PSScriptRoot "..\$f.ps1") }
 
 # The maps as the run reads them: lib/sites/css.mjs over the text, in Node.
 $runtime = Find-NodeRuntime

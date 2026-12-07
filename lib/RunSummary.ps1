@@ -11,7 +11,7 @@ function Write-RunSummary {
     param($Installs, [string[]]$Missed = @(), [string[]]$Failures = @(), [string[]]$Parted = @())
     $editors = ($Installs | ForEach-Object { $_.Editor }) -join ' / '
     Write-SummaryList $Missed DarkYellow 'reported [miss] - they are NOT in the bundle:' `
-        'An anchor that stopped matching in a new release looks exactly like this.'
+        'A site a new release no longer has looks exactly like this (lib/ast/README.md).'
     Write-SummaryList $Parted DarkYellow 'reported [part] - in the bundle, with a piece left out:' `
         'A class the new release no longer has; the rest of the patch works.'
     if ($Failures) {

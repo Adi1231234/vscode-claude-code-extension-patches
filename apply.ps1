@@ -6,13 +6,14 @@
 # function taking the shared $Ctx (see lib/Extension.ps1). Patches are dot-sourced
 # and invoked one at a time, so each is independent, reusable, and testable.
 #
-# Order matters only where a patch anchors on another's output: the panel scripts
+# Order matters only where a patch builds on another's output: the panel scripts
 # (zoom -> input-rtl -> prompt-queue, lib/PanelScripts.ps1) chain, so they run in
 # that order, and live-update runs last: its panel script goes after every other.
 # The rest is independent.
 #
-# Re-run after each extension update. Every patch is idempotent and fail-safe:
-# already-applied patches skip; a missing anchor skips instead of corrupting.
+# Re-run after each extension update. Each run starts from the original bundles
+# and finds every site in their syntax tree (lib/ast/README.md); a site that is
+# not found is a [miss] and that patch writes nothing.
 
 # -ExtensionsDir patches one specific dir instead of auto-discovering (an editor
 # started with a custom --extensions-dir). -Skip leaves the named patches out of
@@ -77,13 +78,14 @@ $order = @(
     'live-update'
 )
 
-# The anchors track the current extension line. An install left far behind (easy to
-# miss on a second editor) still patches whatever matches, but say so up front -
-# a wall of [miss] otherwise reads like a broken patcher.
-$minTested = [version]'2.1.220'
+# The oldest release the site queries were checked on (tools/upstream-check runs
+# the ten newest every day). An install left far behind (easy to miss on a second
+# editor) still patches whatever is found, but say so up front - a wall of [miss]
+# otherwise reads like a broken patcher.
+$minTested = [version]'2.1.326'
 
 $script:failures = @()
-# Patches whose anchor did not match. Collected so the run ends by naming them:
+# Patches with a site not found. Collected so the run ends by naming them:
 # see the comment in lib/Ui.ps1 for what a miss that scrolled past cost once.
 $script:missed = @()
 # Patches that landed with a piece left out ([part], lib/CssRules.ps1).
@@ -93,7 +95,7 @@ $guardMap = Get-PatchGuardMap (Join-Path $here 'patches') @($order | Where-Objec
 foreach ($Ctx in $installs) {
     Write-Head "Patching $($Ctx.Editor): $($Ctx.Name)"
     if ($Ctx.Version -lt $minTested) {
-        Write-Miss "extension $($Ctx.Version) is older than the anchored $minTested - expect [miss] lines; update it in $($Ctx.Editor) and re-run"
+        Write-Miss "extension $($Ctx.Version) is older than $minTested, the oldest checked - expect [miss] lines; update it in $($Ctx.Editor) and re-run"
     }
 
     # The bundles are held in memory from here and written once, at the end, only

@@ -27,8 +27,8 @@ $script:CssPlaceholder = '\{\{(?<key>[A-Za-z][A-Za-z0-9_]*)(?:@(?<within>[A-Za-z
 # codeBlockWrapper with it - so rtl and message-bidi wrote nothing.
 #
 # Only the maps of what the panel draws today are kept: an overlay merged into
-# another map, or a map index.css ($Css) never styles, would make the old key
-# ambiguous (lib/CssOverlays.ps1).
+# another map, or a map index.css ($Css) never styles (a new-look part), would
+# make the old key ambiguous (lib/sites/css.mjs has the 2.1.334 story).
 function Get-CssModules {
     param($Site, [string]$Css)
     $overlays = @{}
@@ -43,6 +43,15 @@ function Get-CssModules {
     }
     return , $mods
 }
+# Whether the panel's stylesheet styles any class of the module with this hash.
+# On 2.1.332 every one of 125 maps was styled there. Without the stylesheet
+# nothing is ruled out.
+function Test-CssStyled {
+    param([string]$Css, [string]$Hash)
+    if (-not $Css) { return $true }
+    return [regex]::IsMatch($Css, '_' + [regex]::Escape($Hash) + '(?![\w-])')
+}
+
 function Resolve-CssClass {
     param($Modules, [string]$Key, [string]$Within)
     $hits = @($Modules | Where-Object { $_.ContainsKey($Key) -and (-not $Within -or $_.ContainsKey($Within)) })

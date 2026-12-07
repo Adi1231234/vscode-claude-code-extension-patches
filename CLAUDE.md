@@ -33,14 +33,13 @@ in place. Read this before changing anything so the structure stays clean.
     `Add-StyleBlock` does it for every stylesheet). `{{root@toolSummary}}` is
     the `root` of the module that also defines `toolSummary`. A key that
     resolves to no class or to several is a miss; in a stylesheet only the
-    selectors naming it are left out (`CssRules.ps1`, reported `[part]`). In a stylesheet a
-    `/* comment */` is left as written, so a comment can name `{{key}}`.
-  - `CssOverlays.ps1` - which maps are *not* today's panel. 2.1.334 ships a
-    second design ("New Look") and 75 maps that reuse old keys under new
-    hashes, which made 758 keys ambiguous and 20 patches `[miss]`. An overlay
-    (the second argument of the bundle's merge helper, appended to the old
-    class at start-up whatever the look) and a map `index.css` never styles
-    (a new-look-only part) are left out, so the old key stays exact. The host
+    selectors naming it are left out (`CssRules.ps1`, reported `[part]`). In a
+    stylesheet a `/* comment */` is left as written, so a comment can name
+    `{{key}}`. Only today's panel counts: 2.1.334 ships a second design ("New
+    Look") and 75 maps that reuse old keys under new hashes, which made 758 keys
+    ambiguous and 20 patches `[miss]`. An overlay (the second argument of the
+    bundle's merge helper, `lib/sites/css.mjs`) and a map `index.css` never
+    styles (a new-look-only part) are left out, so the old key stays exact. The host
     serves `newLook.css` *instead of* `index.css` when the new look is on
     (`getHtmlForWebview`), and then no stylesheet patch of ours loads.
   - `Patch.ps1` - reusable inject helpers.

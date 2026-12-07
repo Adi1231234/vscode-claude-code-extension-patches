@@ -1,7 +1,8 @@
 # Sites found in the syntax tree (lib/ast), for the patches to edit.
 #
 # Once per install, before any patch runs, every site query of the run is
-# asked of the original bundles (the .pristine copies) in one Node process.
+# asked of the original bundles (the .pristine copies) in one Node process,
+# each bundle parsed once, the two at the same time (lib/ast/locate.mjs).
 # A patch then reads its answers from $Ctx.Sites: the minified names it needs,
 # and each place to edit as a stretch of text that occurs once (`find`), where
 # in it the edit goes (`at`), and how much it replaces (`remove`).
