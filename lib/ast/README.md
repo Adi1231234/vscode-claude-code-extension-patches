@@ -87,5 +87,23 @@ small `root` - `functions(pred, root)`, `methods(name)`, `cases(label)`, `calls(
 prints every answer, or the reason it missed. Run it against several cached
 versions (`tools/upstream-check`), not just the current one.
 
+A query is judged by what the next release can do to it. Measured 2026-12-07
+on 2.1.337, by rewriting both bundles before a run:
+
+- **Every name re-mangled** (terser, `mangle.toplevel`, nothing else changed):
+  every site found. The one break it showed was a query reading a template's
+  `raw` text, where `</script>` had become `<\/script>`; read `cooked` to match
+  and the source itself for an offset (`lib/sites/panel.mjs`).
+- **Statements re-formed** (esbuild `minifySyntax`: `if (a) b()` to `a && b()`,
+  an if-chain to one `?:`, statements merged into a sequence): 62 of 64 found;
+  `at-rest-metadata/rule` and `live-update/launch` miss. That is the intended
+  answer, since their edit is placed by the statement form, and upstream's
+  bundler has not re-formed statements in any release checked (2.1.294-2.1.337).
+- Over 2.1.294-2.1.337 (20 releases) the bundles patched by these queries are
+  the regex era's, byte for byte, but for comments and whitespace.
+
+Keep a query to `t.one`, never the first of several, and let a candidate it
+cannot read be skipped rather than miss the whole query.
+
 `vendor/acorn.mjs` is acorn 8.19.0 (MIT, `vendor/LICENSE`), one file, as
 published; it is exempt from the file-size rule and is never edited.

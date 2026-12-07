@@ -78,11 +78,12 @@ $order = @(
     'live-update'
 )
 
-# The oldest release the site queries were checked on (tools/upstream-check runs
-# the ten newest every day). An install left far behind (easy to miss on a second
-# editor) still patches whatever is found, but say so up front - a wall of [miss]
-# otherwise reads like a broken patcher.
-$minTested = [version]'2.1.326'
+# The oldest release the site queries were checked on: every patch applied on
+# each of 2.1.294-2.1.337 on 2026-12-07, and tools/upstream-check runs the ten
+# newest every day. An install left far behind (easy to miss on a second editor)
+# still patches whatever is found, but say so up front - a wall of [miss]
+# otherwise reads like a broken patcher. tools/perf pins 2.1.294.
+$minTested = [version]'2.1.294'
 
 $script:failures = @()
 # Patches with a site not found. Collected so the run ends by naming them:
