@@ -8,13 +8,12 @@ pre,code,.monaco-editor,.{{codeBlockWrapper}}{direction:ltr!important;text-align
 /* The app's message time ("9:23 AM", 2.1.287+) is Latin: inside the rtl list its runs reorder to "AM 9:23" */
 [data-message-stamp] time{direction:ltr;unicode-bidi:isolate}
 /* AskUserQuestion dialog RTL - scoped via :has() so regular permission prompts stay LTR.
-   Its option rows come from either of the two modules that define button /
-   shortcutNum, and its free-text field from either that defines input. */
+   Its option rows come from the permission module (button / shortcutNum; the
+   second, dialogContainer module is gone by 2.1.336), and its free-text field
+   from either module that defines input. */
 .{{permissionRequestContainer}}:has(.{{questionsContainer}}){direction:rtl}
-.{{permissionRequestContainer}}:has(.{{questionsContainer}}) .{{button@permissionRequestContainer}},
-.{{permissionRequestContainer}}:has(.{{questionsContainer}}) .{{button@dialogContainer}}{text-align:right}
-.{{permissionRequestContainer}}:has(.{{questionsContainer}}) .{{shortcutNum@permissionRequestContainer}},
-.{{permissionRequestContainer}}:has(.{{questionsContainer}}) .{{shortcutNum@dialogContainer}}{padding-right:0;padding-left:4px}
+.{{permissionRequestContainer}}:has(.{{questionsContainer}}) .{{button@permissionRequestContainer}}{text-align:right}
+.{{permissionRequestContainer}}:has(.{{questionsContainer}}) .{{shortcutNum@permissionRequestContainer}}{padding-right:0;padding-left:4px}
 .{{permissionRequestContainer}}:has(.{{questionsContainer}}) .{{otherInput}} .{{input@placeholder}},
 .{{permissionRequestContainer}}:has(.{{questionsContainer}}) .{{otherInput}} .{{input@inputContainer}}{unicode-bidi:plaintext}
 .{{permissionRequestContainer}}:has(.{{questionsContainer}}) .{{otherInput}} .{{placeholder}}{left:auto;right:8px}

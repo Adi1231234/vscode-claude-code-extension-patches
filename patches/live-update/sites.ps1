@@ -35,8 +35,12 @@ function Edit-LiveUpdateHost {
         @{ Label = 'init_response'
            Rx = '(\{type:"init_response",)(?=startedChannelId:)'
            With = '${1}' + (Get-LiveUpdateEdit 'reply') }
+        # Right before upstream takes its started chat: 2.1.337 put a resume
+        # started ahead (`ahead`, which never starts on a channel still open, as
+        # the kept one is) and its bookkeeping first in the case. Lazy, so it
+        # stops at this case's own check.
         @{ Label = 'launch_claude'
-           Rx = '(case"launch_claude":)(?=if\(this\.tookStartedChat\(([\w$]+)\)\)break;)'
+           Rx = '(case"launch_claude":[\s\S]{0,1200}?)(?=if\(this\.tookStartedChat\(([\w$]+)\)\)break;)'
            With = '${1}' + (Get-LiveUpdateEdit 'launch' @{ '__ARG__' = '${2}' }) }
     )
     foreach ($s in $sites) {

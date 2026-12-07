@@ -23,8 +23,10 @@ function Invoke-Patch {
     # 2.1.334 reworded the fallback ("Couldn't reconnect") and added a step on
     # each side (`,setRead("reading")` / `,setRead((r)=>r&&"read")`: the error
     # waits for the list to be read again). Both tails are carried into the button.
+    # 2.1.337 names the server by its display label (`${label(name)}`), so the
+    # success line takes either form.
     $rxHandler = '([\w$]+)=[\w$]+\(async\(([\w$]+)\)=>\{([\w$]+)\(\),([\w$]+)\(\{server:\2,action:"reconnect"\}\);' +
-                 'try\{await ([\w$]+)\.reconnectMcpServer\(\2\),([\w$]+)\(`Reconnected to \$\{\2\}`\)\}' +
+                 'try\{await ([\w$]+)\.reconnectMcpServer\(\2\),([\w$]+)\(`Reconnected to \$\{(?:[\w$]+\(\2\)|\2)\}`\)\}' +
                  'catch\(([\w$]+)\)\{([\w$]+)\(\7 instanceof Error\?\7\.message:"[^"]*"\)((?:,[^{};]*)?)\}' +
                  'finally\{\4\(null\),await ([\w$]+)\(\)((?:,[^{};]*)?)\}'
     # 1: the condition  2: the server list  3: the jsx factory  (the filter field

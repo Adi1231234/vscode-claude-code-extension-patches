@@ -39,15 +39,18 @@ function Invoke-Patch {
         # 2.1.327 the listener's arrow got wrapped in a call (`Me((h)=>{...})`),
         # whose closing paren is optional here. In 2.1.331 setupPanel started
         # returning the view-state listener's statement (`return <pe>.onDid...`),
-        # so the `return` is optional too; it stays on its side of the insertion.
-        $rx2 = '([\w$]+\?\.fromClient\([\w$]+\)\}\)?,null,[\w$.]+\);)(let [\w$]+=[^;]{0,200};(?:return )?' + $pe + '\.onDidChangeViewState)'
+        # so the `return` is optional too. 2.1.337 added a statement after the
+        # `let` (`if(<pe>.active)this.panelUse.set(...)`), so only the two ends are
+        # matched now: the insertion goes right after the listener, and whatever
+        # lies between it and the view-state listener (in the same block) stays.
+        $rx2 = '([\w$]+\?\.fromClient\([\w$]+\)\}\)?,null,[\w$.]+\);)(?=[^{}]{0,400}?(?:return )?' + $pe + '\.onDidChangeViewState\()'
         if ($html.Success -and $js -match $rx2) {
             $rec = Get-InjectedJs (Join-Path $PSScriptRoot 'js/blank-iframe-recovery.js') ([ordered]@{
                 '__PE__' = $sig.Groups[1].Value; '__HTML_ARGS__' = $html.Groups[1].Value
             })
             # Literal text from the bundle goes into a replacement string: a `$`
             # in it must not read as a group reference.
-            $js = [regex]::Replace($js, $rx2, ('${1}' + $rec.Replace('$', '$$') + '${2}'))
+            $js = [regex]::Replace($js, $rx2, ('${1}' + $rec.Replace('$', '$$')))
             $applied = $true; Write-Ok 'blank-iframe recovery'
         } elseif (-not $html.Success) { Write-Miss 'setupPanel render call not found'
         } else { Write-Miss 'setupPanel view-state anchor not found' }

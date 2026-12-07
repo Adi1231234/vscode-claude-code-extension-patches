@@ -16,8 +16,12 @@ function Invoke-Patch {
     # The two ends of the site: the case label and the launchClaude call. What
     # lies between is captured and written back as it was - 2.1.331 put
     # `if(this.tookStartedChat(e))break;` there (a chat started ahead of the
-    # panel, taken only for a new chat in the workspace folder, never a resume).
-    $rx = 'case"launch_claude":((?:[^;{}]{1,120};)?)await this\.launchClaude\(([\w$]+)\.channelId,\2\.resume,\2\.cwd,'
+    # panel, taken only for a new chat in the workspace folder, never a resume),
+    # and 2.1.337 four more statements, blocks included: a resume started ahead
+    # of the panel (`if(<m>.ahead===!0){...break}`), which upstream itself only
+    # starts for a session in the workspace folder, so it never needs the origin.
+    # The span is lazy and bounded, so it ends at this case's own call.
+    $rx = 'case"launch_claude":([\s\S]{0,1200}?)await this\.launchClaude\(([\w$]+)\.channelId,\2\.resume,\2\.cwd,'
     $n = ([regex]$rx).Matches($js).Count
     if ($n -ne 1) { Write-Miss "launch_claude dispatch anchor matched $n times, expected 1"; return }
 
