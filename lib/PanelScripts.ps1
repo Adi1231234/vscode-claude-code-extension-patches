@@ -60,12 +60,12 @@ function Install-PanelSlot {
     param($Ctx)
     $js = Read-Text $Ctx.Js
     if ($js.Contains('/* CCPANELFILE */')) { return $true }
-    $tag = 'type="module"></script>'
-    $at = $js.IndexOf($tag, [StringComparison]::Ordinal)
-    if ($at -lt 0 -or $js.IndexOf($tag, $at + 1, [StringComparison]::Ordinal) -ge 0) { return $false }
-    $at += $tag.Length
+    $site = Get-Site $Ctx 'lib-panel/slot'
+    if (-not $site) { return $false }
     $slot = (Get-InjectedJs (Get-LibJsPath 'ccPanelSlot.js') @{ '__NONCE__' = $Ctx.Nonce }).Trim()
+    $js = Set-SiteEdit $js $site.at $slot
+    if ($null -eq $js) { return $false }
     $runtime = (Read-Text (Get-LibJsPath 'ccPanelFile.js')).Trim()
-    Write-Text $Ctx.Js ($runtime + "`n" + $js.Substring(0, $at) + $slot + $js.Substring($at))
+    Write-Text $Ctx.Js ($runtime + "`n" + $js)
     $true
 }
