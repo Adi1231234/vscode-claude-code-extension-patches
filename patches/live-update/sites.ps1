@@ -1,17 +1,27 @@
-# live-update: the edits inside upstream's own code. Each site is found by the
-# shape that identifies it, has to match exactly once, and captures every
-# minified name it needs. Every function returns @{ Text } or @{ Miss }.
+# live-update: the edits inside upstream's own code. Each site is found in the
+# syntax tree (sites.mjs), with every minified name it needs; here each one is
+# filled in and made. Every function returns @{ Text } or @{ Miss }.
 
 function Get-LiveUpdateEdit {
     param([string]$Name, $Tokens = @{})
     (Get-InjectedJs (Join-Path $PSScriptRoot "edits\$Name.js") $Tokens).Trim()
 }
 
-function Set-LiveUpdateSite {
-    param([string]$Text, [string]$Rx, [string]$With, [string]$Label)
-    $n = [regex]::Matches($Text, $Rx).Count
-    if ($n -ne 1) { return @{ Miss = "$Label not found ($n matches)" } }
-    @{ Text = [regex]::Replace($Text, $Rx, $With) }
+# Makes each edit of $Plan (site, edit file, the tokens filled from the answer)
+# or none of them.
+function Invoke-LiveUpdatePlan {
+    param($Ctx, [string]$Text, [object[]]$Plan)
+    $edits = @()
+    foreach ($p in $Plan) {
+        $s = Get-Site $Ctx "live-update/$($p.Site)"
+        if (-not $s) { return @{ Miss = "$($p.Site) not found" } }
+        $tokens = @{}
+        foreach ($k in $p.Tokens.Keys) { $tokens[$k] = $s.($p.Tokens[$k]) }
+        $edits += @{ Edit = $s.at; New = (Get-LiveUpdateEdit $p.Edit $tokens) }
+    }
+    $out = Set-SiteEdits $Text $edits
+    if ($null -eq $out) { return @{ Miss = 'a live-update site changed before this patch ran' } }
+    @{ Text = $out }
 }
 
 # The comms class in extension.js: every frame to the panel passes send(); the
@@ -21,44 +31,23 @@ function Set-LiveUpdateSite {
 # and its requests too; init_response answers it; launch_claude starts a
 # process. The `this` of all of them is the panel's comms object.
 function Edit-LiveUpdateHost {
-    param([string]$Js)
-    $sites = @(
-        @{ Label = 'send'
-           Rx = '(send\(([\w$]+)\)\{)(?=if\(this\.heldForStartedChat\(\2\)\)return;)'
-           With = '${1}' + (Get-LiveUpdateEdit 'send' @{ '__ARG__' = '${2}' }) }
-        @{ Label = 'the init channel sweep'
-           Rx = '(\[\.\.\.this\.channels\.keys\(\),\.\.\.this\.pendingChannels\.keys\(\)\]\.filter\(\(([\w$]+)\)=>\2!==this\.startedChat\?\.channelId)(?=\))'
-           With = '${1}' + (Get-LiveUpdateEdit 'sweep' @{ '__ID__' = '${2}' }) }
-        @{ Label = 'the init request sweep'
-           Rx = '(let ([\w$]+)=\[\.\.\.this\.outstandingRequests\.values\(\)\];)(this\.outstandingRequests\.clear\(\);)(?=for\(let ([\w$]+) of \2\)\4\.reject\(Error\("The client reloaded before this request was answered"\)\))'
-           With = '${1}' + (Get-LiveUpdateEdit 'spare' @{ '__LIST__' = '${2}' }) + '${3}' }
-        @{ Label = 'init_response'
-           Rx = '(\{type:"init_response",)(?=startedChannelId:)'
-           With = '${1}' + (Get-LiveUpdateEdit 'reply') }
-        # Right before upstream takes its started chat: 2.1.337 put a resume
-        # started ahead (`ahead`, which never starts on a channel still open, as
-        # the kept one is) and its bookkeeping first in the case. Lazy, so it
-        # stops at this case's own check.
-        @{ Label = 'launch_claude'
-           Rx = '(case"launch_claude":[\s\S]{0,1200}?)(?=if\(this\.tookStartedChat\(([\w$]+)\)\)break;)'
-           With = '${1}' + (Get-LiveUpdateEdit 'launch' @{ '__ARG__' = '${2}' }) }
+    param($Ctx, [string]$Js)
+    Invoke-LiveUpdatePlan $Ctx $Js @(
+        @{ Site = 'send';         Edit = 'send';   Tokens = @{ '__ARG__' = 'arg' } }
+        @{ Site = 'channelSweep'; Edit = 'sweep';  Tokens = @{ '__ID__' = 'id' } }
+        @{ Site = 'requestSweep'; Edit = 'spare';  Tokens = @{ '__LIST__' = 'list' } }
+        @{ Site = 'initResponse'; Edit = 'reply';  Tokens = @{} }
+        @{ Site = 'launch';       Edit = 'launch'; Tokens = @{ '__ARG__' = 'arg' } }
     )
-    foreach ($s in $sites) {
-        $r = Set-LiveUpdateSite $Js $s.Rx $s.With $s.Label
-        if ($r.Miss) { return $r }
-        $Js = $r.Text
-    }
-    @{ Text = $Js }
 }
 
 # The webview's connection: it takes the started channel's id from
 # init_response, and a launch with no session yet takes that id. A page
 # rebuilt by live-update has a session, so it takes the kept channel's id too.
 function Edit-LiveUpdateWeb {
-    param([string]$Wc)
-    $r = Set-LiveUpdateSite $Wc 'this\.startedChannelId=([\w$]+)\.startedChannelId,' `
-        (Get-LiveUpdateEdit 'started' @{ '__RES__' = '${1}' }) 'the init_response reader'
-    if ($r.Miss) { return $r }
-    Set-LiveUpdateSite $r.Text '(this\.sessionId\.peek\(\)===void 0)(?=\?this\.connection\.peek\(\)\?\.takeStartedChannelId\?\.\(\))' `
-        ('${1}' + (Get-LiveUpdateEdit 'adopt')) 'the launch channel id'
+    param($Ctx, [string]$Wc)
+    Invoke-LiveUpdatePlan $Ctx $Wc @(
+        @{ Site = 'started'; Edit = 'started'; Tokens = @{ '__RES__' = 'res' } }
+        @{ Site = 'adopt';   Edit = 'adopt';   Tokens = @{} }
+    )
 }

@@ -6,11 +6,35 @@
 # Extension.ps1 builds the $Ctx for one install and apply.ps1 runs the patches
 # over each.
 
+#
+# Cli / Exe / Install say where the build's own program is: lib/Node.ps1 runs
+# the site queries (lib/ast) with it when no Node is installed - every machine
+# that has the extension has the editor, and the editor carries a Node.
 $script:EditorRoots = @(
-    @{ Editor = 'VS Code';          Dir = '.vscode' }
-    @{ Editor = 'VS Code Insiders'; Dir = '.vscode-insiders' }
-    @{ Editor = 'VSCodium';         Dir = '.vscode-oss' }
+    @{ Editor = 'VS Code';          Dir = '.vscode';          Cli = 'code';          Exe = 'Code.exe';            Install = 'Microsoft VS Code' }
+    @{ Editor = 'VS Code Insiders'; Dir = '.vscode-insiders'; Cli = 'code-insiders'; Exe = 'Code - Insiders.exe'; Install = 'Microsoft VS Code Insiders' }
+    @{ Editor = 'VSCodium';         Dir = '.vscode-oss';      Cli = 'codium';        Exe = 'VSCodium.exe';        Install = 'VSCodium' }
 )
+
+# Every editor program on this machine, the given build's first: from its
+# command on the PATH (<install>\bin\<cli>.cmd), then the per-user and the
+# machine-wide install folders.
+function Get-EditorExecutables {
+    param([string]$Prefer)
+    $rows = @($script:EditorRoots | Sort-Object { $_.Editor -ne $Prefer })
+    foreach ($e in $rows) {
+        $cmd = Get-Command $e.Cli -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        $dirs = @()
+        if ($cmd) { $dirs += Split-Path (Split-Path $cmd.Source -Parent) -Parent }
+        foreach ($base in @("$env:LOCALAPPDATA\Programs", $env:ProgramFiles, ${env:ProgramFiles(x86)})) {
+            if ($base) { $dirs += Join-Path $base $e.Install }
+        }
+        foreach ($d in $dirs) {
+            $exe = Join-Path $d $e.Exe
+            if (Test-Path $exe) { $exe }
+        }
+    }
+}
 
 # Every extensions dir that actually exists, in the order declared above.
 function Get-EditorExtensionRoots {

@@ -3,13 +3,17 @@
 # the same busy state, the same success/error line, and the list read again after.
 # README.md.
 #
+# The sites are found in the syntax tree (sites.mjs):
 #   (1) the dialog's own Reconnect handler, which names everything the button
 #       needs: the call that clears the message line, the busy setter, the
-#       session operations, the success and error setters, the list refresh
+#       session operations, the success and error setters and what the catch
+#       does after the error, the list refresh and what the finally does after it
 #   (2) the filter field's place in the dialog body: the button goes right
 #       before it, under the same condition (servers loaded, none selected)
 #   (3) the busy state's own name, from the hook that declares its setter
 #   (4) webview/index.css - the gap under the button, its own guard
+# A text anchor for (1) spelled the handler's whole body out and broke twice
+# (2.1.334 a step on each side, 2.1.336 the server's display name).
 function Invoke-Patch {
     param($Ctx)
 
@@ -17,50 +21,25 @@ function Invoke-Patch {
     $wc = Read-Text $Ctx.WebJs
     if ($wc.Contains('/* MCPRECONNECTALL */')) { Write-Skip 'already patched'; return }
 
-    # 1: handler  2: its argument  3: clear  4: set busy  5: operations  6: set
-    # success  7: the caught error  8: set error  9: what the catch does after
-    # it  10: refresh  11: what the finally does after it
-    # 2.1.334 reworded the fallback ("Couldn't reconnect") and added a step on
-    # each side (`,setRead("reading")` / `,setRead((r)=>r&&"read")`: the error
-    # waits for the list to be read again). Both tails are carried into the button.
-    # 2.1.337 names the server by its display label (`${label(name)}`), so the
-    # success line takes either form.
-    $rxHandler = '([\w$]+)=[\w$]+\(async\(([\w$]+)\)=>\{([\w$]+)\(\),([\w$]+)\(\{server:\2,action:"reconnect"\}\);' +
-                 'try\{await ([\w$]+)\.reconnectMcpServer\(\2\),([\w$]+)\(`Reconnected to \$\{(?:[\w$]+\(\2\)|\2)\}`\)\}' +
-                 'catch\(([\w$]+)\)\{([\w$]+)\(\7 instanceof Error\?\7\.message:"[^"]*"\)((?:,[^{};]*)?)\}' +
-                 'finally\{\4\(null\),await ([\w$]+)\(\)((?:,[^{};]*)?)\}'
-    # 1: the condition  2: the server list  3: the jsx factory  (the filter field
-    # follows) ... 4: the dialog's CSS-module map, read off the empty-state line
-    # (2.1.334 gives the field one more prop, `canComeLate:!0`, after autoFocus)
-    $rxFilter = '(![\w$]+&&![\w$]+&&([\w$]+)\.length>0&&![\w$]+&&)([\w$]+)\([\w$]+,\{value:[\w$]+,onChange:[\w$]+,' +
-                'placeholder:"Filter servers[^"]*",autoFocus:!0[^{}()]*\}\),[^,]{0,80}?&&[\w$]+\("div",\{className:([\w$]+)\.emptyState'
-
-    $mHandler = [regex]::Match($wc, $rxHandler)
-    $mFilter = [regex]::Match($wc, $rxFilter)
-    if (-not $mHandler.Success) { Write-Miss 'MCP dialog Reconnect handler not found'; return }
-    if (-not $mFilter.Success) { Write-Miss 'MCP dialog filter field not found'; return }
-    $h = $mHandler.Groups
-    $f = $mFilter.Groups
-    # 1: the busy state, declared with the setter the handler calls.
-    $mBusy = [regex]::Match($wc, '\[([\w$]+),' + [regex]::Escape($h[4].Value) + '\]=[\w$]+\(null\)')
-    if (-not $mBusy.Success) { Write-Miss 'MCP dialog busy state not found'; return }
-
+    $s = Get-Site $Ctx 'mcp-reconnect-all/dialog'
+    if (-not $s) { return }
     $button = Get-InjectedJs (Join-Path $PSScriptRoot 'sites/button.js') ([ordered]@{
-        '__COND__'     = $f[1].Value
-        '__JSX__'      = $f[3].Value
-        '__CSS__'      = $f[4].Value
-        '__SERVERS__'  = $f[2].Value
-        '__BUSY__'     = $mBusy.Groups[1].Value
-        '__SETBUSY__'  = $h[4].Value
-        '__CLEAR__'    = $h[3].Value
-        '__OPS__'      = $h[5].Value
-        '__SETDONE__'  = $h[6].Value
-        '__SETERROR__' = $h[8].Value
-        '__ONERROR__'  = $h[9].Value
-        '__REFRESH__'  = $h[10].Value
-        '__ONREAD__'   = $h[11].Value
+        '__COND__'     = $s.cond
+        '__JSX__'      = $s.jsx
+        '__CSS__'      = $s.css
+        '__SERVERS__'  = $s.servers
+        '__BUSY__'     = $s.busy
+        '__SETBUSY__'  = $s.setBusy
+        '__CLEAR__'    = $s.clear
+        '__OPS__'      = $s.ops
+        '__SETDONE__'  = $s.setDone
+        '__SETERROR__' = $s.setError
+        '__ONERROR__'  = $s.onError
+        '__REFRESH__'  = $s.refresh
+        '__ONREAD__'   = $s.onRead
     })
-    $wc = $wc.Substring(0, $mFilter.Index) + $button.Trim() + $wc.Substring($mFilter.Index)
+    $wc = Set-SiteEdit $wc $s.at $button.Trim()
+    if ($null -eq $wc) { Write-Miss 'the MCP dialog changed before this patch ran'; return }
     Write-Text $Ctx.WebJs $wc
     Write-Ok 'Reconnect all button in the MCP servers dialog'
 

@@ -109,6 +109,9 @@ foreach ($Ctx in $installs) {
         $script:failures += "$($Ctx.Editor) : no unpatched copy of the bundle to apply to"
         continue
     }
+    # Every site a patch edits, found once in the original's syntax tree
+    # (lib/Ast.ps1, lib/ast/README.md).
+    Find-AstSites $Ctx $here @($order | Where-Object { $Skip -notcontains $_ })
     $ctxMissed = @()
     foreach ($name in $order) {
         if ($Skip -contains $name) { Write-Skip "$name left out (-Skip)"; continue }
