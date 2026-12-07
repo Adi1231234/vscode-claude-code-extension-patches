@@ -32,53 +32,58 @@ function Find-ClaudeExtension {
         # The patches' panel scripts, read from disk beside index.js for every
         # panel built (lib/PanelScripts.ps1). Written by apply.ps1, not shipped.
         Panel              = Join-Path $latest.FullName "webview\cc-panel.html"
-        # sensible fallbacks; overwritten by detection below
-        Nonce              = 'B'
-        MessageInputClass  = 'messageInput_cKsPxg'
-        MentionMirrorClass = 'mentionMirror_cKsPxg'
-        PvHash             = 'vRjSkQ'
-        MsgHash            = '07S1Yg'
-        MsgActionBtnClass  = 'actionButton_v2CdxQ'
-        MdRootClass        = 'root_-a7MRw'
-        PillClass          = 'pill_jamplw'
-        # No fallback: footer-fit writes rules against it, and refuses without it.
+        # Read off the original bundles once the run holds them
+        # (Set-BundleContext): $null until then, and $null if not found.
+        Nonce              = $null
+        MessageInputClass  = $null
+        MentionMirrorClass = $null
+        PvHash             = $null
+        MsgHash            = $null
+        MsgActionBtnClass  = $null
+        MdRootClass        = $null
+        PillClass          = $null
         FooterHash         = $null
         AgentsPillClass    = $null
         CacheHostClass     = $null
         # Every CSS-module map in the webview bundle (lib/CssModules.ps1): what
         # {{key}} / {{key@within}} placeholders in injected CSS and JS resolve to.
         CssModules         = @()
+        Sites              = @{}
     }
-
-    if (Test-Path $ctx.Js) {
-        $js = [System.IO.File]::ReadAllText($ctx.Js)
-        if ($js -match 'nonce="\$\{([A-Za-z0-9_]+)\}"[^>]*src="\$\{[A-Za-z0-9_]+\}"[^>]*type="module"') { $ctx.Nonce = $matches[1] }
-        if ($js -match 'messageInput:"(messageInput_[a-zA-Z0-9]+)"') { $ctx.MessageInputClass = $matches[1] }
-        if ($js -match 'mentionMirror:"(mentionMirror_[a-zA-Z0-9]+)"') { $ctx.MentionMirrorClass = $matches[1] }
-    }
-    if (Test-Path $ctx.WebJs) {
-        $wc = [System.IO.File]::ReadAllText($ctx.WebJs)
-        $css = if (Test-Path $ctx.Css) { [System.IO.File]::ReadAllText($ctx.Css) } else { '' }
-        $ctx.CssModules = $mods = Get-CssModules $wc $css
-        # Every class below comes from the same resolver as {{key}}: since
-        # 2.1.334 the first `key:"key_<h>"` in the bundle can be a new-look
-        # overlay's, so a plain search is no longer exact (lib/CssOverlays.ps1).
-        # A key with a unique sibling is named through it ("root" alone is far
-        # too common; four modules define actionButton, three a pill).
-        if ($h = Get-CssHash $mods 'previewOverlay') { $ctx.PvHash = $h }
-        if ($h = Get-CssHash $mods 'messagesContainer') { $ctx.MsgHash = $h }
-        if ($c = Resolve-CssClass $mods 'actionButton' 'subtleVisible') { $ctx.MsgActionBtnClass = $c }
-        if ($c = Resolve-CssClass $mods 'root' 'codeBlockWrapper') { $ctx.MdRootClass = $c }
-        if ($c = Resolve-CssClass $mods 'pill' 'pillLink') { $ctx.PillClass = $c }
-        if ($h = Get-CssHash $mods 'inputFooterV2') { $ctx.FooterHash = $h }
-        if ($c = Resolve-CssClass $mods 'agentsPill') { $ctx.AgentsPillClass = $c }
-        # The prompt-cache clock: its module is {indicator, host, cold}.
-        if (($c = Resolve-CssClass $mods 'host' 'cold') -and (Resolve-CssClass $mods 'indicator' 'cold')) { $ctx.CacheHostClass = $c }
-    }
-
     return $ctx
 }
 
+# The minified names a few patches need, from the syntax tree of the original
+# bundles (lib/sites/panel.mjs, lib/sites/css.mjs): the panel script's nonce,
+# every CSS-module map, and the classes named through them. Every class comes
+# from the same resolver as {{key}}: since 2.1.334 a key can be a new-look
+# overlay's too (lib/CssOverlays.ps1). A key with a unique sibling is named
+# through it ("root" alone is far too common; four modules define
+# actionButton, three a pill). One not found stays $null and is reported.
+function Set-BundleContext {
+    param($Ctx)
+    if ($s = Get-Site $Ctx 'lib-panel/nonce') { $Ctx.Nonce = $s.nonce }
+    $site = Get-Site $Ctx 'lib-css/modules'
+    if (-not $site) { return }
+    $Ctx.CssModules = $mods = Get-CssModules $site (Read-Text $Ctx.Css)
+    $want = [ordered]@{
+        MessageInputClass  = { Resolve-CssClass $mods 'messageInput' 'mentionMirror' }
+        MentionMirrorClass = { Resolve-CssClass $mods 'mentionMirror' 'messageInput' }
+        PvHash             = { Get-CssHash $mods 'previewOverlay' }
+        MsgHash            = { Get-CssHash $mods 'messagesContainer' }
+        MsgActionBtnClass  = { Resolve-CssClass $mods 'actionButton' 'subtleVisible' }
+        MdRootClass        = { Resolve-CssClass $mods 'root' 'codeBlockWrapper' }
+        PillClass          = { Resolve-CssClass $mods 'pill' 'pillLink' }
+        FooterHash         = { Get-CssHash $mods 'inputFooterV2' }
+        AgentsPillClass    = { Resolve-CssClass $mods 'agentsPill' }
+        # The prompt-cache clock: its module is {indicator, host, cold}.
+        CacheHostClass     = { if (Resolve-CssClass $mods 'indicator' 'cold') { Resolve-CssClass $mods 'host' 'cold' } }
+    }
+    foreach ($k in $want.Keys) {
+        $v = & $want[$k]
+        if ($v) { $Ctx[$k] = $v } else { Write-Info "no single app class for $k" }
+    }
+}
 # One $Ctx per VS Code build that has the extension installed (stable and
 # Insiders side by side both get patched). An editor without it is reported and skipped, not fatal.
 function Find-ClaudeExtensions {

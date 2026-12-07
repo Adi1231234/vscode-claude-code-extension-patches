@@ -1,21 +1,31 @@
-# How a run ends: what missed, what failed, and the exit code apply.ps1 states.
+# How a run ends: what missed, what landed in part, what failed, and the exit
+# code apply.ps1 states.
 #
 # Returns 1 when any patch failed, else 0. apply.ps1 exits with it, said rather
 # than left over: under `& apply.ps1` a caller reads $LASTEXITCODE, which
 # otherwise still holds whatever the last native command before it returned.
+# A miss or a part is not an exit code: either is legitimate on an older
+# extension. The checks that must not let one through (tools/perf,
+# tools/upstream-check) read the lines instead.
 function Write-RunSummary {
-    param($Installs, [string[]]$Missed = @(), [string[]]$Failures = @())
+    param($Installs, [string[]]$Missed = @(), [string[]]$Failures = @(), [string[]]$Parted = @())
     $editors = ($Installs | ForEach-Object { $_.Editor }) -join ' / '
-    if ($Missed) {
-        Write-Host "`n$($Missed.Count) patch(es) reported [miss] - they are NOT in the bundle:" -ForegroundColor DarkYellow
-        foreach ($m in $Missed) { Write-Host "  $m" -ForegroundColor DarkYellow }
-        Write-Host "  An anchor that stopped matching in a new release looks exactly like this." -ForegroundColor DarkYellow
-    }
+    Write-SummaryList $Missed DarkYellow 'reported [miss] - they are NOT in the bundle:' `
+        'An anchor that stopped matching in a new release looks exactly like this.'
+    Write-SummaryList $Parted DarkYellow 'reported [part] - in the bundle, with a piece left out:' `
+        'A class the new release no longer has; the rest of the patch works.'
     if ($Failures) {
-        Write-Host "`n$($Failures.Count) patch(es) failed - the install below is only partly patched:" -ForegroundColor Red
-        foreach ($f in $Failures) { Write-Host "  $f" -ForegroundColor Red }
+        Write-SummaryList $Failures Red 'failed - the install below is only partly patched:'
         return 1
     }
     Write-Host "`nDone ($editors). A window already running live-update (Claude Code 2.1.331+) takes this up by itself; any other needs Developer: Reload Window once." -ForegroundColor Cyan
     return 0
+}
+
+function Write-SummaryList {
+    param([string[]]$Items, [string]$Color, [string]$Title, [string]$Note)
+    if (-not $Items) { return }
+    Write-Host "`n$($Items.Count) patch(es) $Title" -ForegroundColor $Color
+    foreach ($i in $Items) { Write-Host "  $i" -ForegroundColor $Color }
+    if ($Note) { Write-Host "  $Note" -ForegroundColor $Color }
 }

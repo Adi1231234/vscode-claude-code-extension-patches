@@ -8,15 +8,17 @@
 # An app class is named as {{key}} / {{key@within}} and filled in from the
 # bundle's own CSS-module maps (lib/CssModules.ps1), so a hash is never written
 # down in a file that outlives the release that minted it - and never matched
-# by substring, which Blink cannot index. One that resolves to no class, or to
-# more than one, writes nothing. $Tokens expands __TOKEN__ placeholders too.
+# by substring, which Blink cannot index. A selector whose class resolves to no
+# class, or to more than one, is left out and reported as [part]; the rest of the
+# sheet is written (lib/CssRules.ps1). $Tokens expands __TOKEN__ placeholders too.
 function Add-StyleBlock {
     param($Ctx, [string]$CssPath, [string]$Guard, [string]$Label, $Tokens = @{})
     $css = Read-Text $Ctx.Css
     if ($css.Contains($Guard)) { Write-Skip "$Label already present"; return }
     $x = Expand-CssClasses $Ctx (Expand-JsTokens (Read-Text $CssPath) $Tokens) -Stylesheet
-    if ($x.Missing.Count) { Write-Miss "$($Label): no single app class for $($x.Missing -join ', ')"; return }
+    if ($x.Dropped -and -not $x.Kept) { Write-Miss "$($Label): no single app class for $($x.Missing -join ', ')"; return }
     Add-Text $Ctx.Css ("`r`n`r`n" + $x.Text)
+    if ($x.Dropped) { Write-Part "$($Label) appended without $($x.Dropped) selector(s): no single app class for $($x.Missing -join ', ')"; return }
     Write-Ok "$Label appended"
 }
 

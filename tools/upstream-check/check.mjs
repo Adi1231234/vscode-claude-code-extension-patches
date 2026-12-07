@@ -28,7 +28,7 @@ try {
   await prepareExtension({ repo, version, log });
   log(`${version}: every patch applied`);
 } catch (e) {
-  const lines = String(e.message).split('\n').filter((l) => /^\[(miss|fail)\]/.test(l));
+  const lines = String(e.message).split('\n').filter((l) => /^\[(miss|part|fail)\]/.test(l));
   log(String(e.message));
   const report = opt('--report');
   if (report) {

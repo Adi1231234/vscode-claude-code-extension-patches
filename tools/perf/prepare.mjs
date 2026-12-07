@@ -53,10 +53,12 @@ export async function prepareExtension({ repo, version, skip = [], log = () => {
   log(`patching ${v} with apply.ps1`);
   /* The way install.ps1 runs it (tools/apply-run.mjs), and nothing less than a
      clean run passes: this is the check every pull request into master has to
-     pass, so a patch that throws or no longer finds its anchor in the current
-     extension stops the merge instead of reaching users. */
+     pass, so a patch that throws, no longer finds its site, or names a class
+     the current extension does not have stops the merge instead of reaching
+     users. */
   const run = await runApply({ repo, extensionsDir: extensions, skip });
-  const missed = [...run.failures.map((l) => `[fail] ${l}`), ...run.misses.map((l) => `[miss] ${l}`)];
+  const missed = [...run.failures.map((l) => `[fail] ${l}`), ...run.misses.map((l) => `[miss] ${l}`),
+    ...run.parts.map((l) => `[part] ${l}`)];
   if (run.code || missed.length || !run.finished) {
     throw new Error(`apply.ps1 did not patch ${v} cleanly (exit ${run.code}):\n${missed.join('\n')}\n${run.out.slice(-2000)}`);
   }

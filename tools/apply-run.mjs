@@ -41,7 +41,7 @@ export function runApply({ repo, extensionsDir, skip = [] }) {
     });
 }
 
-/* What a run said: its [ok] sites, every [miss] and [fail] line, and whether it
+/* What a run said: its [ok] sites, every [miss], [part] and [fail] line, and whether it
    reached the closing Done line - the only proof it did not stop half way. */
 export function readApply(out) {
     const grab = (tag) => [...out.matchAll(new RegExp(`\\[${tag}\\]\\s*(.+)`, 'g'))].map((m) => m[1].trim());
@@ -49,6 +49,7 @@ export function readApply(out) {
         ok: (out.match(/\[ok\]/g) || []).length,
         skips: (out.match(/\[skip\]/g) || []).length,
         misses: grab('miss'),
+        parts: grab('part'),
         failures: grab('fail'),
         finished: /\nDone \(/.test(out),
     };

@@ -14,7 +14,16 @@
 # quoted beside codeBlockWrapper) and of a plain one. A reader that took bare
 # keys only dropped the first, and rtl and message-bidi wrote nothing.
 $ErrorActionPreference = 'Stop'
-foreach ($f in 'Anchor', 'CssOverlays', 'CssModules') { . (Join-Path $PSScriptRoot "..\$f.ps1") }
+foreach ($f in 'Anchor', 'CssOverlays', 'CssModules', 'Editors', 'Node', 'Io') { . (Join-Path $PSScriptRoot "..\$f.ps1") }
+
+# The maps as the run reads them: lib/sites/css.mjs over the text, in Node.
+$runtime = Find-NodeRuntime
+$tmp = Join-Path ([System.IO.Path]::GetTempPath()) "cc-css-test-$PID.js"
+function Read-Maps([string]$Js) {
+    [System.IO.File]::WriteAllText($tmp, $Js)
+    $r = Invoke-NodeScript $runtime (Join-Path $PSScriptRoot '..\ast\locate.mjs') @($tmp, $tmp, "lib-css=$(Join-Path $PSScriptRoot '..\sites\css.mjs')")
+    ($r.Out | ConvertFrom-Json).sites.'lib-css/modules'
+}
 
 $failed = 0
 function Check([string]$Name, [bool]$Ok) {
@@ -25,7 +34,7 @@ $bundle = 'var PU={root:"root_-a7MRw","katex-display":"katex-display_-a7MRw",' +
           'codeBlockWrapper:"codeBlockWrapper_-a7MRw"};' +
           'var aJ1={root:"root_o3SSrg",toolSummary:"toolSummary_o3SSrg"};' +
           'var cfg={mode:"fast",level:"high"};'
-$mods = Get-CssModules $bundle
+$mods = Get-CssModules (Read-Maps $bundle)
 $md = @($mods | Where-Object { $_.ContainsKey('codeBlockWrapper') })
 
 Check 'a map with a quoted key is read whole' ($md.Count -eq 1 -and $md[0].Count -eq 3 -and
@@ -46,11 +55,12 @@ $look = 'var me={messageGradient:"messageGradient_07S1Yg",turn:"turn_07S1Yg"};' 
         'function Xe(e,t){for(let[n,o]of Object.entries(t))if(n in e&&o!==void 0)e[n]+=` ${o}`}' +
         'function Fin(){for(let e of[Vo,fn,me])Xe(e,Ott)}'
 $css = '.messageGradient_07S1Yg{} .turn_S9APUw{} .otherInput_hONcXw{}'
-$Ctx = @{ CssModules = (Get-CssModules $look $css) }
+$Ctx = @{ CssModules = (Get-CssModules (Read-Maps $look) $css) }
 $r = Expand-CssClasses $Ctx '.{{messageGradient}} .{{otherInput}}'
 Check 'an overlay and an unstyled new-look map leave the old class exact' ($r.Missing.Count -eq 0 -and
     $r.Text -eq '.messageGradient_07S1Yg .otherInput_hONcXw')
 Check 'without the stylesheet only the overlay is ruled out' (
-    (Expand-CssClasses @{ CssModules = (Get-CssModules $look) } '.{{messageGradient}} .{{otherInput}}').Missing -join ',' -eq '{{otherInput}}')
+    (Expand-CssClasses @{ CssModules = (Get-CssModules (Read-Maps $look)) } '.{{messageGradient}} .{{otherInput}}').Missing -join ',' -eq '{{otherInput}}')
 
+Remove-Item $tmp -ErrorAction SilentlyContinue
 if ($failed) { exit 1 }

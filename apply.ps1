@@ -86,11 +86,12 @@ $script:failures = @()
 # Patches whose anchor did not match. Collected so the run ends by naming them:
 # see the comment in lib/Ui.ps1 for what a miss that scrolled past cost once.
 $script:missed = @()
+# Patches that landed with a piece left out ([part], lib/CssRules.ps1).
+$script:parted = @()
 $guardMap = Get-PatchGuardMap (Join-Path $here 'patches') @($order | Where-Object { $Skip -notcontains $_ })
 
 foreach ($Ctx in $installs) {
     Write-Head "Patching $($Ctx.Editor): $($Ctx.Name)"
-    Write-Info "nonce=$($Ctx.Nonce)  messageInput=$($Ctx.MessageInputClass)  preview=$($Ctx.PvHash)"
     if ($Ctx.Version -lt $minTested) {
         Write-Miss "extension $($Ctx.Version) is older than the anchored $minTested - expect [miss] lines; update it in $($Ctx.Editor) and re-run"
     }
@@ -112,6 +113,8 @@ foreach ($Ctx in $installs) {
     # Every site a patch edits, found once in the original's syntax tree
     # (lib/Ast.ps1, lib/ast/README.md).
     Find-AstSites $Ctx $here @($order | Where-Object { $Skip -notcontains $_ })
+    Set-BundleContext $Ctx
+    Write-Info "nonce=$($Ctx.Nonce)  messageInput=$($Ctx.MessageInputClass)  preview=$($Ctx.PvHash)"
     $ctxMissed = @()
     foreach ($name in $order) {
         if ($Skip -contains $name) { Write-Skip "$name left out (-Skip)"; continue }
@@ -124,6 +127,7 @@ foreach ($Ctx in $installs) {
         # to measure a half-patched bundle. Catch it, report it, carry on - and make
         # the run itself fail at the end so nothing downstream mistakes it for success.
         $missesBefore = Get-MissCount
+        $partsBefore = Get-PartCount
         try {
             . $patchFile      # (re)defines Invoke-Patch for this folder
             Invoke-Patch $Ctx # $PSScriptRoot inside resolves to patches/<name>/
@@ -135,6 +139,7 @@ foreach ($Ctx in $installs) {
             $ctxMissed += $name
         }
         if ((Get-MissCount) -gt $missesBefore) { $script:missed += "$($Ctx.Editor) / $name"; $ctxMissed += $name }
+        if ((Get-PartCount) -gt $partsBefore) { $script:parted += "$($Ctx.Editor) / $name" }
     }
     # The editor names what did not apply (patches/patch-report).
     Write-PatchReport $Ctx $ctxMissed
@@ -144,4 +149,4 @@ foreach ($Ctx in $installs) {
     }
 }
 
-exit (Write-RunSummary $installs $script:missed $script:failures)
+exit (Write-RunSummary $installs $script:missed $script:failures $script:parted)

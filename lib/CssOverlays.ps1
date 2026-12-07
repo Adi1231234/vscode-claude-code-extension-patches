@@ -8,8 +8,9 @@
 # background among them). The extra maps come in two kinds, told apart by the
 # bundle's own structure, never by a hash or a name:
 #
-#   1. Overlays. The bundle appends their classes to an old map's values at
-#      start-up, whatever the look (measured on a live panel: the element carries
+#   1. Overlays (found in the syntax tree, lib/sites/css.mjs). The bundle
+#      appends their classes to an old map's values at start-up, whatever
+#      the look (measured on a live panel: the element carries
 #      "messageGradient_07S1Yg messageGradient_S9APUw" with the new look off),
 #      through one helper:
 #        function H(a,b){for(let[k,v]of Object.entries(b))if(k in a&&v!==void 0)a[k]+=` ${v}`}
@@ -20,31 +21,6 @@
 #      panel loads in the current look, the one our patches style - never
 #      styles them. On 2.1.332 every one of 125 maps was
 #      styled there, so a map it does not style is not part of today's panel.
-
-# The names of the maps passed as the second argument of the merge helper.
-# No helper (any release before 2.1.334) -> none.
-function Get-CssOverlayNames {
-    param([string]$WebJs)
-    $names = @{}
-    $id = '[\w$]+'
-    $found = Find-NearLiteral $WebJs 'of Object.entries(' (
-        "function ($id)\(($id),($id)\)\{for\(let\[($id),($id)\]of Object\.entries\(\3\)\)" +
-        "if\(\4 in \2&&\5!==void 0\)\2\[\4\]\+=") 120
-    if ($found.Count -ne 1) { return $names }
-    $call = '(?<![\w$.]|function )' + [regex]::Escape($found[0].Groups[1].Value) + "\($id,($id)\)"
-    foreach ($c in [regex]::Matches($WebJs, $call)) { $names[$c.Groups[1].Value] = $true }
-    return $names
-}
-
-# The name an object literal starting at $At is assigned to (`Ott={...}`), or ''.
-# Read backwards from the brace, so the module scan keeps its literal `{` start.
-function Get-AssignedName {
-    param([string]$Text, [int]$At)
-    if ($At -lt 2 -or $Text[$At - 1] -ne '=') { return '' }
-    $s = $At - 1
-    while ($s -gt 0 -and (Test-IdentifierChar $Text[$s - 1])) { $s-- }
-    return $Text.Substring($s, $At - 1 - $s)
-}
 
 # Whether the panel's stylesheet styles any class of the module with this hash.
 # Without the stylesheet nothing is ruled out.
