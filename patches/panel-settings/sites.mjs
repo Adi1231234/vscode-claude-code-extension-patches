@@ -5,7 +5,7 @@ export default {
     web: {
         footer(t) {
             const fn = t.one(t.componentsWith(['session', 'mode', 'availablePermissionModes']), 'the input footer');
-            const spacer = t.first(t.find((n) => n.type === 'CallExpression' && t.isString(n.arguments[0], 'div') &&
+            const spacer = t.first(t.nodes('CallExpression', (n) => t.isString(n.arguments[0], 'div') &&
                 n.arguments[1]?.type === 'ObjectExpression' && t.isPath(t.prop(n.arguments[1], 'className')?.value, '*.spacer'),
                 fn.body), 'its spacer');
             return {

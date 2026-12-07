@@ -5,9 +5,9 @@ export default {
         listener(t) {
             const fn = t.one(t.methods('setupPanel'), 'setupPanel').value;
             const panel = t.name(fn.params[0]);
-            const listen = t.one(t.find((n) => n.type === 'ExpressionStatement' &&
+            const listen = t.one(t.nodes('ExpressionStatement', (n) =>
                 t.isCall(n.expression, `${panel}.webview.onDidReceiveMessage`), fn.body), 'its message listener');
-            const html = t.one(t.find((n) => n.type === 'AssignmentExpression' &&
+            const html = t.one(t.nodes('AssignmentExpression', (n) =>
                 t.isPath(n.left, `${panel}.webview.html`) && t.isCall(n.right, 'this.getHtmlForWebview'), fn.body),
                 'its render of the panel');
             const args = html.right.arguments;

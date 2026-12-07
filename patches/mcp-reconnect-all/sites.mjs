@@ -12,9 +12,9 @@ function sequenceOf(t, block, what) {
 }
 
 function handler(t) {
-    const all = t.find((n) => n.type === 'ArrowFunctionExpression' && n.async && n.params.length === 1 &&
+    const all = t.nodes('ArrowFunctionExpression', (n) => n.async && n.params.length === 1 &&
         n.body.type === 'BlockStatement' && t.calls('*.reconnectMcpServer', n.body).length &&
-        t.find((o) => o.type === 'ObjectExpression' && t.isString(t.prop(o, 'action')?.value, 'reconnect'), n.body).length);
+        t.nodes('ObjectExpression', (o) => t.isString(t.prop(o, 'action')?.value, 'reconnect'), n.body).length);
     // a second one reconnects after an auth (2.1.336+); the plain one opens by clearing the message line
     return t.one(all.filter((h) => {
         const first = sequenceOf(t, { body: [h.body.body[0]] }, 'the handler\'s first statement').expressions[0];
@@ -28,7 +28,7 @@ export default {
             const h = handler(t);
             const p = t.name(h.params[0]);
             const open = sequenceOf(t, { body: [h.body.body[0]] }, 'its first statement').expressions;
-            const busyCall = t.one(t.find((n) => n.type === 'CallExpression' && n.arguments[0]?.type === 'ObjectExpression' &&
+            const busyCall = t.one(t.nodes('CallExpression', (n) => n.arguments[0]?.type === 'ObjectExpression' &&
                 t.isPath(t.prop(n.arguments[0], 'server')?.value, p), h.body), 'its busy setter');
             const trial = t.one(h.body.body.filter((s) => s.type === 'TryStatement'), 'its try');
             const op = t.one(t.calls('*.reconnectMcpServer', trial.block), 'its reconnect call');
@@ -39,16 +39,16 @@ export default {
             const refresh = t.one(fin.expressions.filter((e) => e.type === 'AwaitExpression'), 'its list refresh');
             const setBusy = t.name(busyCall.callee);
             const comp = t.up(h, (n) => t.isFunction(n) && n.body.type === 'BlockStatement');
-            const busy = t.one(t.find((n) => n.type === 'VariableDeclarator' && n.id.type === 'ArrayPattern' &&
+            const busy = t.one(t.nodes('VariableDeclarator', (n) => n.id.type === 'ArrayPattern' &&
                 n.id.elements[1]?.name === setBusy, comp), 'its busy state');
             // the filter field: the one input of the dialog that takes the focus, shown once servers are listed
-            const field = t.one(t.find((n) => n.type === 'CallExpression' && n.arguments[1]?.type === 'ObjectExpression' &&
+            const field = t.one(t.nodes('CallExpression', (n) => n.arguments[1]?.type === 'ObjectExpression' &&
                 ['value', 'onChange', 'placeholder', 'autoFocus'].every((k) => t.keysOf(n.arguments[1]).includes(k)) &&
                 n.parent.type === 'LogicalExpression' && n.parent.right === n, comp), 'the filter field');
             const shown = field.parent;
-            const servers = t.one(t.find((n) => n.type === 'BinaryExpression' && n.operator === '>' &&
+            const servers = t.one(t.nodes('BinaryExpression', (n) => n.operator === '>' &&
                 t.isPath(n.left, '*.length'), shown.left), 'the server count');
-            const empty = t.first(t.find((n) => n.type === 'Property' && t.keyOf(n) === 'className' &&
+            const empty = t.first(t.nodes('Property', (n) => t.keyOf(n) === 'className' &&
                 t.isPath(n.value, '*.emptyState'), comp), 'the empty-state line');
             return {
                 cond: t.src.slice(shown.start, field.start),

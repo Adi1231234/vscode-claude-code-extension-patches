@@ -9,21 +9,18 @@
 # What was left out is reported (Add-StyleBlock: [part]) so it still gets fixed.
 
 $script:CssLeadingComments = [regex]'\G(\s*/\*[\s\S]*?\*/)+'
+# What can hold a brace that is not one: a comment or a string. The braces are
+# found by the regex engine, not a PowerShell loop over every character (that
+# cost 6 s a run over the patches' stylesheets).
+$script:CssBraceTokens = [regex]'/\*[\s\S]*?(\*/|$)|"[^"]*("|$)|''[^'']*(''|$)|[{}]'
 
 # The index after the block whose `{` is at $Open: comments and strings skipped.
 function Find-CssBlockEnd {
     param([string]$Text, [int]$Open)
     $depth = 0
-    for ($i = $Open; $i -lt $Text.Length; $i++) {
-        $c = $Text[$i]
-        if ($c -eq '/' -and $i + 1 -lt $Text.Length -and $Text[$i + 1] -eq '*') {
-            $e = $Text.IndexOf('*/', $i + 2, [StringComparison]::Ordinal)
-            $i = if ($e -lt 0) { $Text.Length } else { $e + 1 }
-        } elseif ($c -eq '"' -or $c -eq "'") {
-            $e = $Text.IndexOf($c, $i + 1)
-            $i = if ($e -lt 0) { $Text.Length } else { $e }
-        } elseif ($c -eq '{') { $depth++ }
-        elseif ($c -eq '}') { $depth--; if ($depth -eq 0) { return $i + 1 } }
+    for ($m = $script:CssBraceTokens.Match($Text, $Open); $m.Success; $m = $m.NextMatch()) {
+        if ($m.Value -eq '{') { $depth++ }
+        elseif ($m.Value -eq '}') { $depth--; if ($depth -eq 0) { return $m.Index + 1 } }
     }
     return $Text.Length
 }

@@ -97,7 +97,11 @@ function Expand-CssClasses {
         $held.Add($m.Value)
         "$([char]1)$($held.Count - 1)$([char]2)"
     })
-    $r = Expand-CssRules $hidden { param($piece) Expand-CssText $modules (Show-CssPlaceholders $piece $held) -Stylesheet }
+    $r = Expand-CssRules $hidden {
+        param($piece)
+        if ($piece.IndexOf([char]1) -lt 0) { return @{ Text = $piece; Missing = @() } }   # no class in it
+        Expand-CssText $modules (Show-CssPlaceholders $piece $held) -Stylesheet
+    }
     $r.Text = Show-CssPlaceholders $r.Text $held
     $r
 }
