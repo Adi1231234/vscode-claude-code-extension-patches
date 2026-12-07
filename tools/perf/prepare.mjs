@@ -18,10 +18,26 @@ const API = 'https://open-vsx.org/api/Anthropic/claude-code/win32-x64';
 const vsixUrl = (v) => `${API}/${v}/file/Anthropic.claude-code-${v}@win32-x64.vsix`;
 const NOT_FOR_A_PANEL = ['resources/native-binary', 'resources/audio-capture'];
 
-export async function latestVersion() {
+async function listing() {
   const r = await fetch(API);
   if (!r.ok) throw new Error(`OpenVSX said ${r.status} for ${API}`);
-  return (await r.json()).version;
+  return r.json();
+}
+
+export async function latestVersion() {
+  return (await listing()).version;
+}
+
+/* The newest `n` published versions, newest first. */
+export async function recentVersions(n) {
+  const all = Object.keys((await listing()).allVersions).filter((v) => /^\d+(\.\d+)+$/.test(v));
+  const num = (v) => v.split('.').map(Number);
+  all.sort((a, b) => {
+    const [x, y] = [num(a), num(b)];
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (y[i] ?? 0) - (x[i] ?? 0);
+    return 0;
+  });
+  return all.slice(0, n);
 }
 
 /* The slim, unpatched extension of a version, from the cache or OpenVSX.

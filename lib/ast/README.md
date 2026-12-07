@@ -1,0 +1,89 @@
+# Finding sites in the syntax tree
+
+Every patch edits a place in the minified bundles. Until 2026-12 each place was
+found by a regex that spelled out the code around it; now it is found by a
+query over the bundle's syntax tree, by what the code *means*.
+
+## Why
+
+Measured over the twelve releases 2.1.326-2.1.337: six of them broke at least
+one patch, 2.1.336 and 2.1.337 seven each. Every break was one of five kinds:
+
+1. A statement, argument or property was added between the two ends a regex
+   spelled out (about half of all breaks).
+2. The same code took another form: a named function became an anonymous one
+   wrapped in a memo call, an arrow got wrapped in a call, a block body became
+   an expression.
+3. A `.{0,N}` distance bound was outgrown.
+4. A UI string the anchor quoted was reworded.
+5. A CSS module was renamed or removed, and one unresolved `{{key}}` refused
+   the whole stylesheet (2.1.336 took every RTL rule this way).
+
+Each fix added one more optional piece to one regex, so the next release broke
+it again. Of the 73 anchors then in the repo, 53 spelled out the code between
+their two ends. A tree query does not care about any of 1-3: it asks for "the
+`setupPanel` method", "the `case "launch_claude":`", "the object with `type:
+"init_response"`", and whatever was added around them is just more nodes.
+Kind 4 is avoided by anchoring on protocol strings and property names, never
+on wording. Kind 5 is `lib/CssRules.ps1`: only the selector that names a gone
+class is left out, and the run says `[part]`.
+
+## How a run uses it
+
+1. `apply.ps1` restores the originals, then `Find-AstSites` (`lib/Ast.ps1`)
+   runs `locate.mjs` once, in Node, over the `.pristine` bundles, with every
+   query of the run: each `patches/<name>/sites.mjs` and each
+   `lib/sites/<x>.mjs` (answers keyed `lib-<x>/<site>`).
+2. Each bundle is parsed once (acorn, about 1 s for both). Each query returns
+   names it captured and places to edit.
+3. A place becomes text PowerShell can find again (`points.mjs`): the shortest
+   stretch of the original that occurs once and ends (or starts) at the
+   place, `{find, at, remove}`. It grows on one side only, so two patches
+   inserting at the same point stack up instead of breaking each other.
+4. A patch reads its answer with `Get-Site $Ctx '<name>/<site>'` and edits with
+   `Set-SiteEdit` / `Set-SiteEdits` (all or none). The stretch must still be
+   there exactly once, or the patch writes nothing (`[miss]`).
+
+The runtime is `node` when it is on the PATH, else the editor's own program
+with `ELECTRON_RUN_AS_NODE=1` (`lib/Node.ps1`), so users need nothing extra.
+
+## Writing a query
+
+```js
+// patches/<name>/sites.mjs
+export default {
+    host: {               // extension.js; `web` is webview/index.js
+        launch(t) {       // answer key: <name>/launch
+            const c = t.one(t.cases('launch_claude'), 'the launch case');
+            const call = t.one(t.calls('this.launchClaude', c), 'the launch call');
+            return { m: t.name(call.arguments[0]), at: t.before(call) };
+        },
+    },
+};
+```
+
+- Return names as strings (`t.name(node)`) and places as `t.after(n)`,
+  `t.before(n)`, `t.at(offset, side)` or `t.replace(n)`. Anything else in the
+  answer goes through as JSON.
+- `t.one(list, what)` when exactly one must exist; zero or several is a miss
+  with that reason, never a guess. `t.miss(why)` for any other dead end.
+- Find by what cannot change: method and property names, `this.` paths,
+  `case` labels, protocol strings, object keys. Never by a minified name, never
+  by position among siblings, never by UI wording.
+- Match the two ends you need, and capture what lies between as a node.
+
+The vocabulary on `t` (`query.mjs`, `tree.mjs`): `find(pred, root)`,
+`methods(name)`, `cases(label)`, `calls(path, root)` (`'this.x'`,
+`'*.webview.html'`, `?.` counts as `.`), `strings(value, root)`,
+`objects(keys, root)`, `componentsWith(keys)`, `bound(pattern, key)`,
+`isPath`, `isCall`, `isString`, `keyOf`, `keysOf`, `prop`, `up(n, pred)`,
+`statementOf(n)`, `bare(n)` (unwraps `a?.b()`), `text(n)`.
+
+## Checking a query
+
+`node lib/ast/locate.mjs <extension.js> <webview/index.js> <name>=<sites.mjs>`
+prints every answer, or the reason it missed. Run it against several cached
+versions (`tools/upstream-check`), not just the current one.
+
+`vendor/acorn.mjs` is acorn 8.19.0 (MIT, `vendor/LICENSE`), one file, as
+published; it is exempt from the file-size rule and is never edited.
