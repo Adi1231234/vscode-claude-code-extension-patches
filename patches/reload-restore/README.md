@@ -11,8 +11,8 @@ fix, so one is left:
 1. **Recovery: re-load a webview whose iframe never ran.**
 
 The injected piece is `js/blank-iframe-recovery.js`, filled via `Get-InjectedJs`
-(`__PE__` and `__HTML_ARGS__`). `patch.ps1` only anchors, fills the `__TOKEN__`
-placeholders, and writes. Idempotent and fail-safe: an anchor that does not match
+(`__PE__` and `__HTML_ARGS__`). `patch.ps1` only reads its site, fills the `__TOKEN__`
+placeholders, and writes. Idempotent and fail-safe: a site that is not found
 leaves the file untouched.
 
 ## What the app now does by itself
@@ -43,51 +43,30 @@ an `isSuperseded` callback and looks again - the retry this patch used to add.
 **Seeding the saved `sessionID` on deserialize** (2.1.295). Both halves of the
 upstream restore still carry a 10-minute constant, and this sub-fix put the saved
 id into `data-initial-session` regardless, so a tab reloaded later would come
-back to its conversation. Its anchor went dark in 2.1.287, when the second
+back to its conversation. Its text anchor went dark in 2.1.287, when the second
 argument to `setupPanel` stopped being a bare `void 0`, and nobody noticed -
 because it is no longer needed. Measured on 2.1.295 in the lab, with a past
 conversation opened from history in an editor tab: unpatched and patched side by
 side, left idle, then a real Reload Window - after 12 minutes and again after 27,
 **the unpatched tab came back to its conversation too**. The seeding did land
-when re-anchored (`data-initial-session` set with it, absent without), it just
-changed nothing a user sees. `git log` has the anchor and the JS.
+once its anchor was fixed (`data-initial-session` set with it, absent without), it just
+changed nothing a user sees. `git log` has its code.
 
-## The anchors, and why they are written the way they are
+## The site
 
-Sub-fix (1) went dark in **2.1.292** and stayed that way until 2.1.295, and again
-from 2.1.326 to 2.1.328. What moved:
+Found in the syntax tree (`sites.mjs`): the `setupPanel` method, its first
+parameter (the panel), the one statement in it that calls
+`<panel>.webview.onDidReceiveMessage`, and its
+`<panel>.webview.html=this.getHtmlForWebview(...)`. The recovery goes right
+after the listener statement, ahead of whatever follows it (since 2.1.331 a
+`let ...;return <panel>.onDidChangeViewState(...)`, whose value is left
+untouched), and replays the render's argument list verbatim, so the retry is
+the same render whatever its arity (seven arguments since 2.1.292, the last a
+"reopened after restart" flag).
 
-- **setupPanel's signature** grew a fifth parameter in 2.1.278 and a sixth with a
-  default (`W=!1`) in 2.1.292. Only the panel's name is taken from it now; the
-  rest is matched as "more parameters, maybe with a simple default".
-- **the render call** went from `getHtmlForWebview(<pe>.webview,J,Q,!1,X)` to
-  seven arguments, the last a "reopened after restart" flag. The recovery used
-  to rebuild that call from parameter positions; it now captures setupPanel's
-  own `<pe>.webview.html=this.getHtmlForWebview(...)` and replays the argument
-  list verbatim, so the retry is the same render whatever its arity.
-- the message listener's disposables argument went from `this.disposables` to a
-  local array (`,null,V)`) in 2.1.278, so it is matched as `[\w$.]+`; the `let`
-  line before `onDidChangeViewState` has gained and lost declarations twice, so
-  it is one statement (`let [\w$]+=[^;]{0,200};`) rather than its contents.
-- in **2.1.326** the listener's arrow got wrapped in a call
-  (`onDidReceiveMessage(Me((h)=>{...}),null,d)`), and the sub-fix went `[miss]`
-  until 2.1.328. The wrapper's closing paren is optional in the anchor, the same
-  change the shared `Add-WebviewMessageHook` anchor got in #153. Checked on
-  2.1.319, 322, 323, 325, 326, 327 and 328: the insertion point matches exactly
-  once in each, and `apply.ps1` on a pristine 2.1.328 lands every patch.
-- in **2.1.331** setupPanel started returning its view-state statement
-  (`let ...;return <pe>.onDidChangeViewState(...)`), so the anchor allows an
-  optional `return ` there. The recovery still goes in before the `let`, so
-  the returned value is untouched. Checked on 2.1.294, 2.1.330 and 2.1.331:
-  one match each.
-
-Checked against every version in the lab's VSIX cache - **2.1.241, 245, 246, 247,
-250, 252, 258, 278, 280, 287, 292, 294, 295** - the signature, the render call
-and the insertion point each match **exactly once** in each. The panel's name
-went `e` -> `$`, and the other parameters through five spellings, which is why
-nothing here is written down and the panel name is `[regex]::Escape`d before it
-is spliced back into a pattern. Text captured from the bundle is `$`-escaped
-before it goes into a replacement string.
+Text anchors for it went dark from 2.1.292 to 2.1.295 and from 2.1.326 to
+2.1.328, and broke again in 2.1.331 and 2.1.336, each time over a parameter, an
+argument, a wrapper call or a statement added beside the listener.
 
 Upstream's own "lost tab" watch (`checkForLostTabs`, 2.1.294) is not the same
 thing: it reopens a Claude tab that VS Code shows with **no panel behind it**.

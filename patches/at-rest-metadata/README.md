@@ -40,8 +40,9 @@ What read the wrong answer:
 
 At the top of the rule, those three frames return the state as it was
 (`js/neutral.js`). They never end a turn by themselves and never start one.
-Anchored on the rule's signature and its opening `result` case, every name
-captured; exactly one match, or `[miss]`.
+Found in the syntax tree (`sites.mjs`): the one function that answers a
+`result` frame from its `is_error`; the state it keeps is the parameter it
+hands back from a conditional. Exactly one, or `[miss]`.
 
 ## Tests
 

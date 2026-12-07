@@ -1,7 +1,7 @@
 # Prompt Queue
 
 **Type:** feature
-**Touches:** `extension.js + webview/index.css`
+**Touches:** `webview/cc-panel.html + webview/index.css`
 **Guard marker:** `/* QUEUE */`
 
 Codex-style queue: hold messages while Claude is busy, edit / reorder / skip, sent one per turn. `queue.css` + `saved/saved.css` -> stylesheet, ordered `queue/*.js` and `saved/*.js` fragments (each < 150 lines) concatenated and injected after the INPUTRTL/ZOOM script (uses the webview nonce + image-preview class hash).
@@ -562,4 +562,4 @@ went on reporting "ok (18 fragments)" for a bundle that ships 27, with six
 files and both lib runtimes never scanned. Add a fragment to `order.json` and
 nothing else needs telling.
 
-Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`). Idempotent and fail-safe: if its anchor isn't found it skips instead of corrupting anything.
+Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`). Idempotent and fail-safe: a stylesheet rule whose app class is gone is left out, and a script with no slot to load from is skipped instead of corrupting anything.

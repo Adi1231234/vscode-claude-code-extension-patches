@@ -17,8 +17,9 @@
 
 $script:CssPlaceholder = '\{\{(?<key>[A-Za-z][A-Za-z0-9_]*)(?:@(?<within>[A-Za-z][A-Za-z0-9_]*))?\}\}'
 
-# Every module map in the bundle, as hashtables of key -> class. Read once per
-# install, in Find-ClaudeExtension.
+# Every module map the panel draws from, as hashtables of key -> class, out of
+# the syntax-tree answer (lib/sites/css.mjs). Read once per install, in
+# Set-BundleContext.
 #
 # A key is a bare name or a quoted one: a class with a hyphen in it is quoted
 # ("katex-display":"katex-display_-a7MRw"). 2.1.301 put KaTeX's classes into the
@@ -26,27 +27,32 @@ $script:CssPlaceholder = '\{\{(?<key>[A-Za-z][A-Za-z0-9_]*)(?:@(?<within>[A-Za-z
 # codeBlockWrapper with it - so rtl and message-bidi wrote nothing.
 #
 # Only the maps of what the panel draws today are kept: an overlay merged into
-# another map, or a map index.css ($Css) never styles, would make the old key
-# ambiguous (lib/CssOverlays.ps1).
+# another map, or a map index.css ($Css) never styles (a new-look part), would
+# make the old key ambiguous (lib/sites/css.mjs has the 2.1.334 story).
+#
+# Names and keys are compared as written: a PowerShell @{} ignores case, and
+# overlay `Kt` once threw out the real map `kt` (2.1.336 lost 75 keys that way).
 function Get-CssModules {
-    param([string]$WebJs, [string]$Css)
+    param($Site, [string]$Css)
+    $overlays = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($o in @($Site.overlays)) { if ($o) { [void]$overlays.Add($o) } }
     $mods = @()
-    $overlays = Get-CssOverlayNames $WebJs
-    $key = '(?:([\w$]+)|"([\w-]+)")'
-    foreach ($m in [regex]::Matches($WebJs, '\{((?:' + $key + ':"[\w-]+",?)+)\}')) {
-        if ($overlays.ContainsKey((Get-AssignedName $WebJs $m.Index))) { continue }
-        $keys = @{}
-        $hashes = @{}
-        foreach ($p in [regex]::Matches($m.Groups[1].Value, $key + ':"([\w-]+)"')) {
-            $k = $p.Groups[1].Value + $p.Groups[2].Value; $v = $p.Groups[3].Value
-            if (-not $v.StartsWith("$($k)_")) { $keys = $null; break }
-            $keys[$k] = $v
-            $hashes[$v.Substring($k.Length + 1)] = $true
-        }
-        if (-not $keys -or $keys.Count -eq 0 -or $hashes.Count -ne 1) { continue }
-        if (Test-CssStyled $Css @($hashes.Keys)[0]) { $mods += , $keys }
+    foreach ($m in @($Site.maps)) {
+        if ($m.name -and $overlays.Contains($m.name)) { continue }
+        if (-not (Test-CssStyled $Css $m.hash)) { continue }
+        $keys = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
+        foreach ($p in @($m.keys)) { $keys[$p[0]] = $p[1] }
+        $mods += , $keys
     }
     return , $mods
+}
+# Whether the panel's stylesheet styles any class of the module with this hash.
+# On 2.1.332 every one of 125 maps was styled there. Without the stylesheet
+# nothing is ruled out.
+function Test-CssStyled {
+    param([string]$Css, [string]$Hash)
+    if (-not $Css) { return $true }
+    return [regex]::IsMatch($Css, '_' + [regex]::Escape($Hash) + '(?![\w-])')
 }
 
 function Resolve-CssClass {
@@ -56,36 +62,56 @@ function Resolve-CssClass {
     return $hits[0][$Key]
 }
 
-# The hash of the one module that defines $Key ("07S1Yg" for messagesContainer).
-function Get-CssHash {
-    param($Modules, [string]$Key)
-    $c = Resolve-CssClass $Modules $Key
-    if ($c) { return $c.Substring($Key.Length + 1) }
-}
-
 # Fill in every {{key}} / {{key@within}}. Returns the text and the placeholders
 # that resolved to no class or to more than one. -Stylesheet leaves /* comments */
-# alone: a comment that explains the syntax is not a class, and one naming an
-# ambiguous key would otherwise refuse the whole block.
+# alone (a comment that explains the syntax is not a class), and fills the sheet
+# rule by rule (lib/CssRules.ps1): a selector whose class is not there is left
+# out, the rest of the sheet stands, and .Dropped counts what went.
 #
-# The evaluator is a plain script block, never .GetNewClosure(): a closure runs in
-# a module of its own that sees global functions only. `-File apply.ps1` happens
-# to make lib/ global, but install.ps1 runs `& $apply`, where lib/ is script-scoped
-# - and there Resolve-CssClass was "not recognized" and every patch that names an
-# app class threw. [regex]::Replace calls the block synchronously, from inside
-# this function, so $modules and $missing are in reach without capturing them.
-function Expand-CssClasses {
-    param($Ctx, [string]$Text, [switch]$Stylesheet)
+# The evaluators are plain script blocks, never .GetNewClosure(): a closure runs
+# in a module of its own that sees global functions only. `-File apply.ps1`
+# happens to make lib/ global, but install.ps1 runs `& $apply`, where lib/ is
+# script-scoped - and there Resolve-CssClass was "not recognized" and every patch
+# that names an app class threw. Both blocks are called synchronously from inside
+# these functions, so $Modules and $missing are in reach without capturing them.
+function Expand-CssText {
+    param($Modules, [string]$Text, [switch]$Stylesheet)
     $rx = if ($Stylesheet) { '/\*[\s\S]*?\*/|' + $script:CssPlaceholder } else { $script:CssPlaceholder }
-    $modules = $Ctx.CssModules
     $missing = New-Object System.Collections.Generic.List[string]
     $out = [regex]::Replace($Text, $rx, {
         param($m)
         if (-not $m.Groups['key'].Success) { return $m.Value }   # a comment
-        $c = Resolve-CssClass $modules $m.Groups['key'].Value $m.Groups['within'].Value
+        $c = Resolve-CssClass $Modules $m.Groups['key'].Value $m.Groups['within'].Value
         if ($c) { return $c }
         $missing.Add($m.Value)
         $m.Value
     })
     return @{ Text = $out; Missing = @($missing | Sort-Object -Unique) }
+}
+
+function Expand-CssClasses {
+    param($Ctx, [string]$Text, [switch]$Stylesheet)
+    $modules = $Ctx.CssModules
+    if (-not $Stylesheet) { return Expand-CssText $modules $Text }
+    # A placeholder's braces are not CSS: the rule reader gets the sheet with
+    # each one swapped for a brace-free token, and every piece it fills, and the
+    # comments it copies, get the placeholder back.
+    $held = New-Object System.Collections.Generic.List[string]
+    $hidden = [regex]::Replace($Text, $script:CssPlaceholder, {
+        param($m)
+        $held.Add($m.Value)
+        "$([char]1)$($held.Count - 1)$([char]2)"
+    })
+    $r = Expand-CssRules $hidden {
+        param($piece)
+        if ($piece.IndexOf([char]1) -lt 0) { return @{ Text = $piece; Missing = @() } }   # no class in it
+        Expand-CssText $modules (Show-CssPlaceholders $piece $held) -Stylesheet
+    }
+    $r.Text = Show-CssPlaceholders $r.Text $held
+    $r
+}
+
+function Show-CssPlaceholders {
+    param([string]$Text, $Held)
+    [regex]::Replace($Text, "$([char]1)(\d+)$([char]2)", { param($m) $Held[[int]$m.Groups[1].Value] })
 }

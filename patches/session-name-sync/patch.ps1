@@ -5,31 +5,26 @@
 # Two sites in extension.js, both host methods every channel passes through:
 #   channelInitialized - its CLI has started; a resumed session is known here
 #   sessionIdArrived   - its CLI said which session it runs (first turn, fork)
-# Each one's first statement becomes a call to __ccSessionName, which reads the
-# session's newest title from its transcript and sends it to that CLI as a
-# rename, once per channel and session. The host runtime lives in host/name.js
-# and is prepended; the replaced signatures are js/*.js, whose placeholders map
-# to the captured parameters (${n} backrefs). Both or neither: either one alone
-# leaves one of the two cases unnamed.
+# Each body opens with a call to __ccSessionName, which reads the session's
+# newest title from its transcript and sends it to that CLI as a rename, once
+# per channel and session. The host runtime lives in host/name.js and is
+# prepended; the calls are js/*.js. The methods are found in the syntax tree by
+# name, their parameters by what the body does with them (sites.mjs). Both or
+# neither: either one alone leaves one of the two cases unnamed.
 function Invoke-Patch {
     param($Ctx)
     $js = Read-Text $Ctx.Js
     if ($js.Contains('/* SESSIONNAMESYNC */')) { Write-Skip 'already patched'; return }
 
-    $sites = @(
-        @{ Rx = 'channelInitialized\(([\w$]+)\)\{'; Js = 'js/initialized.js'
-           Subs = [ordered]@{ '__CH_ID__' = '${1}' } },
-        @{ Rx = 'sessionIdArrived\(([\w$]+),([\w$]+),([\w$]+)\)\{'; Js = 'js/arrived.js'
-           Subs = [ordered]@{ '__CH_ID__' = '${1}'; '__CH__' = '${2}'; '__SID__' = '${3}' } }
+    $init = Get-Site $Ctx 'session-name-sync/initialized'
+    $arrived = Get-Site $Ctx 'session-name-sync/arrived'
+    if (-not $init -or -not $arrived) { return }
+    $js = Set-SiteEdits $js @(
+        @{ Edit = $init.at; New = (Get-InjectedJs (Join-Path $PSScriptRoot 'js/initialized.js') @{ '__CH_ID__' = $init.chId }).Trim() },
+        @{ Edit = $arrived.at; New = (Get-InjectedJs (Join-Path $PSScriptRoot 'js/arrived.js') ([ordered]@{
+            '__CH__' = $arrived.ch; '__SID__' = $arrived.sid })).Trim() }
     )
-    foreach ($s in $sites) {
-        $n = ([regex]$s.Rx).Matches($js).Count
-        if ($n -ne 1) { Write-Miss "$($s.Js) anchor matched $n times, expected 1"; return }
-    }
-    foreach ($s in $sites) {
-        $head = (Get-InjectedJs (Join-Path $PSScriptRoot $s.Js) $s.Subs).Trim()
-        $js = [regex]::Replace($js, $s.Rx, $head)
-    }
+    if ($null -eq $js) { Write-Miss 'channelInitialized / sessionIdArrived changed before this patch ran'; return }
 
     $parts = @((Get-LibJsPath 'ccProjects.js'), (Get-LibJsPath 'ccTranscript.js'),
                (Join-Path $PSScriptRoot 'host/name.js'))

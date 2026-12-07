@@ -1,4 +1,4 @@
-# Every day: does the newest Claude Code on OpenVSX still take every patch?
+# Every day: do the ten newest Claude Code releases on OpenVSX still take every patch?
 # The pull-request check only patches the version tools/perf/budgets.json pins,
 # so a new release that breaks an anchor went unseen until a user noticed
 # (2.1.334: 20 patches, found days later). tools/upstream-check/README.md.
@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to check (empty: the newest)'
+        description: 'Version to check (empty: the ten newest)'
         required: false
 
 permissions:
@@ -24,16 +24,16 @@ permissions:
 jobs:
   check:
     runs-on: windows-latest
-    timeout-minutes: 6
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
-      - name: Patch the newest extension
+      - name: Patch the newest extensions
         id: check
         shell: pwsh
         run: |
           $v = '${{ inputs.version }}'
-          $a = @('tools/upstream-check/check.mjs', '--report', 'report.md')
+          $a = @('tools/upstream-check/check.mjs', '--report', 'report.md', '--last', '10')
           if ($v) { $a += @('--version', $v) }
           node @a
 

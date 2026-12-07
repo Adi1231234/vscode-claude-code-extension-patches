@@ -1,6 +1,6 @@
 # Tiny console-output helpers so every patch reports in a consistent style.
 
-# A run prints sixty lines, and one "[miss] anchor not found" in the middle of
+# A run prints sixty lines, and one "[miss] site not found" in the middle of
 # them scrolls past unread while the script still exits 0 - which is how
 # bidi-mark-strip stopped landing in 2.1.269 and nobody noticed for eleven
 # releases, with the panel printing ‎ again the whole time. So every miss
@@ -17,6 +17,16 @@ function Write-Miss {
     param([string]$Message)
     $script:MissCount++
     Write-Host "    [miss] $Message" -ForegroundColor DarkYellow
+}
+# Landed, but with a piece left out (a stylesheet rule whose class is gone,
+# lib/CssRules.ps1): the patch works, and the piece still has to be fixed. Counted
+# like a miss, so the run names it and every check fails on it.
+$script:PartCount = 0
+function Get-PartCount { $script:PartCount }
+function Write-Part {
+    param([string]$Message)
+    $script:PartCount++
+    Write-Host "    [part] $Message" -ForegroundColor DarkYellow
 }
 function Write-Fail { param([string]$Message) Write-Host "    [fail] $Message" -ForegroundColor Red }
 function Write-Info { param([string]$Message) Write-Host "    $Message" -ForegroundColor Gray }

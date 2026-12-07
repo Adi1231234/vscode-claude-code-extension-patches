@@ -11,24 +11,16 @@ function Invoke-Patch {
     $wc = Read-Text $Ctx.WebJs
     if ($wc.Contains('/* FOOTERTIPZOOM */')) { Write-Skip 'already patched'; return }
 
-    # <r>=<o>?.offsetParent;if(!<o>||!<r>)return;let <i>=<r>.getBoundingClientRect();
-    #   ...the left correction, carried through...
-    # <a>=<bounds>(<r>);if(<i>.top-<gap>-<h><<a>.top&&<i>.bottom+<gap>+<h><=<a>.bottom)
-    $rx = '(?<r>[\w$]+)=(?<o>[\w$]+)\?\.offsetParent;if\(!\k<o>\|\|!\k<r>\)return;' +
-          'let (?<i>[\w$]+)=(?<rect>\k<r>\.getBoundingClientRect\(\));' +
-          '.{0,300}?(?<a>[\w$]+)=(?<bounds>[\w$]+\(\k<r>\));' +
-          'if\(\k<i>\.top-(?<gap>[\w$]+)-(?<h>[\w$]+)<\k<a>\.top&&\k<i>\.bottom\+\k<gap>\+\k<h><=\k<a>\.bottom\)'
-    $hits = Find-NearLiteral -Text $wc -Literal '?.offsetParent;if(!' -Pattern $rx -Before 60 -After 600
-    if ($hits.Count -ne 1) { Write-Miss "footer tooltip placement anchor not found ($($hits.Count) matches)"; return }
-    $m = $hits[0]
-
-    # Both rects go through ccPlace.body; the later span is replaced first so the
-    # earlier one's position still holds.
-    $js = Read-Text (Join-Path $PSScriptRoot 'js\in-body.js')
-    $new = $wc
-    foreach ($g in @($m.Groups['bounds'], $m.Groups['rect'])) {
-        $new = Set-MatchText $new $g (Expand-JsTokens $js.Trim() @{ '__RECT__' = $g.Value })
-    }
+    # The offsetParent's rect and its clipping bounds, the two reads the
+    # placement compares (sites.mjs); both go through ccPlace.body.
+    $s = Get-Site $Ctx 'footer-tooltip-zoom/rects'
+    if (-not $s) { return }
+    $js = (Read-Text (Join-Path $PSScriptRoot 'js\in-body.js')).Trim()
+    $new = Set-SiteEdits $wc @(
+        @{ Edit = $s.boundsAt; New = (Expand-JsTokens $js @{ '__RECT__' = $s.bounds }) }
+        @{ Edit = $s.rectAt; New = (Expand-JsTokens $js @{ '__RECT__' = $s.rect }) }
+    )
+    if ($null -eq $new) { Write-Miss 'the footer tooltip placement changed before this patch ran'; return }
     # The tooltip is placed in the panel's zoom (lib/js/ccPlace.js, shared; the first copy in wins).
     Write-Text $Ctx.WebJs ((Read-Text (Get-LibJsPath 'ccPlace.js')) + "`n" + $new)
     Write-Ok 'footer tooltips placed in the panel''s own pixels (no longer off the edge under zoom)'

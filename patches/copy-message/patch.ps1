@@ -19,10 +19,7 @@ function Invoke-Patch {
         (Join-Path $PSScriptRoot 'copy/place-observe.js')
     )
     $script = ($parts | ForEach-Object { Read-Text $_ }) -join ''
-    $script = Expand-JsTokens $script ([ordered]@{
-        '__MSG__'     = "message_$($Ctx.MsgHash)"
-        '__USERMSG__' = "userMessage_$($Ctx.MsgHash)"
-        '__ACTBTN__'  = $Ctx.MsgActionBtnClass
-    })
+    $script = Expand-ScriptClasses $Ctx $script 'copy-message JS'
+    if ($null -eq $script) { return }
     Add-PanelScript $Ctx $script '/* COPYMSG */' 'copy-message JS' -After @('/* QUEUE */', '/* INPUTRTL */', '/* ZOOM */')
 }

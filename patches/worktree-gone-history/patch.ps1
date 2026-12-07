@@ -4,54 +4,34 @@
 # The extension finds sessions by asking git for the repo's worktrees and looking
 # in their projects folders. Each place that does so for *finding sessions* gets
 # git's answer passed through __ccGoneWorktrees, which adds the worktrees whose
-# folders are still in ~/.claude/projects but which git no longer lists. Three
-# shapes of call site, in each of the two bundled copies of that code:
-#   history list  - `if(J)try{K=await <list>(W)}catch{K=[]}else K=[];if(K.length<=1)return`
-#   lookup        - `for(let Y of await <list>($)){if(Y===$)continue;` (load by id, resume precheck)
-#   candidates    - `try{z=await <list>(Q)}catch{z=[]}for(let G of z){if(G===Q)continue;`
+# folders are still in ~/.claude/projects but which git no longer lists. The
+# sites are found in the syntax tree (sites.mjs): every `await <lister>(<repo>)`
+# whose answer is read as "the repo's other worktrees" - a loop over it that
+# skips <repo> itself, or a check that it holds more than the main checkout.
+# Three kinds, in each of the two bundled copies of that code:
+#   history list  - held in a variable whose `.length<=1` is checked
+#   lookup        - looped over straight from the call (load by id, resume precheck)
+#   candidates    - held in a variable that is looped over
 # Only calls of a function that runs `git worktree list --porcelain` are touched.
 # The one other caller - the check that a path really is a registered worktree
-# before trusting it - has none of these shapes and is deliberately left alone.
+# before trusting it - skips nothing of the sort and is deliberately left alone.
 function Invoke-Patch {
     param($Ctx)
     $js = Read-Text $Ctx.Js
     if ($js.Contains('/* WORKTREEGONEHISTORY */')) { Write-Skip 'already patched'; return }
 
-    $listers = @([regex]::Matches($js,
-        'async function ([\w$]+)\([\w$]+\)\{(?:(?!function )[\s\S]){0,300}?"worktree","list","--porcelain"') |
-        ForEach-Object { $_.Groups[1].Value })
-    if ($listers.Count -eq 0) { Write-Miss 'git worktree list helper not found'; return }
-
-    $shapes = @(
-        @{ Name = 'history list'; F = 3; A = 4
-           Rx = 'if\(([\w$]+)\)try\{([\w$]+)=await ([\w$]+)\(([\w$]+)\)\}catch\{\2=\[\]\}else \2=\[\];if\(\2\.length<=1\)return' },
-        @{ Name = 'lookup'; F = 2; A = 3
-           Rx = 'for\(let ([\w$]+) of await ([\w$]+)\(([\w$]+)\)\)\{if\(\1===\3\)continue;' },
-        @{ Name = 'candidates'; F = 2; A = 3
-           Rx = 'try\{([\w$]+)=await ([\w$]+)\(([\w$]+)\)\}catch\{\1=\[\]\}for\(let ([\w$]+) of \1\)\{if\(\4===\3\)continue;' }
-    )
-    $sites = @()
-    foreach ($s in $shapes) {
-        foreach ($m in [regex]::Matches($js, $s.Rx)) {
-            $f = $m.Groups[$s.F].Value
-            if ($listers -notcontains $f) { continue }
-            $sites += [pscustomobject]@{ Shape = $s.Name; Index = $m.Index; Text = $m.Value; F = $f; A = $m.Groups[$s.A].Value }
-        }
-    }
-    $per = $shapes | ForEach-Object { $n = $_.Name; "$n x$(@($sites | Where-Object Shape -eq $n).Count)" }
-    if (@($sites | Where-Object Shape -eq 'history list').Count -eq 0 -or @($sites | Where-Object Shape -eq 'lookup').Count -eq 0) {
+    $s = Get-Site $Ctx 'worktree-gone-history/calls'
+    if (-not $s) { return }
+    $sites = @($s)
+    $per = 'history list', 'lookup', 'candidates' | ForEach-Object { $n = $_; "$n x$(@($sites | Where-Object kind -eq $n).Count)" }
+    if (@($sites | Where-Object kind -eq 'history list').Count -eq 0 -or @($sites | Where-Object kind -eq 'lookup').Count -eq 0) {
         Write-Miss "session lookup sites not found ($($per -join ', '))"; return
     }
 
-    # Back to front, so every recorded index still points at its own match.
     $wrap = (Read-Text (Join-Path $PSScriptRoot 'js/wrap.js')).Trim()
-    foreach ($site in ($sites | Sort-Object Index -Descending)) {
-        $call = "await $($site.F)($($site.A))"
-        $at = $site.Text.IndexOf($call)
-        $new = Expand-JsTokens $wrap @{ '__F__' = $site.F; '__A__' = $site.A }
-        $text = $site.Text.Substring(0, $at) + $new + $site.Text.Substring($at + $call.Length)
-        $js = $js.Substring(0, $site.Index) + $text + $js.Substring($site.Index + $site.Text.Length)
-    }
+    $edits = foreach ($site in $sites) { @{ Edit = $site.at; New = (Expand-JsTokens $wrap @{ '__F__' = $site.f; '__A__' = $site.a }) } }
+    $js = Set-SiteEdits $js @($edits)
+    if ($null -eq $js) { Write-Miss 'a session lookup changed before this patch ran'; return }
 
     $runtime = (@((Get-LibJsPath 'ccProjects.js'), (Join-Path $PSScriptRoot 'host/gone.js')) |
         ForEach-Object { (Read-Text $_).Trim() }) -join "`n"

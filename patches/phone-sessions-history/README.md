@@ -62,10 +62,9 @@ under `%TEMP%`) and no `daemon` session at all.
 Relabelling the phone sessions' entrypoint instead (from the tool that starts
 `remote-control`) was rejected: the CLI decides real behaviour on it.
 
-Anchored on the property name, the `"claudeProcessWrapper"` literal and the
-shape around them; the settings reader is captured as `[\w$]+`, and the field
-only matches as a class member (`;` or `{` before it, `;` after). A reshaped
-override is a `[miss]` and writes nothing.
+Found in the syntax tree (`sites.mjs`): every class member
+`includeProgrammaticSessions`, getter or field, that does not answer a plain
+`!0` - however it works its answer out. None is a `[miss]` and writes nothing.
 
 ## Verified
 

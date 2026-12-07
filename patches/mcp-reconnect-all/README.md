@@ -30,17 +30,18 @@ what the dialog's own per-server Reconnect does.
   or, when some fail, how many made it and which did not.
 - Reads the list again afterwards, the way the per-server handler does.
 
-## How it is anchored
+## How its place is found
 
-Everything the button needs is read off the dialog's own Reconnect handler
-(`action:"reconnect"` ... `reconnectMcpServer` ... `Reconnected to`): the call
-that clears the message line, the busy setter, the session operations, the
+In the syntax tree (`sites.mjs`), never by the dialog's wording. Everything the
+button needs is read off the dialog's own Reconnect handler (the async arrow
+that calls `reconnectMcpServer` with `action:"reconnect"` and opens by clearing
+the message line): that call, the busy setter, the session operations, the
 success and error setters and the list refresh. The busy state's name comes from
-the `useState(null)` that declares that setter. The button is inserted right
-before the filter field (`placeholder:"Filter servers…"`), under the same
+the state hook that declares that setter. The button is inserted right before
+the filter field (the dialog's one input with `autoFocus`), under the same
 condition (servers loaded, none selected), and wears the dialog's own
-`actionButton` class, found from the empty-state line next to it. Any of these
-missing is a `[miss]` and nothing is written.
+`actionButton` class, from the CSS module of the empty-state line next to it.
+Any of these missing is a `[miss]` and nothing is written.
 
 ## Look
 

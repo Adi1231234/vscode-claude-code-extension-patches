@@ -162,9 +162,9 @@ Injected logging at the decisive points on **both** sides of the webview boundar
 
 ## 🛡️ Safe by design
 
-- **Fail-safe** — a missing anchor **skips** instead of corrupting anything.
-- **Version-tolerant** — regexes capture the minified variable names.
-- **Idempotent** — re-running never double-applies.
+- **Fail-safe**: a place a patch cannot find is a `[miss]` and that patch writes nothing, instead of corrupting anything.
+- **Version-tolerant**: every place is found in the bundle's syntax tree by what the code does (a method's name, a protocol string, an object's keys), never by the text around it, and checked daily against the ten newest releases ([lib/ast](lib/ast/README.md)).
+- **Idempotent**: every run starts from the original bundles, so re-running never double-applies.
 - **No secrets, no hardcoded user paths** — everything derives from `%USERPROFILE%` / `os.homedir()`.
 
 ## 📄 License

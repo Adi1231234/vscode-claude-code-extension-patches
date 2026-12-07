@@ -18,10 +18,12 @@ const parses = (file) => {
    counts what `wc -l` and PowerShell's Measure-Object -Line count. */
 const lines = (file) => (readFileSync(file, 'utf8').match(/\n/g) || []).length;
 
+/* `vendor/` holds a third-party library as published (lib/ast/vendor: acorn),
+   not code of ours: it is never edited, so no rule of ours is checked in it. */
 const walk = function* (dir, ext) {
     for (const name of readdirSync(dir, { withFileTypes: true })) {
         const p = join(dir, name.name);
-        if (name.isDirectory()) yield* walk(p, ext);
+        if (name.isDirectory()) { if (name.name !== 'vendor') yield* walk(p, ext); }
         else if (name.name.endsWith(ext)) yield p;
     }
 };

@@ -75,5 +75,5 @@ Width and max-height are set inline rather than by overriding the stylesheet, so
 the patch depends on no CSS-module hash and touches a single file.
 
 Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`).
-Idempotent and fail-safe: it replaces only when the anchor matches exactly once,
-and skips instead of corrupting otherwise.
+Idempotent and fail-safe: it replaces only when its site (`sites.mjs`) is found
+exactly once, and skips instead of corrupting otherwise.

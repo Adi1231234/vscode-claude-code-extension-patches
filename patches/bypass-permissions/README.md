@@ -38,4 +38,4 @@ through to stock behaviour in that case rather than pretending to work.
 
 Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`).
 Each site is guarded and fail-safe on its own: an already-patched install still picks up
-a site that was added later, and a missing anchor skips instead of corrupting anything.
+a site that was added later, and a missing site skips instead of corrupting anything.

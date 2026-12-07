@@ -30,12 +30,15 @@ The label goes first: it is hidden at `compact`, the first rung
 `patches/footer-fit` adds past the app's own top stage - the moment the
 permission mode drops its label. Without footer-fit it stays.
 
-## Anchor
+## Site
 
-One regex over the two components that draw the ring, from the gate's
-signature (`function <g>({usedTokens:<u>,contextWindow:<f>,threshold:`) to the
-tooltip's sentence (`% of context remaining until auto-compact.`), every
-identifier captured. Four insertions, each a file in `sites/`:
+The two components that draw the ring, found in the syntax tree (`sites.mjs`) by
+their props: the gate takes `usedTokens` and `contextWindow` and renders the
+button with `percentageUsed`; the button takes `percentageUsed`, draws the old
+ring with `{percentage: <pct>}` and builds its tooltip text from
+`Math.round(<left>)`. The tooltip's words are not used, and the gate's other
+props (`onCompact` up to 2.1.294, `threshold` since) do not matter. Every
+identifier is captured. Four insertions, each a file in `sites/`:
 
 - the gate hands the button `__ccTokens: { used, full }` (`pass.js`)
 - the button takes it (`param.js`)
@@ -46,4 +49,4 @@ identifier captured. Four insertions, each a file in `sites/`:
 - the tooltip's sentence carries the numbers (`tip.js`)
 
 Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`).
-Idempotent and fail-safe: it writes only when the anchor matches exactly once.
+Idempotent and fail-safe: it writes only when its site is found exactly once.

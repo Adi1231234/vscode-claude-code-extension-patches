@@ -46,32 +46,34 @@ in a `WeakMap` as `getHtmlForWebview` runs, and replays them on reload. The
 interception is then the *same* one-line wrapper at all three sites, and a view
 reloads exactly as it was first built.
 
-## Anchors
+## Sites
 
-- **Header button** - a zero-width lookahead in front of the Session history
-  button that also requires the New session button right after it. It captures
-  the app's icon-button component, the context and the sessions store from that
+- **Header button** - put in before the Session history button, found in the
+  syntax tree as the icon button right before New session (the button whose
+  onClick opens a new conversation tab or creates a session). It captures the
+  app's icon-button component, the context and the sessions store from that
   existing markup, so the injected button is upstream's own component with
   upstream's own `iconSize` - nothing about its size, hover, focus ring or
   aria/title wiring is chosen here. Nothing is consumed, so no existing code is
-  retyped. Shared with `created-files` in `lib/HeaderAnchor.ps1`. Since 2.1.334
+  retyped. Shared with `created-files` in `lib/sites/header.mjs`. Since 2.1.334
   Session history is drawn by a wrapper of its own (`{ref,sessions,ariaLabel:...}`),
   so the icon button is captured from New session.
-- **`getHtmlForWebview(<6 params>[, more]){`** - the definition (call sites all
-  carry a `this.` prefix and non-identifier arguments, so the regex cannot hit
-  them). 2.1.292 added a seventh, `<reopenedAfterRestart>=!1`, and the exact
-  six-parameter anchor went `[miss]` from then until 2.1.295. Anything after the
+- **`getHtmlForWebview(<6 params>[, more]){`** - the method definition, by its
+  name in the syntax tree (`sites.mjs`). 2.1.292 added a seventh,
+  `<reopenedAfterRestart>=!1`, and the text anchor of the time, which listed
+  six, went `[miss]` until 2.1.295. Anything after the
   sixth is now allowed, and left out of the replay: a reload by hand is not a
-  reopen after a restart, and the default is what a fresh render passes. Matches
-  exactly once in every cached version, 2.1.241 to 2.1.295. Measured on 2.1.295:
+  reopen after a restart, and the default is what a fresh render passes. Measured on 2.1.295:
   the click gives the panel a new document on the same session, the old `claude`
   process exits and one new one resumes the same id.
-- **`<view>.webview.onDidReceiveMessage((<msg>)=>{<log>,<comms>?.fromClient(<msg>)}`**
-  - matched three times; the original body is captured whole and threaded back
-  through the wrapper rather than re-authored.
+- **Every chat surface's message listener** - the shared
+  `Add-WebviewMessageHook` (`lib/sites/webview-hook.mjs`): each
+  `<view>.webview.onDidReceiveMessage` arrow that hands the message to a comms
+  object, three of them. The hook goes right after the arrow's `{`; the
+  original body is left as it is.
 
 All three are resolved before anything is written: a button with no host handler
-behind it is worse than no button, so a single missing anchor leaves both
+behind it is worse than no button, so a single missing site leaves both
 bundles untouched and reports `[miss]`.
 
 ## The glyph

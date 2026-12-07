@@ -26,7 +26,7 @@ patch adds one getter right before the merge function:
 `globalThis.__ccUsageWindows = function () { return <sig>; }`. Both names are
 captured, never written down: the merge function from
 `case"panel_usage_update":<merge>(<x>.request.unifiedWindows)`, the signal from
-that function's first statement.
+the one that function assigns (`<sig>.value = ...`), wherever in its body (`sites.mjs`).
 
 A window past its `resetsAt` is fully left again, and no event says so. The
 app's own meter reads it that way (`resetsAt*1000 <= now` -> 0% used), and so

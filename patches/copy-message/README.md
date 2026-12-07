@@ -56,7 +56,7 @@ before reverting to the copy glyph.
   `data-cc-acts` once, so the stylesheet targets it directly instead of through
   a `:has()` over every `div`, which the browser re-checks on every class
   change anywhere in the panel.
-- **Anchored on `[title="Message actions"]`,** a semantic string, rather than on
+- **Found by `[title="Message actions"]`,** a semantic string, rather than by
   the container's minified class.
 - **Copies the bubble, not the wrapper.** A user message's wrapper also holds
   the actions container (and, while open, its popup's option labels); reading
@@ -121,7 +121,7 @@ before reverting to the copy glyph.
   literally emits `class="container_<hash> undefined"`. Nothing can select that.
   The signal that does work is `subtleVisible_<hash>`, which the app adds to its
   own button in the same render, so the rule is
-  `[data-cc-acts] > [class*="subtleVisible"] ~ .__ccCopyAct`. Our icon then appears
+  `[data-cc-acts] > .{{subtleVisible}} ~ .__ccCopyAct`. Our icon then appears
   and disappears exactly with the app's, never on its own.
 - **The pointer must not focus the button.** Inheriting the app's
   `actionButton_<hash>` also inherits its `:focus{opacity:1}`, so a click left
@@ -135,10 +135,9 @@ before reverting to the copy glyph.
   would pin the button for the full 1.2s after the pointer left; visibility
   stays owned by hover, so the check shows while you are there and vanishes
   with the app's button when you leave.
-- **Hash-free CSS.** The stylesheet names only our own classes plus generic
-  attribute matches (`[class*="subtleVisible"]`, `[data-cc-acts]`).
-  The minified names live in `lib/Extension.ps1` and are substituted into the
-  JS. Each is anchored on a key that is unique across the whole bundle, since
-  the obvious ones are not: `$Ctx.MsgHash` from `messagesContainer_<hash>`;
-  `$Ctx.MsgActionBtnClass` from `subtleVisible_<hash>` (four modules define an
-  `actionButton_<hash>`, only this one defines `subtleVisible`).
+- **No hash written down.** The stylesheet names our own classes, the
+  `[data-cc-acts]` mark and `.{{subtleVisible}}`, filled in from the bundle's
+  CSS-module maps (`lib/CssModules.ps1`). The JS names its classes the same
+  way, each through a key unique across the whole bundle, since the obvious
+  ones are not: `{{message@messagesContainer}}`, and
+  `{{actionButton@subtleVisible}}` (four modules define an `actionButton`).

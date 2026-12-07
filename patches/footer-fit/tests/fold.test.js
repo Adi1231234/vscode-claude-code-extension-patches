@@ -59,7 +59,7 @@ ok(F.next(5) === 6 && F.next(6) === 7 && F.next(7) === 8, "one order per rung af
 ok(F.next(8) === 13 && /^compact fold-1 .* fold-9 wrap$/.test(F.rungs(13)),
   "with none of the app's items showing, then the row wraps - got " + F.next(8));
 ok(F.next(13) === 13, "wrap is the top: nothing left to try");
-app = ["__CACHE__", "__PILL__", "__SLASH__"];
+app = ["__CACHE__", "__PILL__", "{{menuButton@inputFooterV2}}"];
 ok(F.next(8) === 9, "the app's items fold after ours: the cache clock first - got " + F.next(8));
 ok(F.next(9) === 11, "an absent agents pill is skipped - got " + F.next(9));
 ok(F.next(11) === 12 && F.rungs(12).indexOf("fold-9") > 0, "the \"/\" button folds last");

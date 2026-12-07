@@ -12,9 +12,9 @@
      Sections: config (here), the shared clipboard runtime, button,
      placement + observer. */
 
-  var MSG = ".__MSG__";          /* message_<hash> - one chat message wrapper */
-  var USERMSG = ".__USERMSG__";  /* userMessage_<hash> - the user's text bubble */
-  var ACTBTN = "__ACTBTN__";     /* the app's round message-actions button class */
+  var MSG = ".{{message@messagesContainer}}";          /* message_<hash> - one chat message wrapper */
+  var USERMSG = ".{{userMessage@messagesContainer}}";  /* userMessage_<hash> - the user's text bubble */
+  var ACTBTN = "{{actionButton@subtleVisible}}";     /* the app's round message-actions button class */
   var ACTS = '[title="Message actions"]';
 
   /* The message's own text lives in the bubble, which excludes the actions

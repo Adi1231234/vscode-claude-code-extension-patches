@@ -1,1 +1,1 @@
-dir:this.cwd,includeWorktrees:!0
+!0
