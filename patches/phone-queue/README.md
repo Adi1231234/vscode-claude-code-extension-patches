@@ -21,8 +21,9 @@ prompt queue (`patches/prompt-queue`). Sent alone it opens a menu of buttons;
    its environment: `host/env.js` sits in `spawnClaude`, where `this` is that
    panel's comms object and `this.webview` the webview its messages come from.
    Since 2.1.300 the env is set inside the launch closure, an arrow function,
-   so `this` is the same; the anchor matches the executable and the env and
-   crosses what is between (one match on 2.1.296, 2.1.300 and 2.1.301).
+   so `this` is the same. The site is found in the syntax tree (`sites.mjs`):
+   the object given its `pathToClaudeCodeExecutable`, and that object's `env`
+   assignment in the same method, inside arrows only.
    `/queue` was dark from 2.1.318 to 2.1.325, for two reasons:
    - The env anchor took `[^{};]+` up to the closing brace, but 2.1.318 put a
      gated `{...}` spread inside the env object, so it never matched. One level

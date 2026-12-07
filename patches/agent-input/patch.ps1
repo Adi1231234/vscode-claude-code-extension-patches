@@ -16,23 +16,11 @@
 # its own guard: a webview half with no host half would send into nothing.
 $MinVersion = [version]'2.1.287'
 
-$C = '([\w$]+)'
-$N = '[\w$]+'
-# The chat's submit, the one session.send the panel makes for a typed message:
-# the session it sends through (1), and what follows `.send(` (rest). 2.1.334
-# adds options after inlinePastes (`canEdit:!x,fromCompactButton:y`); they are
-# carried through, not spelled out.
-$SendRx = "await $C\.send\((?<rest>$N,$N,$N,\{kind:`"human`"\},\{inlinePastes:$N(?:,[^{}()]*)?\}\))"
-$SendLit = ',{kind:"human"},{inlinePastes:'
-# The host's request switch, at the app's own request for an agent.
-$CaseRx = "case`"stop_subagent`":return await this\.stopSubagent\($C\.channelId,"
-
-function Find-AgentInputSite {
-    param([string]$Text, [string]$Literal, [string]$Pattern, [string]$Name)
-    $m = Find-NearLiteral $Text $Literal $Pattern -Before 120 -After 160
-    if ($m.Count -ne 1) { Write-Miss "$Name not found ($($m.Count) matches)"; return $null }
-    $m[0]
-}
+# Both sites are found in the syntax tree (sites.mjs):
+#   send     the chat's submit, the one awaited session.send that passes a
+#            `{kind:"human"}` origin and `inlinePastes`; only `await <s>.send(`
+#            is rewritten, so options it grows (2.1.334, 2.1.337) carry through
+#   request  the host's request switch, at the app's own `case "stop_subagent"`
 
 function Get-AgentInputRuntime {
     $parts = @((Get-LibJsPath 'ccStore.js'), (Get-LibJsPath 'ccTarget.js'), (Get-LibJsPath 'ccOutbox.js'), (Get-LibJsPath 'ccAgentStore.js'),
@@ -57,15 +45,16 @@ function Invoke-Patch {
     # the request switch is found in the text it gives back.
     $js = Add-ModsToSpawn $Ctx $js
     if (-not $js) { Write-Miss 'CLI spawn extraArgs anchor not found exactly once'; return }
-    $send = Find-AgentInputSite $wc $SendLit $SendRx 'the chat submit send'
-    $case = Find-AgentInputSite $js 'case"stop_subagent":' $CaseRx 'the host request switch'
+    $send = Get-Site $Ctx 'agent-input/send'
+    $case = Get-Site $Ctx 'agent-input/request'
     if (-not $send -or -not $case) { return }
     $runtime = Get-AgentInputRuntime
 
-    $call = (Get-InjectedJs (Join-Path $PSScriptRoot 'webview/send-call.js') @{ '__STORE__' = $send.Groups[1].Value }).Trim()
-    $wc = Set-MatchText $wc $send ($call + $send.Groups['rest'].Value)
-    $caseJs = (Get-InjectedJs (Join-Path $PSScriptRoot 'host/case.js') @{ '__MSG__' = $case.Groups[1].Value }).Trim()
-    $js = Set-MatchText $js $case ($caseJs + $case.Value)
+    $call = (Get-InjectedJs (Join-Path $PSScriptRoot 'webview/send-call.js') @{ '__STORE__' = $send.store }).Trim()
+    $wc = Set-SiteEdit $wc $send.at $call
+    $caseJs = (Get-InjectedJs (Join-Path $PSScriptRoot 'host/case.js') @{ '__MSG__' = $case.msg }).Trim()
+    $js = Set-SiteEdit $js $case.at $caseJs
+    if ($null -eq $wc -or $null -eq $js) { Write-Miss 'the chat submit send or the host request switch changed before this patch ran'; return }
 
     $modDir = Install-Mod $Ctx (Join-Path $PSScriptRoot 'mod') 'agent-input'
     $hostJs = (Read-Text (Join-Path $PSScriptRoot 'host/deliver.js')).Trim()

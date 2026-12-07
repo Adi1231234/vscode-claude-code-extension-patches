@@ -35,27 +35,18 @@ function Invoke-Patch {
     # every /queue with a timeout.
     if (-not (Read-Text $Ctx.Panel).Contains('/* QUEUE */')) { Write-Miss 'the prompt-queue panel script is not there - nothing for /queue to drive'; return }
 
-    # The env assignment beside pathToClaudeCodeExecutable / executableArgs in
-    # the SDK options spawnClaude builds. It sits in spawnClaude's own body,
-    # where `this` is the panel's comms object - host/env.js hands its
-    # `webview` to the server, which is how a /queue finds the panel that
-    # spawned its CLI. Ours goes at the env object's end: what is between its
-    # braces is captured, not spelled out, and a nested object there is a miss
-    # rather than a guess.
-    #
-    # The two ends are the site: the options object getting its executable, and
-    # that same object's env. Up to 2.1.300 the env came straight after; 2.1.301
-    # moved it into the launch closure (`;let v={},P=async(o,p)=>{O.env=`), an
-    # arrow function, so `this` is still the comms object. What lies between is
-    # crossed, not spelled out. Since 2.1.318 the object holds one nested object
-    # (a gated `{...}` spread), and 2.1.334 nests another gated spread inside
-    # that one, so the braces are counted (a .NET balancing group) to the env
-    # object's own closing brace; a `;` before it is still a miss.
+    # The env of the SDK options spawnClaude builds, found in the syntax tree
+    # (sites.mjs): the object given its pathToClaudeCodeExecutable, and that
+    # object's env assignment in the same method, inside arrows only - so `this`
+    # is the panel's comms object, and host/env.js hands its `webview` to the
+    # server, which is how a /queue finds the panel that spawned its CLI. Ours
+    # goes at the env object's end. A text anchor for it broke over the env
+    # moving into the launch closure (2.1.301) and nested spreads (2.1.318, 2.1.334).
     $js = Add-ModsToSpawn $Ctx $js
     if (-not $js) { Write-Miss 'CLI spawn extraArgs anchor not found exactly once'; return }
-    $rxEnv = '([\w$]+)\.pathToClaudeCodeExecutable=[\w$]+,\1\.executableArgs=[\w$]+[,;][\s\S]{0,200}?' +
-             '\1\.env=\{(?>[^{};]+|\{(?<d>)|\}(?<-d>))+(?(d)(?!))(?=\})'
-    $js = Add-AfterOnly $js $rxEnv (Read-Text (Join-Path $PSScriptRoot 'host/env.js')).Trim() '.pathToClaudeCodeExecutable='
+    $s = Get-Site $Ctx 'phone-queue/env'
+    if (-not $s) { return }
+    $js = Set-SiteEdit $js $s.at (Read-Text (Join-Path $PSScriptRoot 'host/env.js')).Trim()
     if (-not $js) { Write-Miss 'CLI spawn env anchor not found exactly once'; return }
     $js = Add-WebviewMessageHook $Ctx $js (Join-Path $PSScriptRoot 'host/hook.js')
     if (-not $js) { Write-Miss 'webview message listener not found'; return }

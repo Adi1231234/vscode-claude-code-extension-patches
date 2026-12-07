@@ -11,18 +11,6 @@
 # the spawn itself; whichever runs first makes that edit (guard /* CCMODS */).
 $script:ModsDir = 'patches-mods'
 
-# Insert $New right after the single match of $Rx, or $null when it does not
-# match exactly once - two sites would mean the anchor no longer knows which
-# one it is looking at. $Literal: the text right after the identifier a
-# pattern opens with, so the search starts there (lib/Anchor.ps1) instead of
-# trying every position of the bundle.
-function Add-AfterOnly {
-    param([string]$Text, [string]$Rx, [string]$New, [string]$Literal)
-    $m = if ($Literal) { Find-IdentifierAnchored $Text $Literal $Rx } else { [regex]::Matches($Text, $Rx) }
-    if ($m.Count -ne 1) { return $null }
-    Set-MatchText $Text $m[0] ($m[0].Value + $New)
-}
-
 # Held with the bundles (Set-HeldText), so a file is written only when its text
 # changed. Writing all of them on every run woke the Adi Tools task that watches
 # the extensions folder, which ran this again 5 s later, nonstop (measured

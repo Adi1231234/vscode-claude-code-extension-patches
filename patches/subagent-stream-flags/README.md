@@ -28,10 +28,10 @@ read into the store's `subagentTasks`, which stays empty without
 `agentProgressSummaries`. Upstream still does not set either flag (checked on
 2.1.284).
 
-Anchors on `agentProgressSummaries:void 0` followed by `,promptSuggestions:`,
-because `agentProgressSummaries` on its own also appears in the SDK client's
-`initialize()` payload. Only the key is matched and rewritten; the neighbour's
-value is upstream's. Until 2.1.323 the anchor spelled out the pair
+Found in the syntax tree (`sites.mjs`): the `agentProgressSummaries` key of the
+launch options, the one object that also carries `onUserDialog`, because
+`agentProgressSummaries` on its own also appears in the SDK client's
+`initialize()` payload. Only the key is rewritten; its neighbours are upstream's. Until 2.1.323 the anchor spelled out the pair
 (`...,promptSuggestions:void 0`) and wrote `void 0` back. 2.1.325 turned prompt
 suggestions on (`promptSuggestions:!0`), so the anchor stopped matching. Had the
 anchor been widened with the old replacement, it would have turned them off

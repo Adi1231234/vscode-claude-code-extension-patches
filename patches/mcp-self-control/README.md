@@ -33,8 +33,9 @@ Checked on 2.1.325 (2026-11-16):
 The extension builds an in-process MCP server, `claude-vscode`, for every chat
 it launches (`launchClaude` hands it to `registerVSCodeMcpServerTools`). That is
 where `getDiagnostics` comes from. The patch registers the two tools on that
-same server, right after the app's own. The anchor captures the chat's channel
-id and the server's parameter name from the launch.
+same server, right after the app's own. The site (`sites.mjs`, syntax tree) is
+that hand-over; the chat's channel id is the one name `launchClaude` asks
+`this.channels.get` for, the server is the hand-over's own parameter.
 
 `registerTool` takes a zod shape, so the tools need the bundle's own
 `z.string`. They get it from the `getDiagnostics` schema, where the app calls

@@ -56,10 +56,13 @@ Wraps the `cwd` of the SDK query every panel session is launched through in
 `__ccDriveCase`, which upper-cases a leading drive letter and passes anything
 else (UNC, POSIX, non-strings) through untouched.
 
-- Anchor: every `{cwd:<expression>,` of the launch options, which end in
-  `resume:<id>,canUseTool:` with no `;` before it. The expression is captured as
-  long as it has no comma or brace. There is one up to 2.1.329 and two from
-  2.1.330 (see below); any other count is a miss.
+- Site (syntax tree, `sites.mjs`): the launch options object - the one with
+  `onUserDialog` beside `cwd`, `resume` and `canUseTool` - its own `cwd`, and
+  the `cwd` of the start folder spread into it with `additionalDirectories`
+  (2.1.330+, see below). Two text anchors before it went dark over a value or a
+  key added between the cwd and `resume:`.
+- Not covered: 2.1.337's lone `...x&&{cwd:x}` (the home folder of a launch
+  whose trust is withheld), which the text anchor never matched either.
 - Guard: `/* CWDDRIVECASE */`
 
 ## Dark on 2.1.330

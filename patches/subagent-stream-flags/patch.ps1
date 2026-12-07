@@ -10,15 +10,14 @@ function Invoke-Patch {
     $js = Read-Text $Ctx.Js
     if ($js -match '/\* SUBAGENTFLAGS \*/') { Write-Skip 'already patched'; return }
 
-    # The key itself, pinned to the query options by the key that follows it:
-    # `agentProgressSummaries` alone appears again in the SDK client's initialize()
-    # payload. Only the key is matched - its neighbour's value is upstream's
-    # (promptSuggestions went from void 0 to !0 in 2.1.325, which is what broke the
-    # old anchor that spelled the pair out), so it is neither matched nor rewritten.
-    $m = [regex]::Matches($js, 'agentProgressSummaries:void 0(?=,promptSuggestions:)')
-    if ($m.Count -ne 1) { Write-Miss "SDK query options anchor matched $($m.Count) times, expected 1"; return }
-
+    # The key itself, in the options the panel launches every chat with, found in
+    # the syntax tree (sites.mjs) - never by its neighbours: spelling the pair
+    # out broke when promptSuggestions went from void 0 to !0 (2.1.325).
+    $s = Get-Site $Ctx 'subagent-stream-flags/flags'
+    if (-not $s) { return }
     $flags = (Get-InjectedJs (Join-Path $PSScriptRoot 'js/flags.js')).Trim()
-    Write-Text $Ctx.Js ("/* SUBAGENTFLAGS */`n" + (Set-MatchText $js $m[0] $flags))
+    $js = Set-SiteEdit $js $s.at $flags
+    if ($null -eq $js) { Write-Miss 'the SDK query options changed before this patch ran'; return }
+    Write-Text $Ctx.Js ("/* SUBAGENTFLAGS */`n" + $js)
     Write-Ok 'subagent text + progress summaries forwarded'
 }

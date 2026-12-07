@@ -12,26 +12,17 @@ function Invoke-Patch {
     $js = Read-Text $Ctx.Js
     if ($js.Contains('/* AT-REST-METADATA */')) { Write-Skip 'already patched'; return }
 
-    # function <rule>(<prev>,<frame>,<waiting>,<tasks>){
-    #   if(<frame>.type==="result")return <frame>.is_error!==!0&&<waiting>===0&&<tasks>===0;
-    #   ...the frames that keep or end the turn... return!1}
-    #
-    # The signature and its `{` are the site; the result case that opens the body
-    # is what identifies it, matched ahead and left as it is. Exactly one in
-    # 2.1.332.
-    $id = '([\w$]+)'
-    $rx = "function $id\($id,$id,$id,$id\)\{" +
-          "(?=if\(\3\.type===""result""\)return \3\.is_error!==!0&&\4===0&&\5===0;)"
-    $hits = [regex]::Matches($js, $rx)
-    if ($hits.Count -ne 1) {
-        Write-Miss "the turn-state rule was not found ($($hits.Count) matches, expected 1)"
-        return
-    }
-
+    # The site is found in the syntax tree (sites.mjs): the one function that
+    # answers a `result` frame from its `is_error`; the check opens its body. It
+    # holds however the rule's other cases or its parameter list change.
+    $s = Get-Site $Ctx 'at-rest-metadata/rule'
+    if (-not $s) { return }
     $check = Get-InjectedJs (Join-Path $PSScriptRoot 'js\neutral.js') ([ordered]@{
-            '__PREV__'  = '${2}'
-            '__FRAME__' = '${3}'
+            '__PREV__'  = $s.prev
+            '__FRAME__' = $s.frame
         })
-    Write-Text $Ctx.Js ([regex]::Replace($js, $rx, '${0}' + $check))
+    $js = Set-SiteEdit $js $s.at $check
+    if ($null -eq $js) { Write-Miss 'the turn-state rule changed before this patch ran'; return }
+    Write-Text $Ctx.Js $js
     Write-Ok 'a status frame after a turn no longer counts as work'
 }
