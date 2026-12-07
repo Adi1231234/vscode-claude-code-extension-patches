@@ -9,30 +9,34 @@
 # What was left out is reported (Add-StyleBlock: [part]) so it still gets fixed.
 
 $script:CssLeadingComments = [regex]'\G(\s*/\*[\s\S]*?\*/)+'
-# What can hold a brace that is not one: a comment or a string. The braces are
-# found by the regex engine, not a PowerShell loop over every character (that
-# cost 6 s a run over the patches' stylesheets).
-$script:CssBraceTokens = [regex]'/\*[\s\S]*?(\*/|$)|"[^"]*("|$)|''[^'']*(''|$)|[{}]'
+# The one reading of a sheet every step shares: a comment or a string is one
+# token, whatever it holds (a `,` in `[aria-label="Claude, thinking"]`, a `;` or
+# a `{` in a comment), and so is each character that gives the sheet its shape.
+# Found by the regex engine, once per sheet, not a PowerShell loop over every
+# character (that cost 6 s a run over the patches' stylesheets).
+$script:CssTokens = [regex]'/\*[\s\S]*?(\*/|$)|"(\\[\s\S]|[^"\\])*("|$)|''(\\[\s\S]|[^''\\])*(''|$)|[{}()\[\];,]'
 
-# The index after the block whose `{` is at $Open: comments and strings skipped.
-function Find-CssBlockEnd {
-    param([string]$Text, [int]$Open)
+# The shape tokens of $Text, in order: @{ Char; Index; Depth }, Depth counting
+# the ( ) and [ ] around it. Comments and strings are left out.
+function Get-CssShape {
+    param([string]$Text)
     $depth = 0
-    for ($m = $script:CssBraceTokens.Match($Text, $Open); $m.Success; $m = $m.NextMatch()) {
-        if ($m.Value -eq '{') { $depth++ }
-        elseif ($m.Value -eq '}') { $depth--; if ($depth -eq 0) { return $m.Index + 1 } }
+    for ($m = $script:CssTokens.Match($Text); $m.Success; $m = $m.NextMatch()) {
+        $c = $m.Value
+        if ($c.Length -ne 1) { continue }
+        if ($c -eq ')' -or $c -eq ']') { $depth-- }
+        @{ Char = $c; Index = $m.Index; Depth = $depth }
+        if ($c -eq '(' -or $c -eq '[') { $depth++ }
     }
-    return $Text.Length
 }
 
-# A selector list split at its own commas, not those inside :is( ) / :has( ).
+# A selector list split at its own commas, not those inside :is( ), [ ], a
+# string or a comment.
 function Split-CssSelectors {
     param([string]$Prelude)
-    $parts = @(); $depth = 0; $from = 0
-    for ($i = 0; $i -lt $Prelude.Length; $i++) {
-        $c = $Prelude[$i]
-        if ($c -eq '(') { $depth++ } elseif ($c -eq ')') { $depth-- }
-        elseif ($c -eq ',' -and $depth -eq 0) { $parts += $Prelude.Substring($from, $i - $from); $from = $i + 1 }
+    $parts = @(); $from = 0
+    foreach ($t in Get-CssShape $Prelude) {
+        if ($t.Char -eq ',' -and $t.Depth -eq 0) { $parts += $Prelude.Substring($from, $t.Index - $from); $from = $t.Index + 1 }
     }
     $parts + $Prelude.Substring($from)
 }
@@ -44,25 +48,40 @@ function Expand-CssRules {
     $out = New-Object System.Text.StringBuilder
     $missing = New-Object System.Collections.Generic.List[string]
     $dropped = 0; $kept = 0
+    $shape = @(Get-CssShape $Text)
+    $k = 0   # the first shape token at or after $i
     $i = 0
     while ($i -lt $Text.Length) {
         $m = $script:CssLeadingComments.Match($Text, $i)
         if ($m.Success) { [void]$out.Append($m.Value); $i += $m.Length; continue }
-        $open = $Text.IndexOfAny([char[]]'{;', $i)
-        if ($open -lt 0) { [void]$out.Append($Text.Substring($i)); break }
-        if ($Text[$open] -eq ';') { [void]$out.Append($Text.Substring($i, $open + 1 - $i)); $i = $open + 1; continue }
-        $end = Find-CssBlockEnd $Text $open
+        while ($k -lt $shape.Count -and $shape[$k].Index -lt $i) { $k++ }
+        # the statement's end: its block's `{` or its `;`
+        $j = $k
+        while ($j -lt $shape.Count -and -not ($shape[$j].Depth -eq 0 -and ($shape[$j].Char -eq '{' -or $shape[$j].Char -eq ';'))) { $j++ }
+        if ($j -ge $shape.Count) { [void]$out.Append($Text.Substring($i)); break }
+        $open = $shape[$j].Index
+        if ($shape[$j].Char -eq ';') { [void]$out.Append($Text.Substring($i, $open + 1 - $i)); $i = $open + 1; continue }
+        # the block's own `}`
+        $braces = 0; $end = $Text.Length
+        for ($e = $j; $e -lt $shape.Count; $e++) {
+            if ($shape[$e].Char -eq '{') { $braces++ }
+            elseif ($shape[$e].Char -eq '}') { $braces--; if ($braces -eq 0) { $end = $shape[$e].Index + 1; break } }
+        }
         $prelude = $Text.Substring($i, $open - $i)
         $body = $Text.Substring($open + 1, $end - $open - 2)
         $i = $end
         if ($prelude.TrimStart().StartsWith('@')) {
+            # Its condition can name a class too (`@supports selector(.{{x}})`):
+            # one that is not there leaves the whole block out.
+            $p = & $Fill $prelude
+            if ($p.Missing.Count) { $missing.AddRange([string[]]@($p.Missing)); $dropped++; continue }
             $nested = $prelude -match '@(media|supports|container|layer)\b'
             $inner = if ($nested) { Expand-CssRules $body $Fill } else { & $Fill $body }
             $missing.AddRange([string[]]@($inner.Missing))
             # @keyframes / @font-face: one block, written whole or left out whole
             if (-not $nested -and $inner.Missing.Count) { $dropped++; continue }
             $dropped += [int]$inner.Dropped; $kept += $(if ($nested) { [int]$inner.Kept } else { 1 })
-            [void]$out.Append($prelude + '{' + $inner.Text + '}')
+            [void]$out.Append($p.Text + '{' + $inner.Text + '}')
             continue
         }
         $b = & $Fill $body

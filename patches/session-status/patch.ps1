@@ -4,7 +4,7 @@
 # dialog. While the process is down, the red error banner it left stands down:
 # the button and its dialog carry that error instead.
 #
-# One file, two sites, every anchor resolved before a byte is written:
+# One file, two sites, both resolved before a byte is written:
 #
 #   the header   the Learn button's whole expression, replaced by a call into the
 #                runtime with the app's own jsx factory, icon button, sessions and

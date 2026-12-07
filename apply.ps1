@@ -115,8 +115,15 @@ foreach ($Ctx in $installs) {
     # Every site a patch edits, found once in the original's syntax tree
     # (lib/Ast.ps1, lib/ast/README.md).
     Find-AstSites $Ctx $here @($order | Where-Object { $Skip -notcontains $_ })
+    # No answers at all is not a patch missing its site: without the app's class
+    # names even the stylesheets would land half empty. Write nothing, fail the run.
+    if ($Ctx.SitesError) {
+        Close-TextBatch
+        $script:failures += "$($Ctx.Editor) : $($Ctx.SitesError)"
+        continue
+    }
     Set-BundleContext $Ctx
-    Write-Info "nonce=$($Ctx.Nonce)  messageInput=$($Ctx.MessageInputClass)  preview=$($Ctx.PvHash)"
+    Write-Info "nonce=$($Ctx.Nonce)  css modules=$(@($Ctx.CssModules).Count)"
     $ctxMissed = @()
     foreach ($name in $order) {
         if ($Skip -contains $name) { Write-Skip "$name left out (-Skip)"; continue }

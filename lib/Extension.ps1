@@ -35,16 +35,6 @@ function Find-ClaudeExtension {
         # Read off the original bundles once the run holds them
         # (Set-BundleContext): $null until then, and $null if not found.
         Nonce              = $null
-        MessageInputClass  = $null
-        MentionMirrorClass = $null
-        PvHash             = $null
-        MsgHash            = $null
-        MsgActionBtnClass  = $null
-        MdRootClass        = $null
-        PillClass          = $null
-        FooterHash         = $null
-        AgentsPillClass    = $null
-        CacheHostClass     = $null
         # Every CSS-module map in the webview bundle (lib/CssModules.ps1): what
         # {{key}} / {{key@within}} placeholders in injected CSS and JS resolve to.
         CssModules         = @()
@@ -53,37 +43,16 @@ function Find-ClaudeExtension {
     return $ctx
 }
 
-# The minified names a few patches need, from the syntax tree of the original
-# bundles (lib/sites/panel.mjs, lib/sites/css.mjs): the panel script's nonce,
-# every CSS-module map, and the classes named through them. Every class comes
-# from the same resolver as {{key}}: since 2.1.334 a key can be a new-look
-# overlay's too (lib/sites/css.mjs). A key with a unique sibling is named
-# through it ("root" alone is far too common; four modules define
-# actionButton, three a pill). One not found stays $null and is reported.
+# What several patches need from the original bundles, read once (lib/sites/panel.mjs,
+# lib/sites/css.mjs): the panel script's nonce and every CSS-module map. A patch
+# names the app classes it needs as {{key}} / {{key@within}} in its own files
+# (lib/CssModules.ps1), so one that is not found is that patch's [miss].
 function Set-BundleContext {
     param($Ctx)
     if ($s = Get-Site $Ctx 'lib-panel/nonce') { $Ctx.Nonce = $s.nonce }
-    $site = Get-Site $Ctx 'lib-css/modules'
-    if (-not $site) { return }
-    $Ctx.CssModules = $mods = Get-CssModules $site (Read-Text $Ctx.Css)
-    $want = [ordered]@{
-        MessageInputClass  = { Resolve-CssClass $mods 'messageInput' 'mentionMirror' }
-        MentionMirrorClass = { Resolve-CssClass $mods 'mentionMirror' 'messageInput' }
-        PvHash             = { Get-CssHash $mods 'previewOverlay' }
-        MsgHash            = { Get-CssHash $mods 'messagesContainer' }
-        MsgActionBtnClass  = { Resolve-CssClass $mods 'actionButton' 'subtleVisible' }
-        MdRootClass        = { Resolve-CssClass $mods 'root' 'codeBlockWrapper' }
-        PillClass          = { Resolve-CssClass $mods 'pill' 'pillLink' }
-        FooterHash         = { Get-CssHash $mods 'inputFooterV2' }
-        AgentsPillClass    = { Resolve-CssClass $mods 'agentsPill' }
-        # The prompt-cache clock: its module is {indicator, host, cold}.
-        CacheHostClass     = { if (Resolve-CssClass $mods 'indicator' 'cold') { Resolve-CssClass $mods 'host' 'cold' } }
-    }
-    foreach ($k in $want.Keys) {
-        $v = & $want[$k]
-        if ($v) { $Ctx[$k] = $v } else { Write-Info "no single app class for $k" }
-    }
+    if ($site = Get-Site $Ctx 'lib-css/modules') { $Ctx.CssModules = Get-CssModules $site (Read-Text $Ctx.Css) }
 }
+
 # One $Ctx per VS Code build that has the extension installed (stable and
 # Insiders side by side both get patched). An editor without it is reported and skipped, not fatal.
 function Find-ClaudeExtensions {

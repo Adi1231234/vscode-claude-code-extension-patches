@@ -11,8 +11,9 @@ function method(t, name) {
     return fn;
 }
 
-const channelLookup = (t, fn) => t.first(t.calls('this.channels.get', fn.body).filter((c) =>
-    c.arguments[0]?.type === 'Identifier' && params(fn).includes(c.arguments[0].name)), 'its channel lookup').arguments[0].name;
+const channelLookup = (t, fn) => t.one([...new Set(t.calls('this.channels.get', fn.body).filter((c) =>
+    c.arguments[0]?.type === 'Identifier' && params(fn).includes(c.arguments[0].name)).map((c) => c.arguments[0].name))],
+    'its channel lookup');
 
 export default {
     host: {

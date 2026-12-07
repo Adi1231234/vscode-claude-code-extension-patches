@@ -80,7 +80,7 @@ only about that. Kept:
 Reading the store with `.peek()` there is enough: a dying process sets the error
 and clears the channel in the same update, and a launch clears the error.
 
-## Anchors
+## Sites
 
 All found in the syntax tree (`sites.mjs`):
 

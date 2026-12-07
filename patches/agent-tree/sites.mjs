@@ -24,7 +24,18 @@ function treeMemo(t, d, agents) {
     const [fn, deps] = t.isCall(d.init) ? d.init.arguments : [];
     const body = fn?.type === 'ArrowFunctionExpression' && fn.body;
     return deps?.type === 'ArrayExpression' && body?.type === 'CallExpression' &&
-        body.callee.type === 'Identifier' && (!agents || t.isPath(body.arguments[0], agents));
+        body.callee.type === 'Identifier' && t.isPath(body.arguments[0], agents);
+}
+
+/* The agents the tree is built from: the `agents` prop, or, before a wrapper
+   passed them in (2.1.294-2.1.32x), the memo that fills in each store agent's
+   parent - built from the component's own read of `<session>.agentMapAgents.value`. */
+function agentsOf(t, fn, decls) {
+    if (t.keysOf(fn.params[0]).includes('agents')) return t.bound(fn.params[0], 'agents');
+    const read = t.one(decls.filter((d) => d.id.type === 'Identifier' && t.isPath(d.init, '*.agentMapAgents.value')),
+        'its read of the store\'s agents');
+    return t.one(decls.filter((d) => d.id.type === 'Identifier' && treeMemo(t, d, read.id.name)),
+        'its agents with their parents').id.name;
 }
 
 export default {
@@ -62,7 +73,7 @@ export default {
             const top = fn.body.body;
             const decls = declarators(fn);
             const session = t.bound(fn.params[0], 'session');
-            const agents = t.keysOf(fn.params[0]).includes('agents') ? t.bound(fn.params[0], 'agents') : undefined;
+            const agents = agentsOf(t, fn, decls);
             const track = t.one(top.filter((s) => s.type === 'ExpressionStatement' && t.isCall(s.expression) &&
                 s.expression.callee.type === 'Identifier' && !s.expression.arguments.length), 'its signal-tracking hook');
             const states = [...new Set(decls.filter((d) => d.id.type === 'ArrayPattern' && t.isCall(d.init) &&

@@ -385,17 +385,17 @@ itself.) It stands on its own rather than under
 the continue would be added and again just before it is sent, so turning it off
 also cancels one that is already waiting.
 
-## Anchors
+## Sites
 
-- **footer**: the footer component's signature (`{session:…,mode:…,
-  availablePermissionModes:…`) through `("div",{className:X.spacer}),`. That one
-  match yields the session variable, the minified jsx factory and the CSS-module
-  map, so none of the three is hardcoded. On 2.1.278 the session variable is
-  literally `$`, which is why the capture class is `[\w$]+` and not `\w+`. The
-  span up to the spacer is lazy and bounded at 15,000 chars: it was 4,324 on
-  2.1.332 and 6,190 on 2.1.334, past the old 6,000 bound.
-- **host**: `Add-WebviewMessageHook`, which anchors on
-  `X.webview.onDidReceiveMessage((m)=>{` plus the nearest `?.fromClient(m)`.
+- **footer** (`sites.mjs`): the footer component, by its props (`session`,
+  `mode`, `availablePermissionModes`), named or not, wrapped or not, and the
+  `("div",{className:X.spacer})` it draws; the gear goes right after the
+  spacer. That one query yields the session variable, the minified jsx factory
+  and the CSS-module map, so none of the three is hardcoded. A text anchor for
+  it broke three times (2.1.330, 2.1.334, 2.1.336).
+- **host**: `Add-WebviewMessageHook` (`lib/sites/webview-hook.mjs`): every
+  `X.webview.onDidReceiveMessage` arrow that hands the message to
+  `?.fromClient(m)`.
 
 Both are resolved **before anything is written**. A gear with no host behind it
 is worse than no gear: it is a control that does nothing and says nothing about

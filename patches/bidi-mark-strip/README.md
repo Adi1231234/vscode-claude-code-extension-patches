@@ -78,12 +78,12 @@ Found in the syntax tree (`sites.mjs`), by what the site does: the one
 `.replace(<rx>, <callback>)` whose callback prints a character as escape text (a
 template that opens with `\u`), and the declaration of `<rx>`, a regex literal.
 The marks' class goes in before that declaration, and `.replace(<marks>, "")`
-right after the `.replace()`'s receiver. Nothing around the site is spelled out:
+right after the `.replace()`'s receiver. The query keys on none of these:
 
 - no literal `\u` sequence of the class, so a change to it does not move it - and
   it does change: 2.1.227 covers `U+200E` onwards, 2.1.241 added `U+061C`;
 - not the body that wraps the `.replace()`. The first version of this patch
-  spelled it out (`function <fn>(<arg>){if(typeof <arg>==="string")return
+  matched that body as text (`function <fn>(<arg>){if(typeof <arg>==="string")return
   <arg>.replace(<rx>,`) and went silent for eleven releases when **2.1.269
   replaced the recursive body with a generic deep-map helper plus a callback**:
 

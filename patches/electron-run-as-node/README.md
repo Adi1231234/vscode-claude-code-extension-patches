@@ -24,4 +24,4 @@ Measured on **VS Code**, same version, same spawn, only the patch differing:
 - unpatched `2.1.227` -> 80 vars, `ELECTRON_RUN_AS_NODE=1` **present** in the CLI process;
 - patched `2.1.229` -> 78 vars, flag **absent**.
 
-Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`). Idempotent and fail-safe: if its anchor isn't found it skips instead of corrupting anything.
+Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`). Idempotent and fail-safe: if one of its sites isn't found it skips that site instead of corrupting anything.

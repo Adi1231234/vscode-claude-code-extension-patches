@@ -17,12 +17,6 @@ const Module = require('module');
 
 const [bundle, repo = process.cwd()] = process.argv.slice(2);
 const real = fs.readFileSync(bundle, 'utf8');
-// The listers the session lookups call: they put every path through a mapper.
-// The security check that a path is a registered worktree (`git -C <path>`,
-// `.slice(9).trim()`) keeps git's answer as is and is not one of them.
-const lister = /async function ([\w$]+)\([\w$]+\)\{(?:(?!function )[\s\S]){0,400}?"worktree","list","--porcelain"(?:(?!function )[\s\S]){0,400}?\.map\(\(([\w$]+)\)=>[\w$]+\(\2\.slice\(9\)\)\)/g;
-const names = [...real.matchAll(lister)].map((m) => m[1]);
-if (!names.length) { console.log('no git worktree lister in ' + bundle); process.exit(1); }
 
 // git that does not answer in time: the call fails the way execFile fails on
 // its timeout. Every other command runs for real.
@@ -44,13 +38,29 @@ Module._load = function (request, ...rest) {
 };
 
 const copy = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cc-wtlist-bundle-')), 'extension.cjs');
-fs.writeFileSync(copy, real + '\n;module.exports.__ccListers=[' + names.join(',') + '];\n');
-const listers = require(copy).__ccListers;
 
 const git = cp.execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: repo, encoding: 'utf8' })
     .split('\n').filter((l) => l.startsWith('worktree ')).map((l) => l.slice(9));
 
+// The listers the session lookups call, found the way the patch finds them:
+// the shared query (lib/sites/worktrees.mjs) and the patch's own test that a
+// listed path goes through a mapper. The security check that a path is a
+// registered worktree (`.slice(9).trim()`) keeps git's answer as is and is
+// not one of them.
+const lib = (p) => import(require('url').pathToFileURL(path.join(__dirname, p)).href);
+async function listerNames() {
+    const { queryContext } = await lib('../../../lib/ast/query.mjs');
+    const { listers } = await lib('../../../lib/sites/worktrees.mjs');
+    const { mapperIn } = await lib('../sites.mjs');
+    const t = queryContext(real);
+    return listers(t).filter((fn) => mapperIn(t, fn.body)).map((fn) => fn.id.name);
+}
+
 (async () => {
+    const names = await listerNames();
+    if (!names.length) { console.log('no git worktree lister in ' + bundle); process.exit(1); }
+    fs.writeFileSync(copy, real + '\n;module.exports.__ccListers=[' + names.join(',') + '];\n');
+    const listers = require(copy).__ccListers;
     let fail = 0;
     const warn = console.warn;
     for (let i = 0; i < listers.length; i++) {

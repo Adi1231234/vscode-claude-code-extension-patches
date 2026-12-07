@@ -56,24 +56,21 @@ connected, the status sentence while connecting or on error) plus a `title`, so
 the control keeps its name and its hover text. Nothing is lost by dropping the
 visible label.
 
-## Anchors
+## Sites
 
-No JS anchor at all - the only thing that has to be discovered is the pill's
-CSS-module hash, and that is done once in `lib/Extension.ps1` as `$Ctx.PillClass`:
+No JS site at all - the only thing that has to be discovered is the pill's
+class, which the stylesheet names as `{{pill@pillLink}}`: the
+`pill` key of the CSS module that also defines `pillLink`, read off the
+bundle's module maps (`lib/sites/css.mjs`). Not `pill` alone, because **three**
+CSS modules in the bundle define a `pill` key (`pill_jamplw`, `pill_LBSAWQ`,
+`pill_lcdCYQ`) while `pillLink` is unique to this one. `Add-StyleBlock` fills it in from the module
+maps (`lib/CssModules.ps1`), so it is never written down in a file that
+outlives the release that minted it.
 
-```powershell
-if ($wc -match 'pillLink:"pillLink_([a-zA-Z0-9]+)"') { $ctx.PillClass = "pill_$($matches[1])" }
-```
-
-anchored on `pillLink` rather than `pill`, because **three** CSS modules in the
-bundle define a `pill` key (`pill_jamplw`, `pill_LBSAWQ`, `pill_lcdCYQ`) while
-`pillLink` is unique to this one and carries the same hash. The hash is threaded
-into the stylesheet as `__PILL__` by `Add-StyleBlock -Tokens`, so it is never
-written down in a file that outlives the release that minted it.
-
-If the module is renamed, the detection falls back to the last known value and
-the rules simply match nothing - the pill keeps its label, and nothing else in
-the panel changes.
+If no single module matches, every rule names a class that is not there, so the
+run writes nothing and says `[miss] ... no single app class for {{pill@pillLink}}`;
+the pill keeps its label. (Until 2026-12-07 the class was filled in as a token,
+and an empty one wrote `. {` rules and reported `[ok]`.)
 
 ## Verified
 

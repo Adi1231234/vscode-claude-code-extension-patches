@@ -2,7 +2,7 @@
 # dialog, and the first setting to live in it: raise a Windows notification when
 # a run finishes.
 #
-# Three coupled edits, and every anchor is resolved before a single byte is
+# Three coupled edits, and every site is resolved before a single byte is
 # written. A gear with no host behind it is worse than no gear - it is a control
 # that does nothing and says nothing about why.
 #

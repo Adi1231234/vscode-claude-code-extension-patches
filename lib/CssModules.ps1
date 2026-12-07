@@ -29,16 +29,19 @@ $script:CssPlaceholder = '\{\{(?<key>[A-Za-z][A-Za-z0-9_]*)(?:@(?<within>[A-Za-z
 # Only the maps of what the panel draws today are kept: an overlay merged into
 # another map, or a map index.css ($Css) never styles (a new-look part), would
 # make the old key ambiguous (lib/sites/css.mjs has the 2.1.334 story).
+#
+# Names and keys are compared as written: a PowerShell @{} ignores case, and
+# overlay `Kt` once threw out the real map `kt` (2.1.336 lost 75 keys that way).
 function Get-CssModules {
     param($Site, [string]$Css)
-    $overlays = @{}
-    foreach ($o in @($Site.overlays)) { if ($o) { $overlays[$o] = $true } }
+    $overlays = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($o in @($Site.overlays)) { if ($o) { [void]$overlays.Add($o) } }
     $mods = @()
     foreach ($m in @($Site.maps)) {
-        if ($m.name -and $overlays.ContainsKey($m.name)) { continue }
+        if ($m.name -and $overlays.Contains($m.name)) { continue }
         if (-not (Test-CssStyled $Css $m.hash)) { continue }
-        $keys = @{}
-        foreach ($p in $m.keys.PSObject.Properties) { $keys[$p.Name] = $p.Value }
+        $keys = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
+        foreach ($p in @($m.keys)) { $keys[$p[0]] = $p[1] }
         $mods += , $keys
     }
     return , $mods
@@ -57,13 +60,6 @@ function Resolve-CssClass {
     $hits = @($Modules | Where-Object { $_.ContainsKey($Key) -and (-not $Within -or $_.ContainsKey($Within)) })
     if ($hits.Count -ne 1) { return $null }
     return $hits[0][$Key]
-}
-
-# The hash of the one module that defines $Key ("07S1Yg" for messagesContainer).
-function Get-CssHash {
-    param($Modules, [string]$Key)
-    $c = Resolve-CssClass $Modules $Key
-    if ($c) { return $c.Substring($Key.Length + 1) }
 }
 
 # Fill in every {{key}} / {{key@within}}. Returns the text and the placeholders

@@ -4,7 +4,7 @@
 # climbs while its row does not fit. It stops at 2, where upstream's own buttons
 # always fit and ours do not. This patch extends that same ladder: its own narrow
 # form first, then our buttons folded one by one into an overflow menu, then a
-# wrapped row. Every anchor is resolved before a byte is written.
+# wrapped row. Every site is resolved before a byte is written.
 #
 #   (1) the ladder itself (`case 2: return 2`) hands every stage past 2 to
 #       __ccFold.next
@@ -17,7 +17,6 @@ function Invoke-Patch {
     param($Ctx)
 
     if (-not (Test-Path $Ctx.WebJs)) { Write-Miss 'webview/index.js not found'; return }
-    if (-not $Ctx.FooterHash) { Write-Miss 'input-footer CSS module not found'; return }
     $wc = Read-Text $Ctx.WebJs
     if ($wc.Contains('/* FOOTERFIT */')) { Write-Skip 'already patched'; return }
 
@@ -42,27 +41,24 @@ function Invoke-Patch {
     )
     if ($null -eq $wc) { Write-Miss 'a footer-fit site changed before this patch ran'; return }
 
-    # The app's status items that fold last. One whose module was not found gets
-    # a class nothing carries: it then never folds, and the row wraps for it as
-    # before - where an empty name would be the selector "." and throw.
+    # The app's status items that fold last, each optional: one whose module is
+    # not there gets a class nothing carries, so it never folds and the row wraps
+    # for it as before. The footer's own classes are {{key@inputFooterV2}} in the
+    # runtime and the stylesheet, and must be there.
     $app = @{
-        '__CACHE__'  = $(if ($Ctx.CacheHostClass) { $Ctx.CacheHostClass } else { 'cc-none' })
-        '__AGENTS__' = $(if ($Ctx.AgentsPillClass) { $Ctx.AgentsPillClass } else { 'cc-none' })
-        '__PILL__'   = $(if ($Ctx.PillClass) { $Ctx.PillClass } else { 'cc-none' })
-        '__SLASH__'  = "menuButton_$($Ctx.FooterHash)"
+        '__CACHE__'  = Resolve-CssClass $Ctx.CssModules 'host' 'cold'      # the prompt-cache clock {indicator, host, cold}
+        '__AGENTS__' = Resolve-CssClass $Ctx.CssModules 'agentsPill'
+        '__PILL__'   = Resolve-CssClass $Ctx.CssModules 'pill' 'pillLink'  # Remote Control
     }
+    foreach ($k in @($app.Keys)) { if (-not $app[$k]) { $app[$k] = 'cc-none' } }
     # The menu is placed in the panel's zoom (lib/js/ccPlace.js, shared; the first copy in wins).
     # The three-dots glyph is shared with header-fit (lib/js/ccDots.js).
     $files = @((Get-LibJsPath 'ccPlace.js'), (Get-LibJsPath 'ccDots.js')) +
         (@('cut.js', 'fold.js', 'menu-items.js', 'menu.js', 'more.js') | ForEach-Object { Join-Path $PSScriptRoot "runtime/$_" })
-    $runtime = ($files | ForEach-Object { Read-Text $_ }) -join "`n"
-    Write-Text $Ctx.WebJs ("/* FOOTERFIT */`n" + (Expand-JsTokens $runtime $app) + "`n" + $wc)
+    $runtime = Expand-ScriptClasses $Ctx (Expand-JsTokens (($files | ForEach-Object { Read-Text $_ }) -join "`n") $app) 'footer fit runtime'
+    if ($null -eq $runtime) { return }
+    Write-Text $Ctx.WebJs ("/* FOOTERFIT */`n" + $runtime + "`n" + $wc)
     Write-Ok "footer fit ladder + overflow menu (stage: $($f.state).stage, menu css: $($s.menu.css))"
 
-    Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'fit.css') '/* FOOTERFITCSS */' 'footer fit CSS' ($app + @{
-        '__BTN__'     = "footerButton_$($Ctx.FooterHash)"
-        '__PRIMARY__' = "footerButtonPrimary_$($Ctx.FooterHash)"
-        '__SPACER__'  = "spacer_$($Ctx.FooterHash)"
-        '__CHIP__'    = "selectionChip_$($Ctx.FooterHash)"
-    })
+    Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'fit.css') '/* FOOTERFITCSS */' 'footer fit CSS' $app
 }

@@ -10,12 +10,13 @@
 function Write-RunSummary {
     param($Installs, [string[]]$Missed = @(), [string[]]$Failures = @(), [string[]]$Parted = @())
     $editors = ($Installs | ForEach-Object { $_.Editor }) -join ' / '
-    Write-SummaryList $Missed DarkYellow 'reported [miss] - they are NOT in the bundle:' `
+    Write-SummaryList $Missed DarkYellow 'patch(es) reported [miss] - they are NOT in the bundle:' `
         'A site a new release no longer has looks exactly like this (lib/ast/README.md).'
-    Write-SummaryList $Parted DarkYellow 'reported [part] - in the bundle, with a piece left out:' `
+    Write-SummaryList $Parted DarkYellow 'patch(es) reported [part] - in the bundle, with a piece left out:' `
         'A class the new release no longer has; the rest of the patch works.'
     if ($Failures) {
-        Write-SummaryList $Failures Red 'failed - the install below is only partly patched:'
+        Write-SummaryList $Failures Red 'failure(s):' `
+            'An install is written only if it keeps every patch it had (lib/Regression.ps1).'
         return 1
     }
     Write-Host "`nDone ($editors). A window already running live-update (Claude Code 2.1.331+) takes this up by itself; any other needs Developer: Reload Window once." -ForegroundColor Cyan
@@ -25,7 +26,7 @@ function Write-RunSummary {
 function Write-SummaryList {
     param([string[]]$Items, [string]$Color, [string]$Title, [string]$Note)
     if (-not $Items) { return }
-    Write-Host "`n$($Items.Count) patch(es) $Title" -ForegroundColor $Color
+    Write-Host "`n$($Items.Count) $Title" -ForegroundColor $Color
     foreach ($i in $Items) { Write-Host "  $i" -ForegroundColor $Color }
     if ($Note) { Write-Host "  $Note" -ForegroundColor $Color }
 }

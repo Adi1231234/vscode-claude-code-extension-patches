@@ -6,7 +6,7 @@
 import { listers } from '../../lib/sites/worktrees.mjs';
 
 /* `.map((x)=><map>(x.slice(9)))`: the mapper a listed path goes through. */
-function mapperIn(t, root) {
+export function mapperIn(t, root) {
     const maps = t.calls('*.map', root).map((c) => c.arguments[0]).filter((f) => f?.type === 'ArrowFunctionExpression' &&
         f.params.length === 1 && t.isCall(f.body) && f.body.callee.type === 'Identifier' &&
         t.isCall(f.body.arguments[0], `${f.params[0].name}.slice`));

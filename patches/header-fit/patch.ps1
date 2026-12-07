@@ -4,7 +4,7 @@
 # panel the title is squeezed to nothing and then "+" runs out past the frame.
 # This patch folds the header's secondary buttons, one at a time, into a
 # "More actions" button right before "+", so the title, the power button and
-# "+" always stay. Every anchor is resolved before a byte is written.
+# "+" always stay. Every site is resolved before a byte is written.
 #
 #   (1) webview/index.js - the runtime (shared lib/js + runtime/*) prepended,
 #       and the overflow button rendered right before New session

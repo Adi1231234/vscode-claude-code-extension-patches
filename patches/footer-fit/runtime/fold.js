@@ -44,7 +44,7 @@ var __ccFold = window.__ccFold = window.__ccFold || (function () {
        panel with the first three showing, the row wrapped with the clock and
        the two pills alone on the first line. "+" and the mode selector never
        fold: each opens a popup from its own box, which a folded box has not. */
-    var APP = { 6: ".__CACHE__", 7: ".__AGENTS__", 8: ".__PILL__", 9: ".__SLASH__" };
+    var APP = { 6: ".__CACHE__", 7: ".__AGENTS__", 8: ".__PILL__", 9: ".{{menuButton@inputFooterV2}}" };
 
     var COMPACT = 1;
     var WRAP = MAX + 2;

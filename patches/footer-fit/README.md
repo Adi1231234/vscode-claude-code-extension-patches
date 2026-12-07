@@ -101,7 +101,7 @@ after it only on a real cut (`runtime/cut.js`): the row past its own box, a glyp
 pushed out of a squeezed button, or a label under 4em. With the same file open the
 row now stays on one line, every button showing, down to 400px.
 
-## Anchors
+## Sites
 
 All in `webview/index.js`, found in the syntax tree (`sites.mjs`), all resolved
 before anything is written:
@@ -114,8 +114,10 @@ before anything is written:
 - the "+" menu's class map, by its keys (`addButtonContainer`, `menuPopup`,
   `menuItem`, ...), never its hash.
 
-The CSS names the footer module's classes through `$Ctx.FooterHash`, detected in
-`lib/Extension.ps1`. The ladder appeared between 2.1.252 and 2.1.258; older
+The CSS and the runtime name the footer module's classes as
+`{{footerButton@inputFooterV2}}` and so on, filled in from the bundle's module
+maps (`lib/CssModules.ps1`); the app's optional status items (the cache clock,
+the agents pill, Remote Control) are looked up in `patch.ps1`. The ladder appeared between 2.1.252 and 2.1.258; older
 bundles report `[miss]` and are left untouched.
 
 ## Verified

@@ -1,7 +1,7 @@
 # Phone queue
 
 **Type:** feature
-**Touches:** `extension.js`, plus a Claude Code mod copied beside it
+**Touches:** `extension.js`, `webview/cc-panel.html`, plus a Claude Code mod copied beside them
 **Guard markers:** `/* PHONEQUEUEHOST */` (host), `/* PHONEQUEUE */` (panel script)
 **Needs:** Claude Code **2.1.287** or later (mods), in every editor on the machine
 
@@ -24,16 +24,12 @@ prompt queue (`patches/prompt-queue`). Sent alone it opens a menu of buttons;
    so `this` is the same. The site is found in the syntax tree (`sites.mjs`):
    the object given its `pathToClaudeCodeExecutable`, and that object's `env`
    assignment in the same method, inside arrows only.
-   `/queue` was dark from 2.1.318 to 2.1.325, for two reasons:
-   - The env anchor took `[^{};]+` up to the closing brace, but 2.1.318 put a
-     gated `{...}` spread inside the env object, so it never matched. One level
-     of nesting is allowed now.
-   - The `extraArgs:{` anchor matched 2 times in 2.1.322 and 3 times in 2.1.323,
-     because of the bundled SDK's own `query()` and a haiku suggestions helper.
-     It is now pinned to the chat spawn's object, the one that carries
-     `"replay-user-messages":null`.
+   `/queue` was dark from 2.1.318 to 2.1.325, when text anchors missed a
+   gated `{...}` spread inside the env object (2.1.318) and found 2 and 3
+   `extraArgs` objects (2.1.322, 2.1.323: the bundled SDK's own `query()` and
+   a suggestions helper). The spawn's `extraArgs` is now the one that carries
+   `"replay-user-messages"` (`lib/sites/mods.mjs`).
 
-   Both match once in every bundle from 2.1.296 to 2.1.325.
    Both keys go in last and are always set, empty when there is nothing to
    give: a CLI inherits the environment of whatever started the editor, and an
    editor started from a CLI in a patched panel would otherwise answer every

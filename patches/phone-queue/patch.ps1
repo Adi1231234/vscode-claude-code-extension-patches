@@ -1,5 +1,5 @@
 # Phone queue: /queue in the Claude app (Remote Control) sees and steers the
-# panel's prompt queue. Four pieces, every anchor resolved before a byte is
+# panel's prompt queue. Four pieces, every site resolved before a byte is
 # written - a /queue command with no host behind it answers nothing:
 #
 #   <ext>/patches-mods/phone-queue   the Claude Code mod (mod/), loaded with
@@ -15,7 +15,7 @@
 # Mods need Claude Code 2.1.287 or later; on an older CLI the flag is accepted
 # and the mod simply does not load.
 # Mods ship in 2.1.287. Below it there is nothing for the mod to run in, and the
-# spawn code is shaped differently anyway (2.1.280 has no env anchor of this
+# spawn code is shaped differently anyway (2.1.280 has no env site of this
 # shape) - so an older install is left alone with the reason, not a [miss] that
 # reads like drift.
 $MinVersion = [version]'2.1.287'
@@ -43,11 +43,11 @@ function Invoke-Patch {
     # goes at the env object's end. A text anchor for it broke over the env
     # moving into the launch closure (2.1.301) and nested spreads (2.1.318, 2.1.334).
     $js = Add-ModsToSpawn $Ctx $js
-    if (-not $js) { Write-Miss 'CLI spawn extraArgs anchor not found exactly once'; return }
+    if (-not $js) { Write-Miss 'CLI spawn extraArgs site not found exactly once'; return }
     $s = Get-Site $Ctx 'phone-queue/env'
     if (-not $s) { return }
-    $js = Set-SiteEdit $js $s.at (Read-Text (Join-Path $PSScriptRoot 'host/env.js')).Trim()
-    if (-not $js) { Write-Miss 'CLI spawn env anchor not found exactly once'; return }
+    $js = Set-SiteEdit $js $s.at (Get-InjectedJs (Join-Path $PSScriptRoot 'host/env.js') @{ '__SEP__' = $s.sep }).Trim()
+    if (-not $js) { Write-Miss 'CLI spawn env site not found exactly once'; return }
     $js = Add-WebviewMessageHook $Ctx $js (Join-Path $PSScriptRoot 'host/hook.js')
     if (-not $js) { Write-Miss 'webview message listener not found'; return }
 

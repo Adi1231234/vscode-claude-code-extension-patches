@@ -8,6 +8,8 @@
 #   4. inside @media the same holds; :is(a, b) is not split at its comma
 #   5. a comment naming a missing class is left alone and drops nothing
 #   6. @keyframes naming a missing class goes whole
+#   7. a comma, ; or { inside a string, a comment or [ ] breaks nothing
+#   8. an @supports condition is filled; naming a missing class takes the block
 $ErrorActionPreference = 'Stop'
 foreach ($f in 'CssModules', 'CssRules') { . (Join-Path $PSScriptRoot "..\$f.ps1") }
 
@@ -37,5 +39,24 @@ Check 'inside @media, and :is( ) kept whole' ($r.Dropped -eq 1 -and $r.Text -eq 
 
 $r = & $fill "@keyframes k{from{left:var(--{{gone}})}}.{{a}}{top:0}"
 Check '@keyframes with a missing class goes whole' ($r.Dropped -eq 1 -and $r.Text -eq '.a_H1{top:0}')
+
+# A comma, `;` or `{` inside a string or a comment is not the sheet's: the
+# first reading split `[aria-label="Claude, thinking"]` there and wrote an
+# unclosed string that swallowed the next rule (message-cards' cards.css).
+$r = & $fill '[aria-label="Claude, thinking"] .{{gone}}, .{{a}}{top:0}.{{b}}{left:0}'
+Check 'a comma in a string is not a selector break' ($r.Dropped -eq 1 -and $r.Text -eq ' .a_H1{top:0}.b_H1{left:0}')
+$r = & $fill '[title="a;b{"] .{{gone}}, .{{a}}{top:0}'
+Check 'a ; or { in a string ends nothing' ($r.Dropped -eq 1 -and $r.Text -eq ' .a_H1{top:0}')
+$r = & $fill '.{{gone}} /* a, b; c{ */, .{{a}}{top:0}'
+Check 'a comma, ; or { in a comment ends nothing' ($r.Dropped -eq 1 -and $r.Text -eq ' .a_H1{top:0}')
+$r = & $fill '[data-x="{{a}}"], .{{b}}{top:0}'
+Check 'a [ ] attribute keeps its own comma-free value' ($r.Dropped -eq 0 -and $r.Text -eq '[data-x="a_H1"], .b_H1{top:0}')
+
+# An at-rule's condition is filled too, and a missing class there takes the block.
+$r = & $fill '@supports selector(.{{a}}){.{{b}}{top:0}}'
+Check '@supports condition filled' ($r.Dropped -eq 0 -and $r.Text -eq '@supports selector(.a_H1){.b_H1{top:0}}')
+$r = & $fill '@supports selector(.{{gone}}){.{{b}}{top:0}}.{{a}}{left:0}'
+Check '@supports naming a missing class goes whole' ($r.Dropped -eq 1 -and $r.Text -eq '.a_H1{left:0}' -and
+    $r.Missing -join ',' -eq '{{gone}}')
 
 if ($failed) { exit 1 }

@@ -62,5 +62,16 @@ Check 'an overlay and an unstyled new-look map leave the old class exact' ($r.Mi
 Check 'without the stylesheet only the overlay is ruled out' (
     (Expand-CssClasses @{ CssModules = (Get-CssModules (Read-Maps $look)) } '.{{messageGradient}} .{{otherInput}}').Missing -join ',' -eq '{{otherInput}}')
 
+# Names and keys are compared as written. 2.1.336's overlay `Kt` once threw out
+# the real map `kt` (a PowerShell @{} ignores case), and a module may hold `.Foo`
+# beside `.foo`, which Windows PowerShell's JSON reader refused as an object.
+$case = 'var kt={chip:"chip_lower1",Chip:"Chip_lower1"};var Kt={chip:"chip_upper2"};' +
+        'function Xe(e,t){for(let[n,o]of Object.entries(t))if(n in e&&o!==void 0)e[n]+=` ${o}`}' +
+        'function Fin(){for(let e of[me])Xe(e,Kt)}'
+$Ctx = @{ CssModules = (Get-CssModules (Read-Maps $case) '.chip_lower1{} .chip_upper2{}') }
+$r = Expand-CssClasses $Ctx '.{{chip}} .{{Chip}}'
+Check 'an overlay named like a map in another case leaves that map in' ($r.Missing.Count -eq 0 -and
+    $r.Text -eq '.chip_lower1 .Chip_lower1')
+
 Remove-Item $tmp -ErrorAction SilentlyContinue
 if ($failed) { exit 1 }

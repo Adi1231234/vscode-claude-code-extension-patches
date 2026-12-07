@@ -71,7 +71,7 @@ for it.
     called that tool. So the CLI serves `mcp_reconnect` while it waits on the
     result of the tool that sent it.
 - `[ok]` and `node --check` on 2.1.294, 2.1.296, 2.1.301, 2.1.306, 2.1.319 and
-  2.1.325. Each anchor matches once in all of them.
+  2.1.325. Each site is found once in all of them.
 - A parser check on all six patched bundles: `this` at the call site is
   `launchClaude`'s, and the channel name is bound by `launchClaude`'s first
   parameter, with no nearer binding.

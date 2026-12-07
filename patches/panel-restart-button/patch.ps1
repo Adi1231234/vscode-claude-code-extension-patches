@@ -3,7 +3,7 @@
 # window.
 #
 # Three sites, two files, one feature, so they are written as a unit: every
-# anchor is resolved first and nothing is written unless all of them matched. A
+# site is resolved first and nothing is written unless all of them were found. A
 # button with no host handler behind it is worse than no button.
 #
 #   webview/index.js  the header button itself (js/restart-button.js), put in
@@ -33,7 +33,7 @@ function Invoke-Patch {
     if (-not $btn -or -not $html) { return }
 
     $hooked = Add-WebviewMessageHook $Ctx $xc (Join-Path $PSScriptRoot 'js\host-hook.js')
-    if (-not $hooked) { Write-Miss 'webview message-listener anchor not found'; return }
+    if (-not $hooked) { Write-Miss 'webview message-listener site not found'; return }
 
     $button = Get-InjectedJs (Join-Path $PSScriptRoot 'js\restart-button.js') ([ordered]@{
             '__FACTORY__' = $btn.factory

@@ -19,8 +19,11 @@ const skipsItself = (t, loop, repo) => loop.left.type === 'VariableDeclaration' 
 function kindOf(t, call, repo) {
     const p = call.parent.parent;
     if (p.type === 'ForOfStatement' && p.right === call.parent) return skipsItself(t, p, repo) ? 'lookup' : null;
-    if (p.type !== 'AssignmentExpression' || p.left.type !== 'Identifier') return null;
-    const held = p.left.name;
+    // held in a variable: assigned (`w = await L(r)`) or declared (`let w = await L(r)`)
+    const id = p.type === 'AssignmentExpression' && p.right === call.parent ? p.left :
+        p.type === 'VariableDeclarator' && p.init === call.parent ? p.id : null;
+    if (id?.type !== 'Identifier') return null;
+    const held = id.name;
     const fn = t.up(call, t.isFunction);
     const short = t.nodes('BinaryExpression', (n) => n.operator === '<=' && t.isPath(n.left, `${held}.length`) &&
         n.right.type === 'Literal' && n.right.value === 1, fn.body);
@@ -34,10 +37,12 @@ export default {
         calls(t) {
             const names = listers(t).map((f) => f.id.name);
             if (!names.length) t.miss('git worktree list helper not found');
-            return t.nodes('CallExpression', (n) => n.callee.type === 'Identifier' && names.includes(n.callee.name) &&
+            const found = t.nodes('CallExpression', (n) => n.callee.type === 'Identifier' && names.includes(n.callee.name) &&
                 n.arguments.length === 1 && n.arguments[0].type === 'Identifier' && n.parent.type === 'AwaitExpression')
                 .map((c) => ({ kind: kindOf(t, c, c.arguments[0].name), f: c.callee.name, a: c.arguments[0].name, at: t.replace(c.parent) }))
                 .filter((s) => s.kind);
+            if (!found.length) t.miss('no call reads the worktree list as the repo\'s other worktrees');
+            return found;
         },
     },
 };

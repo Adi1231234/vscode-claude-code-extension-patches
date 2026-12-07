@@ -23,16 +23,18 @@
    branch of the pill already carries its own `aria-label` (the status text), so
    dropping the span costs nothing in the accessibility tree.
 
-   The module hash is detected at patch time (see $Ctx.PillClass) and threaded in
-   as __PILL__ - it is reassigned on any release that touches that module. */
-.__PILL__ {
+   The class is the `pill` of the one module that also defines `pillLink`,
+   filled in from the bundle's module maps at patch time (lib/CssModules.ps1):
+   three modules define a `pill`, and its hash changes with any release that
+   touches that module. */
+.{{pill@pillLink}} {
     padding: 0;
 }
 
-.__PILL__ svg {
+.{{pill@pillLink}} svg {
     display: block;
 }
 
-.__PILL__ span {
+.{{pill@pillLink}} span {
     display: none;
 }

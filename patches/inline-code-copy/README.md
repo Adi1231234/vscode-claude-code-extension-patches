@@ -46,9 +46,11 @@ Inline code gets `cursor: copy` so the affordance is discoverable.
   `lib/js/ccCopyText.js` - the same runtime `copy-message` uses, rather than a
   second copy of `writeText` + the `execCommand` fallback (the async API is
   granted in the webview but rejects when the document is not focused).
-- **Hash-free CSS.** Only our own classes plus generic attribute matches, so
-  nothing here has to track a minified name across extension versions.
+- **No hash written down.** The message list's class is `.{{messagesContainer}}`,
+  filled in from the bundle's CSS-module maps (`lib/CssModules.ps1`); the rest
+  are our own classes.
 
 Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by
-`../../apply.ps1`). Idempotent and fail-safe: if its anchor isn't found it skips
-instead of corrupting anything.
+`../../apply.ps1`). Idempotent and fail-safe: a stylesheet rule whose app class
+is gone is left out, and a script with no slot to load from is skipped instead
+of corrupting anything.

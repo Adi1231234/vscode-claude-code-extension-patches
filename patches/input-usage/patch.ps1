@@ -7,7 +7,7 @@
 #       globalThis.__ccUsageWindows().
 #   (2) the panel scripts (lib/PanelScripts.ps1): the script that subscribes to that signal and draws the
 #       line (usage/*.js, in usage/order.json), plus its stylesheet.
-# Both anchors are resolved before a byte is written: without the signal the
+# Both sites are resolved before a byte is written: without the signal the
 # script would have nothing to draw.
 function Invoke-Patch {
     param($Ctx)

@@ -8,7 +8,7 @@ export default {
         include(t) {
             const opts = t.nodes('ObjectExpression', (n) => t.isPath(t.prop(n, 'dir')?.value, 'this.cwd') &&
                 t.prop(n, 'includeWorktrees'));
-            if (!opts.length) t.miss('includeWorktrees anchor not found');
+            if (!opts.length) t.miss('includeWorktrees site not found');
             const off = opts.map((o) => t.prop(o, 'includeWorktrees').value).filter((v) => !isOn(v));
             return { already: !off.length, at: off.map((v) => t.replace(v)) };
         },

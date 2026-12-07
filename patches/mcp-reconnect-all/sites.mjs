@@ -17,6 +17,7 @@ function handler(t) {
         t.nodes('ObjectExpression', (o) => t.isString(t.prop(o, 'action')?.value, 'reconnect'), n.body).length);
     // a second one reconnects after an auth (2.1.336+); the plain one opens by clearing the message line
     return t.one(all.filter((h) => {
+        if (h.body.body[0]?.type !== 'ExpressionStatement') return false;
         const first = sequenceOf(t, { body: [h.body.body[0]] }, 'the handler\'s first statement').expressions[0];
         return first.type === 'CallExpression' && first.arguments.length === 0;
     }), 'the dialog\'s plain Reconnect handler');
@@ -48,12 +49,13 @@ export default {
             const shown = field.parent;
             const servers = t.one(t.nodes('BinaryExpression', (n) => n.operator === '>' &&
                 t.isPath(n.left, '*.length'), shown.left), 'the server count');
-            const empty = t.first(t.nodes('Property', (n) => t.keyOf(n) === 'className' &&
-                t.isPath(n.value, '*.emptyState'), comp), 'the empty-state line');
+            const empty = t.one([...new Set(t.nodes('Property', (n) => t.keyOf(n) === 'className' &&
+                t.isPath(n.value, '*.emptyState') && n.value.object.type === 'Identifier', comp)
+                .map((n) => n.value.object.name))], 'the empty-state line\'s module');
             return {
                 cond: t.src.slice(shown.start, field.start),
                 jsx: t.name(field.callee),
-                css: t.name(empty.value.object),
+                css: empty,
                 servers: t.name(servers.left.object),
                 busy: t.name(busy.id.elements[0]),
                 setBusy,

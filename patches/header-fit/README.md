@@ -75,7 +75,7 @@ The power button (`session-status`), "+" and the title never fold. The first
 button to fold always takes a second with it: the "⋯" costs the slot it freed.
 A new header button of ours gets a line in `LIST`, or it never folds.
 
-## Anchors
+## Sites
 
 All in `webview/index.js`, resolved before anything is written:
 

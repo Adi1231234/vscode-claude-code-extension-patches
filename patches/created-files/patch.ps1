@@ -3,7 +3,7 @@
 #
 # The files themselves are recorded by the Adi Tools helper (adi-tools,
 # resources/createdFiles) into a shared per-chat ledger; this patch only reads
-# that ledger and draws the panel. Two coupled edits, every anchor resolved
+# that ledger and draws the panel. Two coupled edits, every site resolved
 # before a byte is written:
 #
 #   webview/index.js  the runtime (shared lib/js + runtime/*) prepended, and the

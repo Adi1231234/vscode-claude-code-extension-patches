@@ -17,8 +17,7 @@ function Invoke-Patch {
         (Join-Path $PSScriptRoot 'bidi/observe.js')
     )
     $script = ($parts | ForEach-Object { Read-Text $_ }) -join ''
-    $script = Expand-JsTokens $script ([ordered]@{
-        '__MD__'    = $Ctx.MdRootClass
-    })
+    $script = Expand-ScriptClasses $Ctx $script 'message-bidi JS'
+    if ($null -eq $script) { return }
     Add-PanelScript $Ctx $script '/* MSGBIDI */' 'message-bidi JS' -After @('/* COPYMSG */', '/* QUEUE */', '/* INPUTRTL */', '/* ZOOM */')
 }

@@ -59,31 +59,25 @@ else (UNC, POSIX, non-strings) through untouched.
 - Site (syntax tree, `sites.mjs`): the launch options object - the one with
   `onUserDialog` beside `cwd`, `resume` and `canUseTool` - its own `cwd`, and
   the `cwd` of the start folder spread into it with `additionalDirectories`
-  (2.1.330+, see below). Two text anchors before it went dark over a value or a
-  key added between the cwd and `resume:`.
+  (2.1.330+, see below). Text anchors for it went dark twice (2.1.323, 2.1.330)
+  over a value or a key added between the cwd and `resume:`.
 - Not covered: 2.1.337's lone `...x&&{cwd:x}` (the home folder of a launch
-  whose trust is withheld), which the text anchor never matched either.
+  whose trust is withheld), which was never rewritten.
 - Guard: `/* CWDDRIVECASE */`
 
-## Dark on 2.1.330
+## Every cwd of those options
 
-2.1.330 put more options between the cwd and `resume:` - a second, conditional
-cwd for a launch whose workspace trust is withheld
-(`...L!==void 0&&{cwd:L,additionalDirectories:[]}`, a folder under the
-extension's storage or the workspace itself), and a denied-MCP-servers list.
-The anchor expected `resume:` right after the cwd and went `[miss]`. It now
-wraps every cwd of those options, the second one included: the CLI records
-whichever it is given. Checked on 2.1.329 (one) and 2.1.330 (two).
-
-## Dark again from 2.1.323 to 2.1.325
-
-The anchor captured the cwd as a single identifier (`{cwd:S,resume:...`).
-2.1.323 added a workspace-trust gate, and the value became an expression:
-`{cwd:T.viaProcessWrapper===!1&&w.kind==="trusted"?w.directory:b,resume:t,...`.
-Both branches still carry the lowercase drive. `b` is `path.resolve(this.cwd, ...)`,
+The value is wrapped whole, whatever its shape. Since 2.1.323 it is a
+workspace-trust choice
+(`T.viaProcessWrapper===!1&&w.kind==="trusted"?w.directory:b`), and both
+branches carry the lowercase drive: `b` is `path.resolve(this.cwd, ...)`,
 `this.cwd` comes from a plain `realpathSync` of the workspace `fsPath`, and the
-CLI's trust answer (`w.directory`) echoes back the cwd it was asked about. The
-new anchor matches once in every bundle from 2.1.296 to 2.1.325.
+CLI's trust answer (`w.directory`) echoes back the cwd it was asked about.
+
+2.1.330 added a second, conditional cwd for a launch whose trust is withheld
+(`...L!==void 0&&{cwd:L,additionalDirectories:[]}`, a folder under the
+extension's storage or the workspace itself). It is wrapped too: the CLI
+records whichever it is given. Checked on 2.1.329 (one) and 2.1.330 (two).
 
 The terminal site (`cwd:<arg>||this.cwd,`) is gone. It only fed the collaborator
 tmux terminal, whose request throws "not available on Windows", and a drive
@@ -91,12 +85,9 @@ letter only exists on Windows.
 
 ## It was half-dark from 2.1.241 to 2.1.292
 
-The patch used to anchor on `cwd:<arg>||this.cwd,` alone. The SDK query stopped
-inlining that expression at least as far back as 2.1.241 (checked on 2.1.241,
-2.1.258, 2.1.278, 2.1.280, 2.1.287 and 2.1.292): it now resolves
-`N=Y||this.cwd` first and passes `{cwd:N,resume:J,canUseTool:...}`. The old
-anchor still matched the terminal path, so the patch kept reporting `[ok]` and
-writing its guard, while every panel session went on launching at `c:\`.
+The patch once found only `cwd:<arg>||this.cwd,`, which by 2.1.241 fed just the
+terminal path: the SDK query resolved the cwd first and passed it on. So the
+patch kept reporting `[ok]` while every panel session went on launching at `c:\`.
 
 What that cost, measured on 2026-10-08: `EnterWorktree` by name refuses in every
 panel session (`git resolves its working tree to C:/...`), so sessions fall back

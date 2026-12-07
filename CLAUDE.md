@@ -153,10 +153,12 @@ in place. Read this before changing anything so the structure stays clean.
 `Js` (extension.js path), `WebJs` (webview/index.js path),
 `Css` (webview/index.css path), `Sites` (every site query's answer, read with
 `Get-Site`), plus what `Set-BundleContext` reads from the original bundles:
-`Nonce`, `CssModules`, and app classes such as `MessageInputClass`,
-`MentionMirrorClass`, `PvHash`, `PillClass`.
-Need another value for several patches? Add a query to `lib/sites/` and read it
-in `Set-BundleContext` - do not re-scan inside a patch.
+`Nonce` and `CssModules`. An app class is never a `$Ctx` value: the patch names
+it as `{{key}}` / `{{key@within}}` in its own CSS or JS (`Add-StyleBlock`,
+`Expand-ScriptClasses`), so a class that is not found is that patch's `[miss]`
+or `[part]`, never an empty token (`remote-control-pill-icon` once wrote `. {`
+and said `[ok]`). Need another value for several patches? Add a query to
+`lib/sites/` and read it in `Set-BundleContext` - do not re-scan inside a patch.
 
 ## Adding a new patch
 
@@ -176,8 +178,10 @@ in `Set-BundleContext` - do not re-scan inside a patch.
      every RTL rule to one gone dialog module). Never write a hash down and never
      match a class by substring (see "CSS the browser can index"). The optional
      token table expands `__TOKEN__` placeholders too.
-   - `Expand-CssClasses $Ctx <text>` - the same `{{key}}` filling for injected JS
-     that names app classes (`message-cards`); returns `.Text` and `.Missing`.
+   - `Expand-ScriptClasses $Ctx <script> '<label>'` - the same `{{key}}` filling
+     for injected JS that names app classes (`message-cards`, `copy-message`,
+     `input-rtl`, `prompt-queue`); returns the text, or `$null` after a
+     `[miss]` naming each class not found - a script has no piece to leave out.
    - `Add-PanelScript $Ctx <script> '<guard>' '<label>' [-After @('<marker1>','<marker2>')] [-First]` - add a panel `<script nonce="__NONCE__">` to `webview/cc-panel.html`: after the script of the first marker found, first of all, or at the end. The host fills the nonce for each panel.
    - `Get-LibJsPath '<name>.js'` - the path to a shared runtime in `lib/js/`, to drop into a patch's ordered fragment list (see `copy-message` / `inline-code-copy` pulling in `ccCopyText.js`). Never copy a shared runtime into a patch folder.
    - `Add-SharedStyle $Ctx '<name>.css' '<guard>' '<label>'` - a stylesheet from `lib/css/` that several patches need; quiet when another patch already added it.

@@ -3,7 +3,7 @@
    (`<r>.getBoundingClientRect()`) and the bounds of what clips it, worked out by
    a helper from the same box (`<bounds>(<r>)`). Both reads are the two rects
    the fix converts; found by those calls inside the function that reads the
-   offsetParent, with no distance or neighbouring statement spelled out. */
+   offsetParent, whatever lies between them. */
 export default {
     web: {
         rects(t) {

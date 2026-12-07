@@ -13,7 +13,10 @@ export default {
             const method = t.up(exec, (n) => t.isFunction(n) && n.type !== 'ArrowFunctionExpression') ?? t.miss('no method');
             const env = t.one(assigns(t, `${o}.env`, method.body).filter((n) => n.right.type === 'ObjectExpression' &&
                 t.up(n, (f) => t.isFunction(f) && f.type !== 'ArrowFunctionExpression') === method), `${o}.env`);
-            return { at: t.at(env.right.end - 1) };
+            // after its last property, with a comma only when there is one
+            // before it: `{}` and a trailing `,` stay valid
+            const last = env.right.properties.at(-1);
+            return { at: t.at(last ? last.end : env.right.start + 1, 'left'), sep: last ? ',' : '' };
         },
     },
 };

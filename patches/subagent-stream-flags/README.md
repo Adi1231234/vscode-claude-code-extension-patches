@@ -31,16 +31,15 @@ read into the store's `subagentTasks`, which stays empty without
 Found in the syntax tree (`sites.mjs`): the `agentProgressSummaries` key of the
 launch options, the one object that also carries `onUserDialog`, because
 `agentProgressSummaries` on its own also appears in the SDK client's
-`initialize()` payload. Only the key is rewritten; its neighbours are upstream's. Until 2.1.323 the anchor spelled out the pair
-(`...,promptSuggestions:void 0`) and wrote `void 0` back. 2.1.325 turned prompt
-suggestions on (`promptSuggestions:!0`), so the anchor stopped matching. Had the
-anchor been widened with the old replacement, it would have turned them off
-again without anyone noticing. The lookahead matches once in every bundle from
-2.1.296 to 2.1.325. The replacement expression lives in `js/flags.js`.
+`initialize()` payload. Only the key is rewritten; its neighbours are upstream's.
+Until 2.1.323 the patch rewrote the pair with `promptSuggestions:void 0`; when
+2.1.325 turned prompt suggestions on (`!0`), keeping that pair would have turned
+them off again without anyone noticing. The replacement expression lives in
+`js/flags.js`.
 Still needed on 2.1.325: the CLI forwards a subagent's text only when the client
 asks (`forwardSubagentText??!1`), and progress summaries only when
 `agentProgressSummaries` is on.
 
 Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`).
-Idempotent and fail-safe: if its anchor isn't found it skips instead of corrupting
+Idempotent and fail-safe: if its site isn't found it skips instead of corrupting
 anything.

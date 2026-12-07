@@ -54,9 +54,10 @@ export default {
     },
     // which agent ran a tool call: the message's sdkParentToolUseId, else its parentToolUseId
     owner(t) {
-        const fns = t.nodes('FunctionDeclaration', (n) => n.params.length === 2 && n.body.body.some((s) =>
-            s.type === 'ReturnStatement' && s.argument?.type === 'ConditionalExpression' &&
-            t.isPath(s.argument.test.left, '*.sdkParentToolUseId') && t.isPath(s.argument.alternate, '*.parentToolUseId')));
+        // the return may sit inside a loop over the messages (2.1.294-2.1.300)
+        const fns = t.nodes('FunctionDeclaration', (n) => n.params.length === 2 && t.nodes('ReturnStatement', (s) =>
+            s.argument?.type === 'ConditionalExpression' && t.isPath(s.argument.test.left, '*.sdkParentToolUseId') &&
+            t.isPath(s.argument.alternate, '*.parentToolUseId'), n).length);
         return { fn: t.name(t.one(fns, 'the tool call owner').id) };
     },
     // the status labels, by their keys

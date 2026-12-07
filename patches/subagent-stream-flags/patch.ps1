@@ -4,7 +4,7 @@
 # thinking) and never sends a rolling summary in `task_progress`. Both are plain
 # init-config options; turning them on is display-only - they feed the SDK progress
 # sink, not the parent's context and not the transcript.
-# The replacement expression lives in js/flags.js; this file only anchors and writes.
+# The replacement expression lives in js/flags.js; this file only finds the site and writes.
 function Invoke-Patch {
     param($Ctx)
     $js = Read-Text $Ctx.Js

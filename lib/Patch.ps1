@@ -22,6 +22,17 @@ function Add-StyleBlock {
     Write-Ok "$Label appended"
 }
 
+# Injected JS with its {{key}} / {{key@within}} app classes filled in, or $null
+# after a [miss] naming each that resolves to no class or to several. Unlike a
+# stylesheet, a script has no piece it can leave out: one missing class and the
+# patch writes nothing.
+function Expand-ScriptClasses {
+    param($Ctx, [string]$Script, [string]$Label)
+    $x = Expand-CssClasses $Ctx $Script
+    if ($x.Missing.Count) { Write-Miss "$($Label): no single app class for $($x.Missing -join ', ')"; return $null }
+    $x.Text
+}
+
 # The panel scripts (Add-PanelScript) are in lib/PanelScripts.ps1.
 
 # Every chat surface in extension.js (editor tab / sidebar / session list)

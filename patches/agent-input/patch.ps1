@@ -12,7 +12,7 @@
 #   patches-mods/agent-input   the mod the host hands the message to while the
 #                     CLI's own send_task_message answers "Unsupported"
 #
-# Every anchor is resolved before a byte is written, and each bundle carries
+# Every site is resolved before a byte is written, and each bundle carries
 # its own guard: a webview half with no host half would send into nothing.
 $MinVersion = [version]'2.1.287'
 
@@ -44,7 +44,7 @@ function Invoke-Patch {
     # Nothing is written until the end, so the spawn edit can come first and
     # the request switch is found in the text it gives back.
     $js = Add-ModsToSpawn $Ctx $js
-    if (-not $js) { Write-Miss 'CLI spawn extraArgs anchor not found exactly once'; return }
+    if (-not $js) { Write-Miss 'CLI spawn extraArgs site not found exactly once'; return }
     $send = Get-Site $Ctx 'agent-input/send'
     $case = Get-Site $Ctx 'agent-input/request'
     if (-not $send -or -not $case) { return }

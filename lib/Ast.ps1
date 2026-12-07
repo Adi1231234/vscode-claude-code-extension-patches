@@ -36,11 +36,21 @@ function Find-AstSites {
     $locate = Join-Path $Root 'lib\ast\locate.mjs'
     $r = Invoke-NodeScript $runtime $locate (@("$($Ctx.Js).pristine", "$($Ctx.WebJs).pristine") + $mods)
     if ($r.Code -ne 0) {
-        $Ctx.SitesError = "the site queries failed: $($r.Err.Trim())"
+        # Node prints the source line and a stack around the one line that says why.
+        $why = @($r.Err -split '\r?\n' | Where-Object { $_ -match '^\w*Error\b|^stopped' })[0]
+        if (-not $why) { $why = $r.Err.Trim() }
+        $Ctx.SitesError = "the site queries failed: $why"
         Write-Fail $Ctx.SitesError
         return
     }
-    $answer = $r.Out | ConvertFrom-Json
+    # Windows PowerShell's reader throws on what JSON allows (two keys differing
+    # only by case): that is no answer, not the end of the run.
+    try { $answer = $r.Out | ConvertFrom-Json }
+    catch {
+        $Ctx.SitesError = "the site answers could not be read: $($_.Exception.Message)"
+        Write-Fail $Ctx.SitesError
+        return
+    }
     foreach ($p in $answer.sites.PSObject.Properties) { $Ctx.Sites[$p.Name] = $p.Value }
     Write-Info "sites: $($Ctx.Sites.Count) found in the syntax tree ($($answer.ms.host) ms host, $($answer.ms.web) ms panel, via $([System.IO.Path]::GetFileName($runtime.Exe)))"
 }
@@ -48,10 +58,13 @@ function Find-AstSites {
 # The answer to one query, or $null after reporting why there is none.
 function Get-Site {
     param($Ctx, [string]$Key)
-    if ($Ctx.SitesError) { Write-Miss "$($Key): $($Ctx.SitesError)"; return $null }
     $s = $Ctx.Sites[$Key]
+    if ($null -eq $s) { $s = $Ctx.Sites[($Key -replace '/[^/]*$', '/*')] }   # its sites.mjs did not load
     if ($null -eq $s) { Write-Miss "$($Key): no such site query"; return $null }
     if ($s.PSObject.Properties['miss']) { Write-Miss "$($Key): $($s.miss)"; return $null }
+    # An empty list is nothing found, and PowerShell would hand it on as $null:
+    # a patch reading that as "nothing to do" vanished without a [miss].
+    if ($s -is [array] -and $s.Count -eq 0) { Write-Miss "$($Key): found nothing"; return $null }
     return $s
 }
 
