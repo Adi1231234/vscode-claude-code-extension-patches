@@ -7,7 +7,7 @@
      history list - held in a variable whose length is checked
      lookup       - looped over straight from the call
      candidates   - held in a variable that is looped over */
-import { listers } from '../worktree-list-fallback/sites.mjs';
+import { listers } from '../../lib/sites/worktrees.mjs';
 
 const skipsItself = (t, loop, repo) => loop.left.type === 'VariableDeclaration' &&
     t.nodes('IfStatement', (n) => n.consequent.type === 'ContinueStatement' &&

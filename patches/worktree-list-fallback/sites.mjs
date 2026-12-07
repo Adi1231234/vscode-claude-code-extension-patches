@@ -3,12 +3,7 @@
    with "worktree","list","--porcelain" - whose paths go through a mapper
    (`.map((x)=><map>(x.slice(9)))`) and whose catch answers nothing. The catch
    is replaced; the cwd is what the git call is given as its `cwd`. */
-const isPorcelain = (t, a) => a.type === 'ArrayExpression' && a.elements.some((e, i) => t.isString(e, 'worktree') &&
-    t.isString(a.elements[i + 1], 'list') && t.isString(a.elements[i + 2], '--porcelain'));
-
-/* Every named function that lists the repo's worktrees (also read by worktree-gone-history). */
-export const listers = (t) => [...new Set(t.nodes('ArrayExpression', (n) => isPorcelain(t, n)).map((a) => t.up(a, t.isFunction)))]
-    .filter((f) => f?.id);
+import { listers } from '../../lib/sites/worktrees.mjs';
 
 /* `.map((x)=><map>(x.slice(9)))`: the mapper a listed path goes through. */
 function mapperIn(t, root) {

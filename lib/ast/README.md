@@ -72,8 +72,10 @@ export default {
   by position among siblings, never by UI wording.
 - Match the two ends you need, and capture what lies between as a node.
 
-The vocabulary on `t` (`query.mjs`, `tree.mjs`): `find(pred, root)`,
-`methods(name)`, `cases(label)`, `calls(path, root)` (`'this.x'`,
+The vocabulary on `t` (`query.mjs`, `tree.mjs`): `nodes(type or [types],
+pred, root)` - start every search over the whole bundle here, it reads an index
+by type; `find(pred, root)` walks every node (a million of them) and is for a
+small `root` - `functions(pred, root)`, `methods(name)`, `cases(label)`, `calls(path, root)` (`'this.x'`,
 `'*.webview.html'`, `?.` counts as `.`), `strings(value, root)`,
 `objects(keys, root)`, `componentsWith(keys)`, `bound(pattern, key)`,
 `isPath`, `isCall`, `isString`, `keyOf`, `keysOf`, `prop`, `up(n, pred)`,
