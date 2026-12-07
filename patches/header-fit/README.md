@@ -79,10 +79,10 @@ A new header button of ours gets a line in `LIST`, or it never folds.
 
 All in `webview/index.js`, resolved before anything is written:
 
-- the New session button, `<jsx>(<button>,{ariaLabel:"New session",iconSize:20,
-  onClick:()=>{if(!<ctx>.startNewConversationTab())<store>.createSession()}`,
-  as a zero-width match - it only captures the jsx factory and the icon-button
-  component, and the "⋯" is inserted in front of it;
+- the New session button, found in the syntax tree as the icon button whose
+  onClick opens a new conversation tab or creates a session
+  (`lib/sites/header.mjs`) - it only captures the jsx factory and the
+  icon-button component, and the "⋯" is inserted in front of it;
 - the app's classes `titleGroup` and `iconButton` (of the module that defines
   `iconButton16`), by key through `lib/CssModules.ps1`; a key that resolves to
   no single class writes nothing.

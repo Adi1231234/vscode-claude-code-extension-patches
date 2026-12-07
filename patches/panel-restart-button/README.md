@@ -48,19 +48,20 @@ reloads exactly as it was first built.
 
 ## Anchors
 
-- **Header button** - a zero-width lookahead in front of the Session history
-  button that also requires the New session button right after it. It captures
-  the app's icon-button component, the context and the sessions store from that
+- **Header button** - put in before the Session history button, found in the
+  syntax tree as the icon button right before New session (the button whose
+  onClick opens a new conversation tab or creates a session). It captures the
+  app's icon-button component, the context and the sessions store from that
   existing markup, so the injected button is upstream's own component with
   upstream's own `iconSize` - nothing about its size, hover, focus ring or
   aria/title wiring is chosen here. Nothing is consumed, so no existing code is
-  retyped. Shared with `created-files` in `lib/HeaderAnchor.ps1`. Since 2.1.334
+  retyped. Shared with `created-files` in `lib/sites/header.mjs`. Since 2.1.334
   Session history is drawn by a wrapper of its own (`{ref,sessions,ariaLabel:...}`),
   so the icon button is captured from New session.
-- **`getHtmlForWebview(<6 params>[, more]){`** - the definition (call sites all
-  carry a `this.` prefix and non-identifier arguments, so the regex cannot hit
-  them). 2.1.292 added a seventh, `<reopenedAfterRestart>=!1`, and the exact
-  six-parameter anchor went `[miss]` from then until 2.1.295. Anything after the
+- **`getHtmlForWebview(<6 params>[, more]){`** - the method definition, by its
+  name in the syntax tree (`sites.mjs`). 2.1.292 added a seventh,
+  `<reopenedAfterRestart>=!1`, and the regex this replaced, which spelled out
+  six, went `[miss]` from then until 2.1.295. Anything after the
   sixth is now allowed, and left out of the replay: a reload by hand is not a
   reopen after a restart, and the default is what a fresh render passes. Matches
   exactly once in every cached version, 2.1.241 to 2.1.295. Measured on 2.1.295:

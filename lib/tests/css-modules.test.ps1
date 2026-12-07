@@ -14,7 +14,7 @@
 # quoted beside codeBlockWrapper) and of a plain one. A reader that took bare
 # keys only dropped the first, and rtl and message-bidi wrote nothing.
 $ErrorActionPreference = 'Stop'
-foreach ($f in 'Anchor', 'CssOverlays', 'CssModules', 'Editors', 'Node', 'Io') { . (Join-Path $PSScriptRoot "..\$f.ps1") }
+foreach ($f in 'CssOverlays', 'CssModules', 'Editors', 'Node', 'Io') { . (Join-Path $PSScriptRoot "..\$f.ps1") }
 
 # The maps as the run reads them: lib/sites/css.mjs over the text, in Node.
 $runtime = Find-NodeRuntime

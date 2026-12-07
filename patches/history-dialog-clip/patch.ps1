@@ -7,30 +7,27 @@
 # the width come out inflated, pushing the box off the left edge of the panel.
 # Fix: read the viewport in the same units as the anchor rect and clamp the box
 # into the panel (which also fixes the 6px overhang upstream has at zoom 1).
-# The replacement lives in js/dropdown-box.js; its __TOKEN__ placeholders map to
-# the regex capture groups, so the site keeps its minified names.
+# The replacement lives in js/dropdown-box.js; its __TOKEN__ placeholders are
+# filled with the names the site query captured, so it keeps its minified names.
 function Invoke-Patch {
     param($Ctx)
     if (-not (Test-Path $Ctx.WebJs)) { Write-Miss 'webview/index.js not found'; return }
     $wc = Read-Text $Ctx.WebJs
     if ($wc.Contains('/* HISTDLGFIX */')) { Write-Skip 'already patched'; return }
 
-    # let <rect>=<ref>.current?.getBoundingClientRect(),<view>=document.documentElement.clientWidth,<style>=<rect>?{top:...}:{};
-    $rx = 'let ([\w$]+)=([\w$]+)\.current\?\.getBoundingClientRect\(\),' +
-          '([\w$]+)=document\.documentElement\.clientWidth,([\w$]+)=\1\?\{top:.{0,220}?\}:\{\};'
-    $hits = [regex]::Matches($wc, $rx)
-    if ($hits.Count -ne 1) {
-        Write-Miss "history dialog placement anchor not found ($($hits.Count) matches)"
-        return
-    }
-
+    # The `let` of the anchor's rect, the viewport width and the box style built
+    # from them (sites.mjs), replaced whole.
+    $s = Get-Site $Ctx 'history-dialog-clip/placement'
+    if (-not $s) { return }
     $new = Get-InjectedJs (Join-Path $PSScriptRoot 'js\dropdown-box.js') ([ordered]@{
-            '__RECT__'  = '${1}'
-            '__REF__'   = '${2}'
-            '__VIEW__'  = '${3}'
-            '__STYLE__' = '${4}'
+            '__RECT__'  = $s.rect
+            '__REF__'   = $s.ref
+            '__VIEW__'  = $s.view
+            '__STYLE__' = $s.style
         })
+    $out = Set-SiteEdit $wc $s.at $new
+    if ($null -eq $out) { Write-Miss 'the history dialog placement changed before this patch ran'; return }
     # The box is placed in the panel's zoom (lib/js/ccPlace.js, shared; the first copy in wins).
-    Write-Text $Ctx.WebJs ((Read-Text (Get-LibJsPath 'ccPlace.js')) + "`n" + [regex]::Replace($wc, $rx, $new))
+    Write-Text $Ctx.WebJs ((Read-Text (Get-LibJsPath 'ccPlace.js')) + "`n" + $out)
     Write-Ok 'history dialog placed in panel coordinates (no longer clipped under zoom)'
 }

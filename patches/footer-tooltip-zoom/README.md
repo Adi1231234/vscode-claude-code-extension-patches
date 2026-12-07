@@ -43,4 +43,5 @@ app's logic changes: the tooltip still pulls back to the panel's left edge, it
 just gets there.
 
 Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`).
-Idempotent and fail-safe: it writes only when the anchor matches exactly once.
+Idempotent and fail-safe: it writes only when its site (`sites.mjs`: the reads of
+the host's offsetParent rect and of its clipping bounds) is found exactly once.

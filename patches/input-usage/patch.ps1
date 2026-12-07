@@ -17,19 +17,16 @@ function Invoke-Patch {
     $sigDone = $wc.Contains('/* INPUTUSAGESIG */')
 
     if (-not $sigDone) {
-        # The host's relay names the function that merges new windows in...
-        $mRelay = [regex]::Match($wc, 'case"panel_usage_update":([\w$]+)\([\w$]+\.request\.unifiedWindows\)')
-        if (-not $mRelay.Success) { Write-Miss 'panel_usage_update handler not found'; return }
-        # ...and that function's first statement reads the signal it writes.
-        $rxWrite = 'function ' + [regex]::Escape($mRelay.Groups[1].Value) +
-                   '\([\w$]+\)\{let [\w$]+=[\w$]+\(([\w$]+)\.value,'
-        $mWrite = [regex]::Match($wc, $rxWrite)
-        if (-not $mWrite.Success) { Write-Miss 'usage-windows writer not found'; return }
+        # The host's relay names the function that merges new windows in, and
+        # that function names the signal it writes (sites.mjs).
+        $s = Get-Site $Ctx 'input-usage/windows'
+        if (-not $s) { return }
 
-        $getter = Get-InjectedJs (Join-Path $PSScriptRoot 'expose.js') @{ '__SIG__' = $mWrite.Groups[1].Value }
-        $wc = $wc.Substring(0, $mWrite.Index) + $getter.Trim() + "`n" + $wc.Substring($mWrite.Index)
+        $getter = Get-InjectedJs (Join-Path $PSScriptRoot 'expose.js') @{ '__SIG__' = $s.sig }
+        $wc = Set-SiteEdit $wc $s.at ($getter.Trim() + "`n")
+        if ($null -eq $wc) { Write-Miss 'the usage-windows writer changed before this patch ran'; return }
         Write-Text $Ctx.WebJs $wc
-        Write-Ok "usage windows exposed (signal: $($mWrite.Groups[1].Value))"
+        Write-Ok "usage windows exposed (signal: $($s.sig))"
     } else {
         Write-Skip 'usage windows already exposed'
     }

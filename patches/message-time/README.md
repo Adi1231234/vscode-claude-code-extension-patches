@@ -25,13 +25,15 @@ the format.
 synthetic row ("Successfully read N files") that the app builds with no
 `createdAt`, so even with the predicate open it had no time (3 rows of 164 in
 a real session). It now carries the time of the first read it folds - the
-constructor call is found right after its own `Successfully read` result. A
-bundle that folds nothing (2.1.280, 2.1.287) is left alone; one that folds
+row's constructor call (`new <Row>("assistant", ..., {hiddenFromChat})`) is
+found in the function that also builds the folded call's input
+(`{fileReads: ...}`), in the syntax tree (`sites.mjs`). A bundle that builds no
+such input folds nothing (2.1.280, 2.1.287) and is left alone; one that folds
 with a shape this does not know reports `[miss]`.
 
-The predicate is found through the time getter, which is anchored on its shape
-(`if(!<pred>(m)||m.content.some((b)=>b.isPartial)`), and both names are
-captured. The same predicate also feeds the day divider (first time in a day)
+The predicate is found through the time getter: the function that returns a
+row's `createdAt` unless `!<pred>(row)` or a block `isPartial` refuses it,
+whatever order the checks come in. Both names are captured. The same predicate also feeds the day divider (first time in a day)
 and a bookmark's `writtenAt`; a tool row's time is as true there as a text row's.
 
 ## Under the row, on the left

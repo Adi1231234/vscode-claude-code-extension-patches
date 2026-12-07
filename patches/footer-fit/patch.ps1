@@ -21,44 +21,26 @@ function Invoke-Patch {
     $wc = Read-Text $Ctx.WebJs
     if ($wc.Contains('/* FOOTERFIT */')) { Write-Skip 'already patched'; return }
 
-    # (1) Anchored on the ladder's own shape: a fitter that grows a stage of its
-    # own no longer matches, and is left alone rather than given two meanings.
-    $rxLadder = 'switch\(([\w$]+)\)\{case 0:return 1;case 1:return 2;case 2:return 2\}'
-
-    # (2) From the state hook that holds the stage, through the attribute that
-    # publishes it, to the send button - the middle carried through verbatim.
-    #   1: `[M,P]=x({stage:0,tick:0}),j=`   2: M   3: j
-    #   4: up to and including `"data-fit-stage":`, then j
-    #   5: up to the send button            6: the jsx factory   7: its call
-    $rxFooter = '(\[([\w$]+),[\w$]+\]=[\w$]+\(\{stage:0,tick:0\}\),([\w$]+)=)\2\.stage' +
-                '([\s\S]{0,6000}?"data-fit-stage":)\3' +
-                '([\s\S]{0,6000}?)([\w$]+)(\("button",\{type:"submit")'
-
-    # (3) The "+" menu's CSS-module map, found by its keys, not its hash.
-    $rxMenu = 'var ([\w$]+)=\{(addButtonContainer:[^}]*)\}'
-
-    $mLadder = [regex]::Match($wc, $rxLadder)
-    $mFooter = [regex]::Match($wc, $rxFooter)
-    $mMenu = [regex]::Match($wc, $rxMenu)
-    if (-not $mLadder.Success) { Write-Miss 'footer fit-ladder anchor not found'; return }
-    if (-not $mFooter.Success) { Write-Miss 'input-footer stage anchor not found'; return }
-    if (-not $mMenu.Success) { Write-Miss 'add-button menu class map not found'; return }
-    foreach ($key in 'addButton', 'addButtonSquare', 'menuPopup', 'menuItem', 'menuItemIcon', 'menuItemLabel') {
-        if ($mMenu.Groups[2].Value -notmatch "(^|,)$($key):") { Write-Miss "add-button menu class map has no $key"; return }
+    # (1) the ladder, by its own three cases; (2) the footer component, by the
+    # state hook that holds its stage, with the stage it renders from, its
+    # data-fit-stage and its submit button; (3) the "+" menu's CSS-module map,
+    # by its keys, not its hash (sites.mjs).
+    $s = @{}
+    foreach ($name in 'ladder', 'footer', 'menu') {
+        $s[$name] = Get-Site $Ctx "footer-fit/$name"
+        if (-not $s[$name]) { return }
     }
 
     $site = { param($name, $subs) (Get-InjectedJs (Join-Path $PSScriptRoot "sites/$name.js") $subs).Trim() }
-    $g = $mFooter.Groups
-    $state = @{ '__STATE__' = $g[2].Value }
-    $footer = $g[1].Value + (& $site 'stage' $state) +
-              $g[4].Value + $g[3].Value + (& $site 'attr' $state) +
-              $g[5].Value + (& $site 'more' @{ '__JSX__' = $g[6].Value; '__MENU__' = $mMenu.Groups[1].Value }) +
-              $g[6].Value + $g[7].Value
-    $wc = Set-MatchText $wc $mFooter $footer
-
-    # Matched again: the footer edit above may sit before the ladder.
-    $mLadder = [regex]::Match($wc, $rxLadder)
-    $wc = Set-MatchText $wc $mLadder (& $site 'ladder' @{ '__STAGE__' = $mLadder.Groups[1].Value })
+    $f = $s.footer
+    $state = @{ '__STATE__' = $f.state }
+    $wc = Set-SiteEdits $wc @(
+        @{ Edit = $f.stage; New = (& $site 'stage' $state) }
+        @{ Edit = $f.attr; New = (& $site 'attr' $state) }
+        @{ Edit = $f.more; New = (& $site 'more' @{ '__JSX__' = $f.jsx; '__MENU__' = $s.menu.css }) }
+        @{ Edit = $s.ladder.at; New = (& $site 'ladder' @{ '__STAGE__' = $s.ladder.stage }) }
+    )
+    if ($null -eq $wc) { Write-Miss 'a footer-fit site changed before this patch ran'; return }
 
     # The app's status items that fold last. One whose module was not found gets
     # a class nothing carries: it then never folds, and the row wraps for it as
@@ -75,7 +57,7 @@ function Invoke-Patch {
         (@('cut.js', 'fold.js', 'menu-items.js', 'menu.js', 'more.js') | ForEach-Object { Join-Path $PSScriptRoot "runtime/$_" })
     $runtime = ($files | ForEach-Object { Read-Text $_ }) -join "`n"
     Write-Text $Ctx.WebJs ("/* FOOTERFIT */`n" + (Expand-JsTokens $runtime $app) + "`n" + $wc)
-    Write-Ok "footer fit ladder + overflow menu (stage: $($g[2].Value).stage, menu css: $($mMenu.Groups[1].Value))"
+    Write-Ok "footer fit ladder + overflow menu (stage: $($f.state).stage, menu css: $($s.menu.css))"
 
     Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'fit.css') '/* FOOTERFITCSS */' 'footer fit CSS' ($app + @{
         '__BTN__'     = "footerButton_$($Ctx.FooterHash)"

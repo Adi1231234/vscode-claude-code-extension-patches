@@ -103,13 +103,14 @@ row now stays on one line, every button showing, down to 400px.
 
 ## Anchors
 
-All in `webview/index.js`, all resolved before anything is written:
+All in `webview/index.js`, found in the syntax tree (`sites.mjs`), all resolved
+before anything is written:
 
-- the ladder: `switch(<s>){case 0:return 1;case 1:return 2;case 2:return 2}` -
-  `case 2` becomes `default: return __ccFold.next(<s>)`;
-- the footer: from `[<M>,<P>]=<h>({stage:0,tick:0}),<j>=<M>.stage` through
-  `"data-fit-stage":<j>` to `<F>("button",{type:"submit"`, the middle carried
-  through verbatim;
+- the ladder: the `switch(<s>)` whose cases are exactly `0 -> 1`, `1 -> 2`,
+  `2 -> 2` - `case 2` becomes `default: return __ccFold.next(<s>)`;
+- the footer: the component whose state hook holds `{stage:0,tick:0}`; in it the
+  local the stage is read into (`<j>=<M>.stage`), the `"data-fit-stage":<j>`
+  prop and the `("button",{type:"submit"})` call, wherever each sits;
 - the "+" menu's class map, by its keys (`addButtonContainer`, `menuPopup`,
   `menuItem`, ...), never its hash.
 
