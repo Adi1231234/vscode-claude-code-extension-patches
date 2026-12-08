@@ -80,16 +80,23 @@ only about that. Kept:
 Reading the store with `.peek()` there is enough: a dying process sets the error
 and clears the channel in the same update, and a launch clears the error.
 
-## Anchors
+## Sites
 
-- the Learn button's whole expression, from
-  `<gate>(<ctx>.isOnboardingEnabled.value)&&...ariaLabel:"Learn Claude Code"` to
-  the sibling `<sessions>.activeSession.value&&` after it. Its onboarding and
+All found in the syntax tree (`sites.mjs`):
+
+- the Learn button's whole expression: the child of the header component
+  (props `sessions`, `context`) that reads `<ctx>.isOnboardingEnabled.value`
+  and ends in a jsx call - told by that flag, not its label. Its onboarding and
   milestone popups render nothing without the button's ref, exactly as with
   onboarding turned off.
-- the banner's `function <x>({error:<e>,...}){let <resume>=<f>(<e>)...;` right
-  before its `return <h>("div",{className:<m>.errorBanner,`. 2.1.332 has a
-  second value in that `let` and 2.1.294 none; the anchor takes either.
+- the error banner (props `error`, `onStartNewConversation`, ...): the guard
+  goes right before its `return <h>("div",{className:<m>.errorBanner,...`, with
+  the value that gates the "Start a new conversation" action
+  (`<resume>&&...onAction:<onStartNewConversation>`), whatever else its `let`
+  works out (2.1.332 added the startup failure kind, 2.1.334 its reason).
+- what the runtime calls on the session store: the `claudeChannelIdSignal`
+  field and the `endProcess`, `launchClaude`, `interrupt`, `openOutputPanel`
+  methods, by name.
 
 Both are found before anything is written; either missing writes nothing.
 

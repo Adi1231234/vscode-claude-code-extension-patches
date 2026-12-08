@@ -152,7 +152,7 @@ run, for a chat of 40,000-50,000 files), against 866 ms before.
   said, `parts.js` the element and buttons all of them are made
   of, `glyphs.js` the small icons, `dialog.js` the dialog built on the shared
   `__ccModal` chrome. `button-call.js` is inserted beside the
-  Session history button using the same header anchor as `panel-restart-button`.
+  Session history button, found by the same header site as `panel-restart-button` (`lib/sites/header.mjs`).
 - **host** (`host/`, loaded in the order `load-order.json` gives) - `ledger.js`
   keeps one followed chat per chat a panel shows (`follow.js` reads what a ledger
   or a transcript gained, `sources.js` puts a chat's records together, `files.js`

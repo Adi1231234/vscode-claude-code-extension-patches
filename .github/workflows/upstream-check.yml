@@ -1,0 +1,63 @@
+# Every day: do the ten newest Claude Code releases on OpenVSX still take every patch?
+# The pull-request check only patches the version tools/perf/budgets.json pins,
+# so a new release that breaks an anchor went unseen until a user noticed
+# (2.1.334: 20 patches, found days later). tools/upstream-check/README.md.
+#
+# A failure opens one issue per version (labelled upstream-break); the next
+# day's run of the same version finds it and does not open another.
+# Public repository, so a GitHub-hosted runner.
+name: Upstream check
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to check (empty: the ten newest)'
+        required: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Patch the newest extensions
+        id: check
+        shell: pwsh
+        run: |
+          $v = '${{ inputs.version }}'
+          $a = @('tools/upstream-check/check.mjs', '--report', 'report.md', '--last', '10')
+          if ($v) { $a += @('--version', $v) }
+          node @a
+
+      # The newest release rewritten into a form the next one can take
+      # (tools/upstream-check/reshape): 2.1.339 broke six queries, two of them
+      # on its lazy-init modules alone, so that form is tried every day.
+      - name: Patch the newest extension in the forms a release once broke us with
+        id: reshape
+        if: always()
+        shell: pwsh
+        run: node tools/upstream-check/check.mjs --report report-reshaped.md --last 1 --reshape lazy-init
+
+      - name: File an issue
+        if: failure() && (steps.check.outcome == 'failure' || steps.reshape.outcome == 'failure')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create upstream-break --color B60205 --description 'A new extension release broke a patch' 2>$null
+          foreach ($report in @('report.md', 'report-reshaped.md') | Where-Object { Test-Path $_ }) {
+            $first = (Get-Content $report -TotalCount 1)
+            $v = [regex]::Match($first, '\*\*(.+?)\*\*').Groups[1].Value
+            $title = "Patches do not apply to Claude Code $v"
+            $open = gh issue list --state open --label upstream-break --search "in:title `"$title`"" --json number --jq 'length'
+            if ([int]$open -gt 0) { Write-Host "already reported: $title"; continue }
+            gh issue create --title $title --label upstream-break --body-file $report
+          }

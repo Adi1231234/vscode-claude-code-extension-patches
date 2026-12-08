@@ -6,13 +6,14 @@
 # function taking the shared $Ctx (see lib/Extension.ps1). Patches are dot-sourced
 # and invoked one at a time, so each is independent, reusable, and testable.
 #
-# Order matters only where a patch anchors on another's output: the panel scripts
+# Order matters only where a patch builds on another's output: the panel scripts
 # (zoom -> input-rtl -> prompt-queue, lib/PanelScripts.ps1) chain, so they run in
 # that order, and live-update runs last: its panel script goes after every other.
 # The rest is independent.
 #
-# Re-run after each extension update. Every patch is idempotent and fail-safe:
-# already-applied patches skip; a missing anchor skips instead of corrupting.
+# Re-run after each extension update. Each run starts from the original bundles
+# and finds every site in their syntax tree (lib/ast/README.md); a site that is
+# not found is a [miss] and that patch writes nothing.
 
 # -ExtensionsDir patches one specific dir instead of auto-discovering (an editor
 # started with a custom --extensions-dir). -Skip leaves the named patches out of
@@ -73,25 +74,29 @@ $order = @(
     'header-fit'
     'agent-tree'
     'agent-input'
+    'patch-report'
     'live-update'
 )
 
-# The anchors track the current extension line. An install left far behind (easy to
-# miss on a second editor) still patches whatever matches, but say so up front -
-# a wall of [miss] otherwise reads like a broken patcher.
-$minTested = [version]'2.1.220'
+# The oldest release the site queries were checked on: every patch applied on
+# each of 2.1.294-2.1.337 on 2026-12-07, and tools/upstream-check runs the ten
+# newest every day. An install left far behind (easy to miss on a second editor)
+# still patches whatever is found, but say so up front - a wall of [miss]
+# otherwise reads like a broken patcher. tools/perf pins 2.1.294.
+$minTested = [version]'2.1.294'
 
 $script:failures = @()
-# Patches whose anchor did not match. Collected so the run ends by naming them:
+# Patches with a site not found. Collected so the run ends by naming them:
 # see the comment in lib/Ui.ps1 for what a miss that scrolled past cost once.
 $script:missed = @()
+# Patches that landed with a piece left out ([part], lib/CssRules.ps1).
+$script:parted = @()
 $guardMap = Get-PatchGuardMap (Join-Path $here 'patches') @($order | Where-Object { $Skip -notcontains $_ })
 
 foreach ($Ctx in $installs) {
     Write-Head "Patching $($Ctx.Editor): $($Ctx.Name)"
-    Write-Info "nonce=$($Ctx.Nonce)  messageInput=$($Ctx.MessageInputClass)  preview=$($Ctx.PvHash)"
     if ($Ctx.Version -lt $minTested) {
-        Write-Miss "extension $($Ctx.Version) is older than the anchored $minTested - expect [miss] lines; update it in $($Ctx.Editor) and re-run"
+        Write-Miss "extension $($Ctx.Version) is older than $minTested, the oldest checked - expect [miss] lines; update it in $($Ctx.Editor) and re-run"
     }
 
     # The bundles are held in memory from here and written once, at the end, only
@@ -108,6 +113,19 @@ foreach ($Ctx in $installs) {
         $script:failures += "$($Ctx.Editor) : no unpatched copy of the bundle to apply to"
         continue
     }
+    # Every site a patch edits, found once in the original's syntax tree
+    # (lib/Ast.ps1, lib/ast/README.md).
+    Find-AstSites $Ctx $here @($order | Where-Object { $Skip -notcontains $_ })
+    # No answers at all is not a patch missing its site: without the app's class
+    # names even the stylesheets would land half empty. Write nothing, fail the run.
+    if ($Ctx.SitesError) {
+        Close-TextBatch
+        $script:failures += "$($Ctx.Editor) : $($Ctx.SitesError)"
+        continue
+    }
+    Set-BundleContext $Ctx
+    Write-Info "nonce=$($Ctx.Nonce)  css modules=$(@($Ctx.CssModules).Count)"
+    $ctxMissed = @()
     foreach ($name in $order) {
         if ($Skip -contains $name) { Write-Skip "$name left out (-Skip)"; continue }
         $patchFile = Join-Path $here "patches\$name\patch.ps1"
@@ -119,6 +137,7 @@ foreach ($Ctx in $installs) {
         # to measure a half-patched bundle. Catch it, report it, carry on - and make
         # the run itself fail at the end so nothing downstream mistakes it for success.
         $missesBefore = Get-MissCount
+        $partsBefore = Get-PartCount
         try {
             . $patchFile      # (re)defines Invoke-Patch for this folder
             Invoke-Patch $Ctx # $PSScriptRoot inside resolves to patches/<name>/
@@ -127,27 +146,17 @@ foreach ($Ctx in $installs) {
             # finds, so the same patch name can fail on one and be fine on another.
             $script:failures += "$($Ctx.Editor) / $name : $($_.Exception.Message)"
             Write-Fail "$name threw: $($_.Exception.Message)"
+            $ctxMissed += $name
         }
-        if ((Get-MissCount) -gt $missesBefore) { $script:missed += "$($Ctx.Editor) / $name" }
+        if ((Get-MissCount) -gt $missesBefore) { $script:missed += "$($Ctx.Editor) / $name"; $ctxMissed += $name }
+        if ((Get-PartCount) -gt $partsBefore) { $script:parted += "$($Ctx.Editor) / $name" }
     }
+    # The editor names what did not apply (patches/patch-report).
+    Write-PatchReport $Ctx $ctxMissed
     foreach ($f in Save-UnlessRegressed $Ctx $guardMap $installed) {
         $script:failures += "$($Ctx.Editor) : $f"
         Write-Fail $f
     }
 }
 
-$editors = ($installs | ForEach-Object { $_.Editor }) -join ' / '
-if ($script:missed) {
-    Write-Host "`n$($script:missed.Count) patch(es) reported [miss] - they are NOT in the bundle:" -ForegroundColor DarkYellow
-    foreach ($m in $script:missed) { Write-Host "  $m" -ForegroundColor DarkYellow }
-    Write-Host "  An anchor that stopped matching in a new release looks exactly like this." -ForegroundColor DarkYellow
-}
-if ($script:failures) {
-    Write-Host "`n$($script:failures.Count) patch(es) failed - the install below is only partly patched:" -ForegroundColor Red
-    foreach ($f in $script:failures) { Write-Host "  $f" -ForegroundColor Red }
-    exit 1
-}
-Write-Host "`nDone ($editors). A window already running live-update (Claude Code 2.1.331+) takes this up by itself; any other needs Developer: Reload Window once." -ForegroundColor Cyan
-# Said, not left over: under `& apply.ps1` a caller reads $LASTEXITCODE, which
-# otherwise still holds whatever the last native command before it returned.
-exit 0
+exit (Write-RunSummary $installs $script:missed $script:failures $script:parted)

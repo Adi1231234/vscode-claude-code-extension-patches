@@ -32,7 +32,7 @@ function Add-PanelScript {
         return
     }
     $at = if ($First) { 0 } elseif (-not $After.Count) { $panel.Length } else { Get-PanelScriptEnd $panel $After }
-    if ($at -lt 0) { Write-Miss "$Label anchor not found ($($After -join ' / '))"; return }
+    if ($at -lt 0) { Write-Miss "$Label has no script to follow ($($After -join ' / '))"; return }
     if (-not (Install-PanelSlot $Ctx)) { Write-Miss "$Label has nowhere to load from: the app's module <script> tag is not in extension.js exactly once"; return }
     Write-Text $Ctx.Panel ($panel.Substring(0, $at) + $Script.Trim() + "`n" + $panel.Substring($at))
     Write-Ok "$Label injected"
@@ -60,12 +60,12 @@ function Install-PanelSlot {
     param($Ctx)
     $js = Read-Text $Ctx.Js
     if ($js.Contains('/* CCPANELFILE */')) { return $true }
-    $tag = 'type="module"></script>'
-    $at = $js.IndexOf($tag, [StringComparison]::Ordinal)
-    if ($at -lt 0 -or $js.IndexOf($tag, $at + 1, [StringComparison]::Ordinal) -ge 0) { return $false }
-    $at += $tag.Length
+    $site = Get-Site $Ctx 'lib-panel/slot'
+    if (-not $site) { return $false }
     $slot = (Get-InjectedJs (Get-LibJsPath 'ccPanelSlot.js') @{ '__NONCE__' = $Ctx.Nonce }).Trim()
+    $js = Set-SiteEdit $js $site.at $slot
+    if ($null -eq $js) { return $false }
     $runtime = (Read-Text (Get-LibJsPath 'ccPanelFile.js')).Trim()
-    Write-Text $Ctx.Js ($runtime + "`n" + $js.Substring(0, $at) + $slot + $js.Substring($at))
+    Write-Text $Ctx.Js ($runtime + "`n" + $js)
     $true
 }

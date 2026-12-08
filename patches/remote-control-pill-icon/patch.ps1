@@ -8,10 +8,10 @@
 #
 # CSS only, and every declaration in it is upstream's own (see the stylesheet),
 # so nothing about how the pill looks is invented here. The one thing that has
-# to be discovered is the CSS-module hash, which is detected in Extension.ps1
-# and threaded in as __PILL__ rather than written down.
+# to be discovered is the pill's class, named in the stylesheet as
+# {{pill@pillLink}} and filled in from the bundle's module maps.
 function Invoke-Patch {
     param($Ctx)
     Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'remote-control-pill-icon.css') `
-        '/* RCPILLICON */' 'remote-control pill icon CSS' @{ '__PILL__' = $Ctx.PillClass }
+        '/* RCPILLICON */' 'remote-control pill icon CSS'
 }

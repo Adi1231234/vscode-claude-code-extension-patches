@@ -15,6 +15,10 @@
      GET /__mode?m=limit&type=five_hour&reset=<epoch s>       every call refused
      GET /__mode?m=after&n=<k>&type=five_hour&reset=<epoch s> k more calls pass first
      ...&stay=1     keep refusing past the reset (a server running late)
+     GET /__mode?m=down                                       every call cut: the socket
+                    is closed with no answer, which the CLI reports as a lost
+                    connection (api_error connection_failed), the way it does a
+                    DNS failure (ENOTFOUND) - back to m=pass to restore it
      GET /__log     the request log so far
 
    Without stay, the proxy serves again from the reset on, as the server does. */
@@ -89,6 +93,11 @@ http.createServer((req, res) => {
     const u = new URL(req.url, 'http://lab');
     if (u.pathname === '/__mode' || u.pathname === '/__log') return control(u, res);
     const messages = req.method === 'POST' && /^[/]v1[/]messages([?]|$)/.test(req.url);
+    if (messages && mode.m === 'down') {
+        log('CUT ' + req.method + ' ' + req.url);
+        req.socket.destroy();
+        return;
+    }
     if (messages && shouldRefuse()) {
         req.resume();
         req.on('end', () => refuse(req, res));

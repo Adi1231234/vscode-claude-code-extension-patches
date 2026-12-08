@@ -6,52 +6,24 @@
 # waiting longer for git. And, because the app now does it: the webview half (retry
 # activateSessionFromServer, 2.1.278) and seeding the saved sessionID on
 # deserialize (a tab comes back after 27 idle minutes unpatched, 2.1.295).
-# The injected pieces are JS files under js/, filled via Get-InjectedJs - no JS
-# lives in the PowerShell. Every anchor captures the minified names; a missing
-# anchor just skips that sub-fix.
+#
+# The site is found in the syntax tree (sites.mjs): setupPanel's own message
+# listener, and its render of the panel, whose arguments the recovery replays.
+# Text anchors for it broke four times (2.1.295, 2.1.326, 2.1.331, 2.1.336),
+# every time over a statement added or wrapped beside it.
 function Invoke-Patch {
     param($Ctx)
 
     $js = Read-Text $Ctx.Js
     if ($js -match '/\* RELOADFIX \*/') { Write-Skip 'host reload fixes already patched'; return }
-    $applied = $false
 
-    # recovery: re-load an iframe that never started (runtime: js/blank-iframe-recovery.js)
-    # The trailing `{` is what separates the definition from the call sites, which
-    # pass expressions rather than bare identifiers. Only the panel's name is
-    # taken from the signature; the parameter list has grown twice (a fifth entry
-    # in 2.1.278, a sixth with a default `=!1` in 2.1.294), so the rest is skipped.
-    $sig = [regex]::Match($js, 'setupPanel\(([\w$]+)(?:,[\w$]+(?:=[\w$!.]+)?)+\)\{')
-    if ($sig.Success) {
-        # The captured name is spliced back into a regex, so it must be escaped:
-        # the minifier uses `$` as an identifier, and an unescaped `$` is an
-        # end-of-string anchor.
-        $pe = [regex]::Escape($sig.Groups[1].Value)
-        # setupPanel's own render of this panel, arguments and all. The recovery
-        # replays exactly that call rather than rebuilding it from parameter
-        # positions: getHtmlForWebview went from four arguments here to seven.
-        $html = [regex]::Match($js.Substring($sig.Index, [Math]::Min(2000, $js.Length - $sig.Index)),
-            $pe + '\.webview\.html=this\.getHtmlForWebview\(([^;()]+)\);')
-        # Between the message listener and the view-state listener. Both ends kept
-        # to their shape rather than their contents: the listener's disposables
-        # argument went from `this.disposables` to a local array in 2.1.278, the
-        # `let` line between them has gained and lost declarations twice, and in
-        # 2.1.327 the listener's arrow got wrapped in a call (`Me((h)=>{...})`),
-        # whose closing paren is optional here. In 2.1.331 setupPanel started
-        # returning the view-state listener's statement (`return <pe>.onDid...`),
-        # so the `return` is optional too; it stays on its side of the insertion.
-        $rx2 = '([\w$]+\?\.fromClient\([\w$]+\)\}\)?,null,[\w$.]+\);)(let [\w$]+=[^;]{0,200};(?:return )?' + $pe + '\.onDidChangeViewState)'
-        if ($html.Success -and $js -match $rx2) {
-            $rec = Get-InjectedJs (Join-Path $PSScriptRoot 'js/blank-iframe-recovery.js') ([ordered]@{
-                '__PE__' = $sig.Groups[1].Value; '__HTML_ARGS__' = $html.Groups[1].Value
-            })
-            # Literal text from the bundle goes into a replacement string: a `$`
-            # in it must not read as a group reference.
-            $js = [regex]::Replace($js, $rx2, ('${1}' + $rec.Replace('$', '$$') + '${2}'))
-            $applied = $true; Write-Ok 'blank-iframe recovery'
-        } elseif (-not $html.Success) { Write-Miss 'setupPanel render call not found'
-        } else { Write-Miss 'setupPanel view-state anchor not found' }
-    } else { Write-Miss 'setupPanel signature not found' }
-
-    if ($applied) { Write-Text $Ctx.Js ("/* RELOADFIX */`n" + $js) }
+    $s = Get-Site $Ctx 'reload-restore/listener'
+    if (-not $s) { return }
+    $rec = Get-InjectedJs (Join-Path $PSScriptRoot 'js/blank-iframe-recovery.js') ([ordered]@{
+        '__PE__' = $s.panel; '__HTML_ARGS__' = $s.htmlArgs
+    })
+    $js = Set-SiteEdit $js $s.after $rec
+    if ($null -eq $js) { Write-Miss 'setupPanel listener: its text changed before this patch ran'; return }
+    Write-Text $Ctx.Js ("/* RELOADFIX */`n" + $js)
+    Write-Ok 'blank-iframe recovery'
 }

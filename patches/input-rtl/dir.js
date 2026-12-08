@@ -12,7 +12,7 @@
      Now it listens to the shared observer (lib/js/ccWatch.js) and only looks
      inside what the app just added: the composer arrives as an added node, so a
      batch that added nothing it could be never touches the document at all. */
-  var SEL = ".__MSGINPUT__:not([dir]),.__MIRROR__:not([dir])";
+  var SEL = ".{{messageInput@mentionMirror}}:not([dir]),.{{mentionMirror@messageInput}}:not([dir])";
 
   function mark(el) {
     window.__ccDom.setAttr(el, "dir", "auto");

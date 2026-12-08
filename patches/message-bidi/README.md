@@ -1,7 +1,7 @@
 # Message bidi
 
 **Type:** bug fix
-**Touches:** `webview/index.css`, `extension.js`
+**Touches:** `webview/index.css`, `webview/cc-panel.html`
 **Guard marker:** `/* MSGBIDI */` (both files)
 
 A Hebrew answer whose **first word is English** rendered left-to-right: the Latin
@@ -110,5 +110,5 @@ literal `\uXXXX` string before rendering, so direction cannot be nudged from the
 itself - see the `CLAUDE.md` conventions.
 
 Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`).
-Idempotent and fail-safe: if its anchor isn't found it skips instead of corrupting
-anything.
+Idempotent and fail-safe: a stylesheet rule whose app class is gone is left out,
+and a script with no slot to load from is skipped instead of corrupting anything.

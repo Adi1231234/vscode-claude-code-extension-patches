@@ -3,7 +3,7 @@
 #
 # The files themselves are recorded by the Adi Tools helper (adi-tools,
 # resources/createdFiles) into a shared per-chat ledger; this patch only reads
-# that ledger and draws the panel. Two coupled edits, every anchor resolved
+# that ledger and draws the panel. Two coupled edits, every site resolved
 # before a byte is written:
 #
 #   webview/index.js  the runtime (shared lib/js + runtime/*) prepended, and the
@@ -25,18 +25,14 @@ function Invoke-Patch {
         Write-Skip 'already patched'; return
     }
 
-    # (1) The header icon group: the same signature panel-restart-button uses - a
-    # zero-width lookahead on the Session history + New session buttons - so we
-    # capture the app's jsx factory and its icon-button component without
-    # consuming or retyping anything. Insert our button right before it.
-    $rxBtn = '(?=([\w$]+)\(([\w$]+),\{ref:[\w$]+,ariaLabel:"Session history",iconSize:20,.{0,60}?\}\),' +
-             '\1\(\2,\{ariaLabel:"New session",iconSize:20,onClick:\(\)=>\{' +
-             'if\(!([\w$]+)\.startNewConversationTab\(\)\)([\w$]+)\.createSession\(\)\})'
-    $btn = Find-NearLiteral $wc 'ariaLabel:"Session history",iconSize:20,' $rxBtn -Before 200 -After 600
-    if ($btn.Count -ne 1) { Write-Miss "header button anchor not found ($($btn.Count) matches)"; return }
+    # (1) The header's Session history button, shared with panel-restart-button
+    # (lib/sites/header.mjs): the app's jsx factory and its icon-button
+    # component, and the place before it, where our button goes.
+    $btn = Get-Site $Ctx 'lib-header/history'
+    if (-not $btn) { return }
 
     # (2) The host listener - resolved now, written only once (1) is good.
-    $hooked = Add-WebviewMessageHook $js (Join-Path $PSScriptRoot 'host/hook.js')
+    $hooked = Add-WebviewMessageHook $Ctx $js (Join-Path $PSScriptRoot 'host/hook.js')
     if (-not $hooked) { Write-Miss 'webview message listener not found'; return }
 
     # Shared webview runtimes (self-guarded, so re-including is a no-op), then our
@@ -49,8 +45,10 @@ function Invoke-Patch {
     $runtime = (($libs + $mine) | ForEach-Object { Read-Text $_ }) -join "`n"
 
     $call = (Get-InjectedJs (Join-Path $PSScriptRoot 'runtime/button-call.js') ([ordered]@{
-        '__JSX__' = '${1}'; '__BUTTON__' = '${2}'
+        '__JSX__' = $btn.factory; '__BUTTON__' = $btn.button
     })).Trim()
+    $header = Set-SiteEdit $wc $btn.at $call
+    if ($null -eq $header) { Write-Miss 'the header changed before this patch ran'; return }
 
     # Each host part takes what the ones before it define, so they go in the order
     # host/load-order.json gives (the tests load them from the same list). They
@@ -60,7 +58,7 @@ function Invoke-Patch {
     $hostJs = ($hostOrder | ForEach-Object { Read-Text (Join-Path $PSScriptRoot "host/$_") }) -join "`n"
     $stub = Get-HostModuleStub $Ctx 'created-files' $hostJs.Trim()
 
-    Write-Text $Ctx.WebJs ("/* CREATEDFILES */`n" + $runtime + "`n" + (Set-MatchText $wc $btn[0] $btn[0].Result($call)))
+    Write-Text $Ctx.WebJs ("/* CREATEDFILES */`n" + $runtime + "`n" + $header)
     Write-Text $Ctx.Js ("/* CREATEDFILESHOST */`n" + $stub + "`n" + $hooked)
     Write-Ok 'created-files icon + dialog in the panel header'
 

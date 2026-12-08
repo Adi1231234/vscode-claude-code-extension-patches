@@ -1,1 +1,1 @@
-__ccSettingsGear(__JSX__, __SESSION__, __CSS__),
+,__ccSettingsGear(__JSX__, __SESSION__, __CSS__)

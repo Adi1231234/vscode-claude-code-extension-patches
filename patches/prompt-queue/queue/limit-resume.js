@@ -19,20 +19,25 @@
      With the setting off, the session limit only parks the queue, as a Stop
      does, and adds nothing.
 
-     All on the run's end, like a stop from elsewhere (stop-pause.js): the busy
-     callback is a microtask and the pass that would flush is a timer, so the
-     queue is held before it can send. The first value after a switch of
-     conversation is no run's end. */
+     The item, its setting and its veto are shared with a lost connection
+     (network-retry.js, kinds "network" and "netplay"); which one a run's end
+     calls for is decided in run-end.js. */
   var RESUME_TEXT = "continue";
   var RESUME_AFTER_MS = 60000;   /* past the reset, so "continue" does not race it */
+
+  /* The switch in Settings that lets each kind go by itself. */
+  var RESUME_SETTING = {
+    reset: { name: "resumeAfterLimit", label: "continue after the session limit" },
+    network: { name: "retryAfterNetwork", label: "try again after a lost connection" }
+  };
 
   /* Read when it is needed, from the settings dialog's store (panel-settings
      exports it). Without that patch there is no switch to turn it off, so it
      is on - the default the switch has too. */
-  function resumeAllowed() {
+  function settingOn(name) {
     try {
       var s = window.__ccSettings;
-      return s && typeof s.get === "function" ? s.get("resumeAfterLimit") !== false : true;
+      return s && typeof s.get === "function" ? s.get(name) !== false : true;
     } catch (e) {
       return true;
     }
@@ -43,13 +48,13 @@
     return null;
   }
 
-  /* One continue at most, of either kind: a second refusal re-uses it. Says
+  /* One such item at most, of any kind: a second refusal re-uses it. Says
      whether anything of the person's own was waiting besides it. */
-  function placeResume(kind) {
+  function placeResume(kind, text) {
     var it = resumeItem();
     var theirs = Q.some(function (x) { return !x.resume && !isParked(x); });
     if (!it) {
-      it = { id: ++idc, text: RESUME_TEXT, files: [] };
+      it = { id: ++idc, text: text || RESUME_TEXT, files: [] };
       var lane = laneItems();
       Q.splice(lane.length ? Q.indexOf(lane[0]) : Q.length, 0, it);
     }
@@ -57,67 +62,40 @@
     return { it: it, theirs: theirs };
   }
 
-  /* If nothing of the person's was waiting, a pause has nothing to hold and
-     is lifted, or the continue would sit behind it; a pause over their own
-     items stays theirs. */
-  function resumeAtReset() {
-    var p = placeResume("reset");
+  /* Timed and holding the lane. If nothing of the person's was waiting, a
+     pause has nothing to hold and is lifted, or the item would sit behind it;
+     a pause over their own items stays theirs. */
+  function placeTimed(kind, text, at) {
+    var p = placeResume(kind, text);
     if (!p.theirs) paused = false;
-    setSchedule(p.it, "time", limit.until + RESUME_AFTER_MS, 0, true);   /* renders */
-    ccLog("queue", "the turn ended on the " + limitText() + " - continue at " + fmtClock(p.it.at), "n=" + Q.length);
+    setSchedule(p.it, "time", at, 0, true);   /* renders */
+    return p.it;
+  }
+
+  /* First in line, behind a pause: goes when the person presses Play. */
+  function placeOnPlay(kind, text) {
+    var p = placeResume(kind, text);
+    paused = true;
+    setSchedule(p.it, "queue");   /* renders */
+    return p.it;
+  }
+
+  function resumeAtReset() {
+    var it = placeTimed("reset", RESUME_TEXT, limit.until + RESUME_AFTER_MS);
+    ccLog("queue", "the turn ended on the " + limitText() + " - continue at " + fmtClock(it.at), "n=" + Q.length);
   }
 
   function resumeOnPlay() {
-    var p = placeResume("play");
-    paused = true;
-    setSchedule(p.it, "queue");   /* renders */
+    placeOnPlay("play", RESUME_TEXT);
     ccLog("queue", "the turn ended on the " + limitText() + " - queue parked, continue first on play", "n=" + Q.length);
   }
 
-  function parkOnLimit() {
+  /* Without its item: holds the queue as a Stop does. */
+  function parkFor(why) {
     if (paused || !Q.length) return;
     paused = true;
     render();
-    ccLog("queue", "the turn ended on the " + limitText() + " - queue parked (continue is off in Settings)", "n=" + Q.length);
-  }
-
-  /* Only a run whose own result was the 429 (usage-limit.js) was refused: a
-     local command ending while the limit still holds was not, and must
-     neither move the continue nor park anything. Any other run is asked
-     whether it went through instead. */
-  var resumeRunMark = null;
-  function watchUsageLimit() {
-    var S = sessionPush();   /* env-*.js */
-    if (watchUsageLimit.on || !S) return;
-    watchUsageLimit.on = 1;
-    S.on("busy", function (busy, store, initial) {
-      if (busy || initial) {
-        runRefused = false;
-        resumeRunMark = busy && !initial && window.__ccReply ? window.__ccReply.mark(store) : null;
-        return;
-      }
-      var refused = runRefused, mark = resumeRunMark;
-      runRefused = false;
-      resumeRunMark = null;
-      if (!refused) tookOver(mark, store);
-      else if (limitForRefusal(Date.now()).type !== "five_hour") resumeOnPlay();
-      else if (resumeAllowed()) resumeAtReset();
-      else parkOnLimit();
-    });
-  }
-
-  /* A run of the person's own went through while the continue waited - a
-     prompt they sent, or Send now: they took over, and "continue" would only
-     repeat them, so it goes. "Went through" is a model answering in that run
-     (lib/js/ccReply.js), never an "allowed" frame: a side call on another
-     model can come back allowed while the main one is refused - measured, a
-     cheap call let through a second after the refusal dropped the continue. */
-  function tookOver(mark, store) {
-    var it = resumeItem(), r = mark && window.__ccReply ? window.__ccReply.since(mark, store) : null;
-    if (!it || isDue(it) || !r || !r.answered) return;
-    Q.splice(Q.indexOf(it), 1);
-    render();
-    ccLog("queue", "a run went through before the continue was due - somebody took over, dropped it", "n=" + Q.length);
+    ccLog("queue", "the turn ended " + why + " - queue parked", "n=" + Q.length);
   }
 
   /* Asked by flush just before it sends: may this item go? While a "reset"
@@ -129,18 +107,19 @@
      nothing, and a "play" one waits behind the pause, which holds it all. */
   function holdForResume(it) {
     if (!it) return false;
-    if (it.resume) return it.resume === "reset" && vetoResume(it);
+    if (it.resume) return vetoResume(it);
     var r = resumeItem();
     return !!r && r.resume === "reset" && !isParked(r) && !isDue(r) && limitInForce(Date.now());
   }
 
-  /* Turned off in Settings after it was scheduled: the continue goes, and the
-     queue parks as it would have without the setting. */
+  /* Its switch turned off in Settings after it was placed: the item goes, and
+     the queue parks as it would have without the setting. */
   function vetoResume(it) {
-    if (resumeAllowed()) return false;
+    var s = RESUME_SETTING[it.resume];
+    if (!s || settingOn(s.name)) return false;
     Q.splice(Q.indexOf(it), 1);
     if (Q.some(function (x) { return !isParked(x); })) paused = true;
     render();
-    ccLog("queue", "continue after the session limit is off in Settings - dropped it", "n=" + Q.length);
+    ccLog("queue", s.label + " is off in Settings - dropped it", "n=" + Q.length);
     return true;
   }

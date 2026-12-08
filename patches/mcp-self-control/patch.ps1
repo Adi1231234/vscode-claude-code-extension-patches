@@ -11,6 +11,10 @@
 #       2.1.301 / 2.1.306) can be one of the launch's own locals
 #   (3) host/tools.js prepended; the hand-over becomes "register the app's tools,
 #       then ours" (host/call.js)
+# (1) and (2) are found in the syntax tree (sites.mjs): the hand-over by the
+# method it calls, the channel id as the one name launchClaude asks
+# this.channels.get for (a log line's wording named it until 2.1.334 moved the
+# send that used to), the schema by the "getDiagnostics" tool name.
 function Invoke-Patch {
     param($Ctx)
 
@@ -18,30 +22,17 @@ function Invoke-Patch {
     $js = Read-Text $Ctx.Js
     if ($js.Contains('/* MCPSELFCONTROL */')) { Write-Skip 'already patched'; return }
 
-    # 1: everything up to the hand-over  2: the chat's channel id  3: the server
-    $rxLaunch = '(channelId:([\w$]+),filePath:[\w$]+,oldContent:[\s\S]{0,800}?)' +
-                '\(([\w$]+)\)=>this\.registerVSCodeMcpServerTools\(\3\)'
-    # 1: up to the schema's first field  2: z.string, spelled `qe` or `$1.string`
-    $rxString = '(registerTool\([\w$]+,\{description:[\w$]+,inputSchema:\{uri:)([\w$]+(?:\.string)?)\(\)(?=\.optional\(\))'
-
-    $mLaunch = [regex]::Matches($js, $rxLaunch)
-    $mString = [regex]::Matches($js, $rxString)
-    if ($mLaunch.Count -ne 1) { Write-Miss "claude-vscode server hand-over matched $($mLaunch.Count) times, expected 1"; return }
-    if ($mString.Count -ne 1) { Write-Miss "getDiagnostics zod schema matched $($mString.Count) times, expected 1"; return }
-    $l = $mLaunch[0].Groups
-    $zod = $mString[0].Groups[2].Value
-
+    $launch = Get-Site $Ctx 'mcp-self-control/launch'
+    $zod = Get-Site $Ctx 'mcp-self-control/zod'
+    if (-not $launch -or -not $zod) { return }
     $call = (Get-InjectedJs (Join-Path $PSScriptRoot 'host/call.js') ([ordered]@{
-        '__ARG__' = $l[3].Value; '__CHANNEL__' = $l[2].Value
+        '__ARG__' = $launch.arg; '__CHANNEL__' = $launch.channel
     })).Trim()
-    $js = Set-MatchText $js $mLaunch[0] ($l[1].Value + $call)
-
-    # Matched again: the launch edit above moved everything after it.
-    $s = [regex]::Match($js, $rxString)
-    $keep = (Get-InjectedJs (Join-Path $PSScriptRoot 'host/zod.js') @{ '__ZOD__' = $zod }).Trim()
-    $js = Set-MatchText $js $s ($s.Groups[1].Value + $keep)
+    $keep = (Get-InjectedJs (Join-Path $PSScriptRoot 'host/zod.js') @{ '__ZOD__' = $zod.zod }).Trim()
+    $js = Set-SiteEdits $js @(@{ Edit = $launch.at; New = $call }, @{ Edit = $zod.at; New = $keep })
+    if ($null -eq $js) { Write-Miss 'the claude-vscode hand-over or the getDiagnostics schema changed before this patch ran'; return }
 
     $tools = (Read-Text (Join-Path $PSScriptRoot 'host/tools.js')).Trim()
     Write-Text $Ctx.Js ("/* MCPSELFCONTROL */`n" + $tools + "`n" + $js)
-    Write-Ok "mcp_server_status + reconnect_mcp_server on claude-vscode (channel: $($l[2].Value), zod: $zod)"
+    Write-Ok "mcp_server_status + reconnect_mcp_server on claude-vscode (channel: $($launch.channel), zod: $($zod.zod))"
 }

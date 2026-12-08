@@ -18,7 +18,7 @@
 
      Sections: counting (here), then apply + observer. */
 
-  var MD = ".__MD__";                                        /* root_<hash> - one rendered message */
+  var MD = ".{{root@codeBlockWrapper}}";                                        /* root_<hash> - one rendered message */
   var BLOCKS = "p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th";    /* exactly what the app marks plaintext */
   var SKIP = "code,pre";                                     /* terminology, and forced LTR anyway */
   var RTL_SHARE = 0.4;

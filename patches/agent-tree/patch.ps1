@@ -2,22 +2,17 @@
 # the conversation's agents and their background tasks; picking one swaps the
 # conversation view for that agent's transcript while the chat keeps running.
 #
-# Three edits to webview/index.js, every anchor resolved before a byte is written:
+# Three edits to webview/index.js, every site found before a byte is written:
 #   1. the dialog's render site (`open && <AgentMap/>`) is removed from the chat
 #      column ...
 #   2. ... and rendered always, with its open flag, as the first child of the
 #      chat view's root row - so the sidebar sits beside the chat, not over it;
 #   3. the dialog's own component hands its props to ours, with the app's own
 #      pieces (status dot, tree builder, transcript view, ...) in a kit.
-. (Join-Path $PSScriptRoot 'anchors.ps1')
-
-function Find-AgentTreeSite {
-    param([string]$Text, [string]$Name)
-    $a = $script:AgentTreeAnchors[$Name]
-    $m = Find-NearLiteral $Text $a.Literal $a.Pattern -Before $a.Before -After $a.After
-    if ($m.Count -ne 1) { Write-Miss "$Name anchor not found ($($m.Count) matches)"; return $null }
-    return $m[0]
-}
+# The sites are found in the syntax tree (sites.mjs, sites/*.mjs), by the props
+# each component takes and the keys of what it builds.
+$script:AgentTreeSites = @('mapCall', 'layout', 'mapBody', 'withParents', 'mainRow', 'agentRow', 'transcript',
+    'agentMeta', 'taskRow', 'taskOut', 'owner', 'labels')
 
 function Invoke-Patch {
     param($Ctx)
@@ -26,39 +21,35 @@ function Invoke-Patch {
     $wc = Read-Text $Ctx.WebJs
     if ($wc.Contains('/* AGENTTREE */')) { Write-Skip 'already patched'; return }
 
-    $site = @{}
-    foreach ($name in $script:AgentTreeAnchors.Keys) {
-        $site[$name] = Find-AgentTreeSite $wc $name
-        if (-not $site[$name]) { return }
+    $s = @{}
+    foreach ($name in $script:AgentTreeSites) {
+        $s[$name] = Get-Site $Ctx "agent-tree/$name"
+        if (-not $s[$name]) { return }
     }
-    $g = { param($n, $k) $site[$n].Groups[$k].Value }
 
     $layoutCall = Get-InjectedJs (Join-Path $PSScriptRoot 'runtime/layout-call.js') ([ordered]@{
-        '__SETOPEN__' = & $g mapCall 7; '__OPEN__' = & $g mapCall 1; '__JSX__' = & $g mapCall 2
-        '__MAP__' = & $g mapCall 3; '__SESSION__' = & $g mapCall 4; '__CONTEXT__' = & $g mapCall 5
-        '__ROW__' = & $g mapCall 6
+        '__SETOPEN__' = $s.mapCall.setOpen; '__OPEN__' = $s.mapCall.open; '__JSX__' = $s.mapCall.jsx
+        '__MAP__' = $s.mapCall.map; '__SESSION__' = $s.mapCall.session; '__CONTEXT__' = $s.mapCall.context
+        '__ROW__' = $s.mapCall.row
     })
     $kitCall = Get-InjectedJs (Join-Path $PSScriptRoot 'runtime/kit-call.js') ([ordered]@{
-        '__JSX__' = & $g mainRow 1; '__TRACK__' = & $g mapBody 1; '__USESTATE__' = & $g mapBody 2
-        '__WAITING__' = & $g mapBody 3; '__USEMEMO__' = & $g mapBody 4; '__BUILDTREE__' = & $g mapBody 5
-        '__WITHPARENTS__' = & $g withParents 1
-        '__STATUS__' = & $g agentRow 2; '__LIST__' = & $g agentRow 4; '__DOTSTATE__' = & $g agentRow 6
-        '__DOT__' = & $g agentRow 5; '__LABELS__' = & $g labels 1; '__TRANSCRIPT__' = & $g transcript 1
-        '__AGENTTIME__' = & $g agentMeta 1; '__TASKLABEL__' = & $g taskRow 1; '__TASKTIME__' = & $g taskRow 2
-        '__TASKOUTPUT__' = & $g taskOut 1; '__OWNER__' = & $g owner 1
+        '__JSX__' = $s.mainRow.jsx; '__TRACK__' = $s.mapBody.track; '__USESTATE__' = $s.mapBody.useState
+        '__WAITING__' = $s.mapBody.waiting; '__USEMEMO__' = $s.mapBody.useMemo; '__BUILDTREE__' = $s.mapBody.buildTree
+        '__WITHPARENTS__' = $s.withParents.fn
+        '__STATUS__' = $s.agentRow.status; '__LIST__' = $s.agentRow.list; '__DOTSTATE__' = $s.agentRow.dotState
+        '__DOT__' = $s.agentRow.dot; '__LABELS__' = $s.labels.table; '__TRANSCRIPT__' = $s.transcript.view
+        '__AGENTTIME__' = $s.agentMeta.fn; '__TASKLABEL__' = $s.taskRow.label; '__TASKTIME__' = $s.taskRow.time
+        '__TASKOUTPUT__' = $s.taskOut.view; '__OWNER__' = $s.owner.fn
     })
 
-    # Splice from the end of the file backwards, so each index is still true.
-    # The kit goes in right after the dialog component's opening brace.
-    $edits = @(
-        @{ At = $site.mapCall.Index; Len = $site.mapCall.Length; Text = '' }
-        @{ At = $site.layout.Index + $site.layout.Length; Len = 0; Text = $layoutCall.Trim() }
-        @{ At = $site.mapBody.Groups['body'].Index; Len = 0; Text = $kitCall.Trim() }
+    # The render site goes, the sidebar goes in as the root row's first child,
+    # and the kit right after the dialog component's opening brace.
+    $out = Set-SiteEdits $wc @(
+        @{ Edit = $s.mapCall.at; New = '' }
+        @{ Edit = $s.layout.at; New = $layoutCall.Trim() }
+        @{ Edit = $s.mapBody.at; New = $kitCall.Trim() }
     )
-    $out = $wc
-    foreach ($e in ($edits | Sort-Object { $_.At } -Descending)) {
-        $out = $out.Substring(0, $e.At) + $e.Text + $out.Substring($e.At + $e.Len)
-    }
+    if ($null -eq $out) { Write-Miss 'an agent-tree site changed before this patch ran'; return }
 
     # Who the message box talks to (lib/js/ccTarget.js) is shared with
     # agent-input and prompt-queue, and placing in the panel's zoom

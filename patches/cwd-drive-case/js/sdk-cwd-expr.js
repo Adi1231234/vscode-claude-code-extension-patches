@@ -1,1 +1,1 @@
-{cwd:globalThis.__ccDriveCase(__V1__),
+globalThis.__ccDriveCase(__V1__)

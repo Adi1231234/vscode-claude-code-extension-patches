@@ -8,7 +8,7 @@ The extension host runs with `ELECTRON_RUN_AS_NODE=1` - it is upstream VS Code b
 
 *Proof it is upstream:* stock VS Code's own bundle branches on it (`out/bootstrap-fork.js`: `process.env.ELECTRON_RUN_AS_NODE || process.versions.electron`) and, when the ext host forks a child itself, explicitly passes `execArgv: ["-e", "delete process.env.ELECTRON_RUN_AS_NODE;require(process.argv[1])"]` (`out/vs/workbench/api/node/extensionHostProcess.js`) - i.e. upstream knows the flag is in the ext-host env and strips it for its own children. The extension's env-building sites are the ones that don't.
 
-Strips it at each construction site (each site optional). The authored replacement JS lives in `js/` (`delete-flag.js`, `env-object.js`, and the shared `spread-merge.js` used by both spread sites); `patch.ps1` holds only the search anchors + load/write - no JS inline.
+Strips it at each construction site (each site optional). Since 2.1.339 upstream deletes the flag itself in the `environmentVariables` builder (a clean copy of `process.env` it then extends); there the run says so and leaves the site alone, and the other sites are still ours. The authored replacement JS lives in `js/` (`delete-flag.js`, `env-object.js`, and the shared `spread-merge.js` used by both spread sites); `sites.mjs` finds the sites in the syntax tree (by what each env is made of), `patch.ps1` only loads and writes - no JS inline.
 
 ## Measuring it (`Read-ProcEnv.ps1`)
 
@@ -24,4 +24,4 @@ Measured on **VS Code**, same version, same spawn, only the patch differing:
 - unpatched `2.1.227` -> 80 vars, `ELECTRON_RUN_AS_NODE=1` **present** in the CLI process;
 - patched `2.1.229` -> 78 vars, flag **absent**.
 
-Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`). Idempotent and fail-safe: if its anchor isn't found it skips instead of corrupting anything.
+Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`). Idempotent and fail-safe: if one of its sites isn't found it skips that site instead of corrupting anything.

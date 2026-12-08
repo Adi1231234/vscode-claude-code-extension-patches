@@ -6,7 +6,12 @@
      (desktop/patches/prompt-queue/host/env-desktop.js is the Claude Desktop
      app's). */
   var BUSY = "Queue another message";   /* the composer's placeholder mid-turn */
-  var PVH = "__PVHASH__";               /* the app's image-preview module hash */
+
+  /* What the app's own "Try again" button sends after a lost connection,
+     found in the bundle (sites.mjs: prompt-queue/tryAgain) and filled in by
+     patch.ps1; null when it was not found (network-retry.js then does
+     nothing of its own). */
+  var TRY_AGAIN_TEXT = __TRY_AGAIN_TEXT__;
 
   /* This lane's composer, store and pushes, and where it publishes its
      surfaces for other patches - all answered by its host (queue/lanes.js):
@@ -103,6 +108,6 @@
 
   /* The image preview borrows the app's own preview styles. */
   var PREVIEW = {
-    overlay: "previewOverlay_" + PVH, box: "previewContainer_" + PVH,
-    image: "previewImage_" + PVH, close: "previewCloseButton_" + PVH
+    overlay: "{{previewOverlay}}", box: "{{previewContainer@previewOverlay}}",
+    image: "{{previewImage@previewOverlay}}", close: "{{previewCloseButton@previewOverlay}}"
   };

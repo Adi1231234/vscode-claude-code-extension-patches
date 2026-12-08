@@ -4,7 +4,7 @@
 # panel the title is squeezed to nothing and then "+" runs out past the frame.
 # This patch folds the header's secondary buttons, one at a time, into a
 # "More actions" button right before "+", so the title, the power button and
-# "+" always stay. Every anchor is resolved before a byte is written.
+# "+" always stay. Every site is resolved before a byte is written.
 #
 #   (1) webview/index.js - the runtime (shared lib/js + runtime/*) prepended,
 #       and the overflow button rendered right before New session
@@ -16,14 +16,11 @@ function Invoke-Patch {
     $wc = Read-Text $Ctx.WebJs
     if ($wc.Contains('/* HEADERFIT */')) { Write-Skip 'already patched'; return }
 
-    # (1) <jsx>(<icon button>,{ariaLabel:"New session",iconSize:20,onClick:()=>{
-    #       if(!<ctx>.startNewConversationTab())<store>.createSession()}
-    # Zero-width: it only finds the header's last button and captures the jsx
-    # factory and the icon-button component; nothing is consumed or retyped.
-    $rx = '(?=([\w$]+)\(([\w$]+),\{ariaLabel:"New session",iconSize:20,onClick:\(\)=>\{' +
-          'if\(!([\w$]+)\.startNewConversationTab\(\)\)([\w$]+)\.createSession\(\)\})'
-    $at = Find-NearLiteral $wc 'ariaLabel:"New session",iconSize:20,' $rx -Before 60 -After 200
-    if ($at.Count -ne 1) { Write-Miss "New session button anchor not found ($($at.Count) matches)"; return }
+    # (1) The header's last button, New session (lib/sites/header.mjs): the jsx
+    # factory and the icon-button component it is drawn with, and the place
+    # before it; nothing is consumed or retyped.
+    $at = Get-Site $Ctx 'lib-header/newSession'
+    if (-not $at) { return }
 
     # The app's classes the runtime and the stylesheet name, filled in now so a
     # miss writes nothing at all (lib/CssModules.ps1).
@@ -35,9 +32,11 @@ function Invoke-Patch {
     if ($missing) { Write-Miss "no single app class for $($missing -join ', ')"; return }
 
     $call = (Get-InjectedJs (Join-Path $PSScriptRoot 'sites/more.js') ([ordered]@{
-        '__JSX__' = '${1}'; '__BTN__' = '${2}'
+        '__JSX__' = $at.jsx; '__BTN__' = $at.button
     })).Trim()
-    Write-Text $Ctx.WebJs ("/* HEADERFIT */`n" + $runtime.Text + "`n" + (Set-MatchText $wc $at[0] $at[0].Result($call)))
+    $header = Set-SiteEdit $wc $at.at $call
+    if ($null -eq $header) { Write-Miss 'the header changed before this patch ran'; return }
+    Write-Text $Ctx.WebJs ("/* HEADERFIT */`n" + $runtime.Text + "`n" + $header)
     Write-Ok 'header items fold into a More actions button before New session'
 
     # (2) The shared menu's stylesheet, which otherwise arrives only with created-files.

@@ -29,6 +29,11 @@ var __ccSettingsOptions = [
         name: "resumeAfterLimit",
         label: "Continue after the session limit",
         detail: "When the 5-hour limit stops Claude, it continues by itself a minute after the limit resets, and the queue goes on after it."
+    },
+    {
+        name: "retryAfterNetwork",
+        label: "Try again after a lost connection",
+        detail: "When Claude can't reach the server, it presses Try again by itself: after 30 seconds, then every 5 minutes for up to 24 hours. The queue waits behind it."
     }
 ];
 

@@ -57,8 +57,8 @@ The set the mitigation covers is not uniform:
 
 So the patch inserts one `.replace()` **before** the mitigation that removes the three
 implicit marks, and leaves the app's own class - whatever it holds in this version -
-to escape everything else. The mitigation's regex is re-emitted from the capture
-group rather than restated, so a version that adds a character to it keeps that
+to escape everything else. The app's class is left as it is, so a version that adds
+a character to it keeps that
 character escaped.
 
 Result: a stray mark disappears silently, an override or isolate is still surfaced as
@@ -72,37 +72,31 @@ the W3C guidance quoted in that README. A mark that survived would be a second,
 competing direction mechanism operating one character at a time - the per-block
 heuristic failure that patch exists to remove.
 
-## Anchor
+## Site
 
-Only the two ends of the site are matched:
+Found in the syntax tree (`sites.mjs`), by what the site does: the one
+`.replace(<rx>, <callback>)` whose callback prints a character as escape text (a
+template that opens with `\u`), and the declaration of `<rx>`, a regex literal.
+The marks' class goes in before that declaration, and `.replace(<marks>, "")`
+right after the `.replace()`'s receiver. The query keys on none of these:
 
-```
-var <rx>=/[...]/g;  <up to 200 chars>  <recv>.replace(<rx>,(<c>)=> ... codePointAt
-```
+- no literal `\u` sequence of the class, so a change to it does not move it - and
+  it does change: 2.1.227 covers `U+200E` onwards, 2.1.241 added `U+061C`;
+- not the body that wraps the `.replace()`. The first version of this patch
+  matched that body as text (`function <fn>(<arg>){if(typeof <arg>==="string")return
+  <arg>.replace(<rx>,`) and went silent for eleven releases when **2.1.269
+  replaced the recursive body with a generic deep-map helper plus a callback**:
 
-the character class declared as a `var`, and the one `.replace()` that consumes it
-with an escaping callback. No literal `\u` sequence appears, so a change to the
-character class does not move it - and the class does change: 2.1.227 covers
-`U+200E` onwards, 2.1.241 added `U+061C`.
+  ```js
+  var iP0=/[؜‎‏‪-‮⁦-⁩]/g;
+  function q5($){return qD($,(J)=>J.replace(iP0,(Z)=>{return`\\u${...}`}))}
+  ```
 
-**What sits between the two ends is captured, not matched.** That is the lesson from
-the first version of this patch, which spelled the middle out
-(`function <fn>(<arg>){if(typeof <arg>==="string")return <arg>.replace(<rx>,`) and
-went silent for eleven releases when it changed. Bisected against the published
-win32-x64 bundles: **2.1.268 is the last version with the recursive body, 2.1.269
-replaced it with a generic deep-map helper plus a callback**, and the receiver in
-the `.replace()` stopped being the function's own parameter:
+  Nothing announced it. `apply.ps1` printed `[miss] bidi sanitiser not found` in a
+  sixty-line run and the panel simply went back to printing `‎`;
+- not how the callback reads the code point (2.1.334 swapped `codePointAt(0)` for
+  a helper) or whether its body is a block (up to 2.1.333) or an expression.
 
-```js
-var iP0=/[؜‎‏‪-‮⁦-⁩]/g;
-function q5($){return qD($,(J)=>J.replace(iP0,(Z)=>{return`\\u${...}`}))}
-function qD($,J,Z=!1){if(typeof $==="string")return J($);if(Array.isArray($))...}
-```
-
-Nothing announced it. `apply.ps1` printed `[miss] bidi sanitiser not found` in a
-sixty-line run and the panel simply went back to printing `‎`.
-
-Verified as exactly one match, parse-clean and behaviourally correct on 2.1.227,
-241, 250, 257, 260, 263, 265, 266, 267, 268, 269, 270, 272, 274, 277, 278 and 280 -
-both sides of the refactor. A version without the mitigation, or with more than one
-match, reports `[miss]` and is left untouched.
+The same class also feeds two display forms (`«U+...»`, `<U+...>`) whose callbacks
+print something else, so they are not the site. A version without the mitigation,
+or with more than one, reports `[miss]` and is left untouched.

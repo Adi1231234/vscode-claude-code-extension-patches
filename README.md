@@ -33,6 +33,8 @@ It downloads this repo to a temp folder, runs `apply.ps1`, and cleans up. **Idem
 
 **Every VS Code build at once.** It patches the newest `anthropic.claude-code-*` in each of `%USERPROFILE%\.vscode\extensions`, `.vscode-insiders` and `.vscode-oss` that has it installed; a build without the extension is just reported and skipped. Custom `--extensions-dir`? `./apply.ps1 -ExtensionsDir '<path>'`.
 
+**Keep the extension's current look.** From 2.1.334 the extension carries a second design ("New Look") that Anthropic turns on by a server-side experiment. With it on, the panel loads `webview/newLook.css` *instead of* `index.css`, and every style these patches add is gone. Until the patches support it, pin the current look in your user settings: `"claudeCode.newLook": false`.
+
 ## 🗂️ Layout
 
 Each feature / bug fix is a **self-contained folder** under `patches/`; the shared plumbing lives in `lib/` — so every patch does one thing and is easy to read or reuse.
@@ -105,6 +107,8 @@ Each links to its folder's README for the full root cause + proof.
 
 - 📐 [**Footer row runs out of the frame**](patches/footer-fit) - the app fits its footer with a ladder of stages that stops where *its own* buttons fit; the ~118px of buttons these patches add had no stage of their own, so in a narrow panel the permission-mode selector was squeezed to 0px and the send button pushed out of the frame. The ladder now goes on: the app's own narrow form (applied by the row, not by a viewport query that zoom blinds), then our buttons fold one by one into a "⋯" menu that is the twin of the app's "+", then the app's own status pills and "/" join them, and only below a 160px panel does the row wrap between its two halves. *Proof:* swept 700→130px in the lab, also at zoom 1.34 with Remote Control, agents and an open file - nothing leaves the frame at any width.
 
+- ⚠️ [**Patches that silently stopped applying**](patches/patch-report) - after an extension update, a patch whose anchor no longer matched was a line in a background console, and the install kept what did apply. 2.1.334 dropped 20 patches that way, unseen for days. The editor now names the patches that did not apply, with the version, until dismissed; and a daily check patches the newest published version and opens an issue when one breaks ([tools/upstream-check](tools/upstream-check)).
+
 - 💬 [**Footer tooltips cut off at the panel's edge**](patches/footer-tooltip-zoom) - the footer's tooltip measures its button in screen pixels and writes the result as a CSS length, which the zoom patch scales again, so at zoom 1.32 it landed 54-66px past the left edge. The measurements are now turned into the body's own pixels first. *Proof:* same button, same zoom in the lab: the tooltip's left edge at -33px (upstream's arithmetic) and at 0 with the fix.
 
 - ↔️ [**Bidi marks printed as text**](patches/bidi-mark-strip) — the webview's Trojan-Source mitigation rewrites every bidi control character into printable escape text, so an invisible RLM inside an answer is *shown* mid-sentence. The three implicit marks (ALM / LRM / RLM) are now dropped instead; the characters that can actually reorder a run are still escaped.
@@ -158,9 +162,9 @@ Injected logging at the decisive points on **both** sides of the webview boundar
 
 ## 🛡️ Safe by design
 
-- **Fail-safe** — a missing anchor **skips** instead of corrupting anything.
-- **Version-tolerant** — regexes capture the minified variable names.
-- **Idempotent** — re-running never double-applies.
+- **Fail-safe**: a place a patch cannot find is a `[miss]` and that patch writes nothing, instead of corrupting anything.
+- **Version-tolerant**: every place is found in the bundle's syntax tree by what the code does (a method's name, a protocol string, an object's keys), never by the text around it, and checked daily against the ten newest releases ([lib/ast](lib/ast/README.md)).
+- **Idempotent**: every run starts from the original bundles, so re-running never double-applies.
 - **No secrets, no hardcoded user paths** — everything derives from `%USERPROFILE%` / `os.homedir()`.
 
 ## 📄 License

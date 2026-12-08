@@ -15,9 +15,7 @@ function Invoke-Patch {
         (Join-Path $PSScriptRoot 'dir.js')
     )
     $script = ($parts | ForEach-Object { Read-Text $_ }) -join ''
-    $script = Expand-JsTokens $script ([ordered]@{
-        '__MSGINPUT__' = $Ctx.MessageInputClass
-        '__MIRROR__'   = $Ctx.MentionMirrorClass
-    })
+    $script = Expand-ScriptClasses $Ctx $script 'input-rtl'
+    if ($null -eq $script) { return }
     Add-PanelScript $Ctx $script '/* INPUTRTL */' 'input-rtl' -After @('/* ZOOM */')
 }

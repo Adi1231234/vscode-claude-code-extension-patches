@@ -32,58 +32,25 @@ function Find-ClaudeExtension {
         # The patches' panel scripts, read from disk beside index.js for every
         # panel built (lib/PanelScripts.ps1). Written by apply.ps1, not shipped.
         Panel              = Join-Path $latest.FullName "webview\cc-panel.html"
-        # sensible fallbacks; overwritten by detection below
-        Nonce              = 'B'
-        MessageInputClass  = 'messageInput_cKsPxg'
-        MentionMirrorClass = 'mentionMirror_cKsPxg'
-        PvHash             = 'vRjSkQ'
-        MsgHash            = '07S1Yg'
-        MsgActionBtnClass  = 'actionButton_v2CdxQ'
-        MdRootClass        = 'root_-a7MRw'
-        PillClass          = 'pill_jamplw'
-        # No fallback: footer-fit writes rules against it, and refuses without it.
-        FooterHash         = $null
-        AgentsPillClass    = $null
-        CacheHostClass     = $null
+        # Read off the original bundles once the run holds them
+        # (Set-BundleContext): $null until then, and $null if not found.
+        Nonce              = $null
         # Every CSS-module map in the webview bundle (lib/CssModules.ps1): what
         # {{key}} / {{key@within}} placeholders in injected CSS and JS resolve to.
         CssModules         = @()
+        Sites              = @{}
     }
-
-    if (Test-Path $ctx.Js) {
-        $js = [System.IO.File]::ReadAllText($ctx.Js)
-        if ($js -match 'nonce="\$\{([A-Za-z0-9_]+)\}"[^>]*src="\$\{[A-Za-z0-9_]+\}"[^>]*type="module"') { $ctx.Nonce = $matches[1] }
-        if ($js -match 'messageInput:"(messageInput_[a-zA-Z0-9]+)"') { $ctx.MessageInputClass = $matches[1] }
-        if ($js -match 'mentionMirror:"(mentionMirror_[a-zA-Z0-9]+)"') { $ctx.MentionMirrorClass = $matches[1] }
-    }
-    if (Test-Path $ctx.WebJs) {
-        $wc = [System.IO.File]::ReadAllText($ctx.WebJs)
-        if ($wc -match 'previewOverlay:"previewOverlay_([a-zA-Z0-9]+)"') { $ctx.PvHash = $matches[1] }
-        # The chat CSS module: messagesContainer_<h> is unique, and message_<h> /
-        # userMessageContainer_<h> share that same <h>.
-        if ($wc -match 'messagesContainer:"messagesContainer_([a-zA-Z0-9]+)"') { $ctx.MsgHash = $matches[1] }
-        # The round "Message actions" button beside a user bubble. Four modules
-        # define an actionButton_<h>; anchor on subtleVisible_<h>, unique to this one.
-        if ($wc -match 'subtleVisible:"subtleVisible_([a-zA-Z0-9]+)"') { $ctx.MsgActionBtnClass = "actionButton_$($matches[1])" }
-        $ctx.CssModules = Get-CssModules $wc
-        # The rendered-markdown block inside an assistant message. Anchored on the
-        # module's unique sibling key ("root" alone is far too common to match on).
-        if ($wc -match 'codeBlockWrapper:"codeBlockWrapper_([-a-zA-Z0-9]+)"') { $ctx.MdRootClass = "root_$($matches[1])" }
-        # The status pill in the input footer (Remote Control). Three modules
-        # define a `pill` key, so that one is useless on its own; `pillLink` is
-        # unique to this module and carries the same hash.
-        if ($wc -match 'pillLink:"pillLink_([a-zA-Z0-9]+)"') { $ctx.PillClass = "pill_$($matches[1])" }
-        # The input footer's module (footerButton, footerButtonPrimary, ...).
-        # inputFooterV2 is unique to it; every key in it carries the same hash.
-        if ($wc -match 'inputFooterV2:"inputFooterV2_([a-zA-Z0-9_-]+)"') { $ctx.FooterHash = $matches[1] }
-        # Two more status items in that row: the agents pill (its key is unique)
-        # and the prompt-cache clock, whose module is {indicator, host, cold} -
-        # `host` alone is defined by several modules, the trio by this one.
-        if ($wc -match 'agentsPill:"(agentsPill_[a-zA-Z0-9_-]+)"') { $ctx.AgentsPillClass = $matches[1] }
-        if ($wc -match 'indicator:"indicator_([a-zA-Z0-9_-]+)",host:"(host_\1)",cold:') { $ctx.CacheHostClass = $matches[2] }
-    }
-
     return $ctx
+}
+
+# What several patches need from the original bundles, read once (lib/sites/panel.mjs,
+# lib/sites/css.mjs): the panel script's nonce and every CSS-module map. A patch
+# names the app classes it needs as {{key}} / {{key@within}} in its own files
+# (lib/CssModules.ps1), so one that is not found is that patch's [miss].
+function Set-BundleContext {
+    param($Ctx)
+    if ($s = Get-Site $Ctx 'lib-panel/nonce') { $Ctx.Nonce = $s.nonce }
+    if ($site = Get-Site $Ctx 'lib-css/modules') { $Ctx.CssModules = Get-CssModules $site (Read-Text $Ctx.Css) }
 }
 
 # One $Ctx per VS Code build that has the extension installed (stable and

@@ -7,26 +7,23 @@
 # handed to the SDK query every panel session is launched through, so the
 # spelling the CLI records is the one Windows itself reports. See README.md.
 #
-# The site is every `{cwd:<value>,` of the launch options object, which ends in
-# `resume:<id>,canUseTool:` with no `;` before it. The value is captured, not
-# spelled out: up to 2.1.322 a variable, since 2.1.323 the workspace-trust
-# conditional (`T.viaProcessWrapper===!1&&w.kind==="trusted"?w.directory:b`). A
-# comma or a brace in it is a miss rather than a guess. 2.1.330 added a second,
-# conditional cwd to the same object (trust withheld), so one or two match. The
-# inserted expression lives in js/sdk-cwd-expr.js; __V1__ maps to the capture.
+# The sites are found in the syntax tree (sites.mjs): the cwd of the launch
+# options object (the one with `onUserDialog`), and of the withheld-trust start
+# folder spread into it (2.1.330+). Each value is wrapped as it is, whatever
+# expression it became (a variable up to 2.1.322, the trust conditional since).
+# The wrapper lives in js/sdk-cwd-expr.js; __V1__ is the value.
 function Invoke-Patch {
     param($Ctx)
     $js = Read-Text $Ctx.Js
     if ($js.Contains('/* CWDDRIVECASE */')) { Write-Skip 'already patched'; return }
 
-    $rxSdk = '\{cwd:([^,{}]+?),(?=[^;]{0,600}?resume:[\w$]+,canUseTool:)'
-    $sdk = ([regex]$rxSdk).Matches($js).Count
-    if ($sdk -lt 1 -or $sdk -gt 2) { Write-Miss "SDK launch cwd anchor matched $sdk times, expected 1 or 2"; return }
-
-    $sdkExpr = (Get-InjectedJs (Join-Path $PSScriptRoot 'js\sdk-cwd-expr.js') ([ordered]@{
-        '__V1__' = '${1}'
-    })).Trim()
-    $js = [regex]::Replace($js, $rxSdk, $sdkExpr)
+    $s = Get-Site $Ctx 'cwd-drive-case/cwds'
+    if (-not $s) { return }
+    $edits = foreach ($c in @($s)) {
+        @{ Edit = $c.at; New = (Get-InjectedJs (Join-Path $PSScriptRoot 'js\sdk-cwd-expr.js') @{ '__V1__' = $c.value }).Trim() }
+    }
+    $js = Set-SiteEdits $js @($edits)
+    if ($null -eq $js) { Write-Miss 'the launch cwd changed before this patch ran'; return }
 
     $helper = (Read-Text (Join-Path $PSScriptRoot 'js\drive-case.js')).Trim()
     Write-Text $Ctx.Js ("/* CWDDRIVECASE */`n" + $helper + "`n" + $js)

@@ -8,16 +8,29 @@
 # An app class is named as {{key}} / {{key@within}} and filled in from the
 # bundle's own CSS-module maps (lib/CssModules.ps1), so a hash is never written
 # down in a file that outlives the release that minted it - and never matched
-# by substring, which Blink cannot index. One that resolves to no class, or to
-# more than one, writes nothing. $Tokens expands __TOKEN__ placeholders too.
+# by substring, which Blink cannot index. A selector whose class resolves to no
+# class, or to more than one, is left out and reported as [part]; the rest of the
+# sheet is written (lib/CssRules.ps1). $Tokens expands __TOKEN__ placeholders too.
 function Add-StyleBlock {
     param($Ctx, [string]$CssPath, [string]$Guard, [string]$Label, $Tokens = @{})
     $css = Read-Text $Ctx.Css
     if ($css.Contains($Guard)) { Write-Skip "$Label already present"; return }
     $x = Expand-CssClasses $Ctx (Expand-JsTokens (Read-Text $CssPath) $Tokens) -Stylesheet
-    if ($x.Missing.Count) { Write-Miss "$($Label): no single app class for $($x.Missing -join ', ')"; return }
+    if ($x.Dropped -and -not $x.Kept) { Write-Miss "$($Label): no single app class for $($x.Missing -join ', ')"; return }
     Add-Text $Ctx.Css ("`r`n`r`n" + $x.Text)
+    if ($x.Dropped) { Write-Part "$($Label) appended without $($x.Dropped) selector(s): no single app class for $($x.Missing -join ', ')"; return }
     Write-Ok "$Label appended"
+}
+
+# Injected JS with its {{key}} / {{key@within}} app classes filled in, or $null
+# after a [miss] naming each that resolves to no class or to several. Unlike a
+# stylesheet, a script has no piece it can leave out: one missing class and the
+# patch writes nothing.
+function Expand-ScriptClasses {
+    param($Ctx, [string]$Script, [string]$Label)
+    $x = Expand-CssClasses $Ctx $Script
+    if ($x.Missing.Count) { Write-Miss "$($Label): no single app class for $($x.Missing -join ', ')"; return $null }
+    $x.Text
 }
 
 # The panel scripts (Add-PanelScript) are in lib/PanelScripts.ps1.
@@ -28,54 +41,28 @@ function Add-StyleBlock {
 # at the very top of each of them, ahead of the app's protocol switch - which
 # would otherwise log ours as unknown.
 #
-# The guard is inserted right after the arrow's `{`, and everything already
-# there is carried through untouched, so several patches can hook the same
-# listener and neither the order they run in nor the ones already installed
-# matter. $HookPath is a .js resource with three placeholders: __WV__ (the
-# view), __MSG__ (the message) and __COMMS__ (the comms object).
+# The listeners are found in the syntax tree (lib/sites/webview-hook.mjs): a
+# listener whose body hands the message to a comms object, its arrow wrapped in
+# a helper call or not (2.1.327 wrapped it). The guard goes right after the
+# arrow's `{`, and everything already there is carried through untouched, so
+# several patches can hook the same listener and neither the order they run in
+# nor the ones already installed matter. $HookPath is a .js resource with three
+# placeholders: __WV__ (the view), __MSG__ (the message) and __COMMS__ (the
+# comms object).
 #
-# Returns the new text, or $null when the listener shape is not found - callers
+# Returns the new text, or $null when the listeners are not found - callers
 # are expected to Write-Miss and leave the bundle alone.
 function Add-WebviewMessageHook {
-    param([string]$Js, [string]$HookPath)
-    # Two things about the gap between the listener's '{' and the ?.fromClient that
-    # identifies it as a chat surface, and both only bite once hooks are installed:
-    #
-    #   [\s\S] and not '.', because an installed hook carries its own multi-line
-    #   comment and '.' does not cross a newline in .NET. With three hooks in, the
-    #   dot form matched zero of the three chat surfaces and this one matches all
-    #   three - and the failure reads as version drift rather than as a regex that
-    #   cannot see past its own predecessors.
-    #
-    #   2000 and not 400, because each patch inserts at the top and pushes
-    #   fromClient further away; it was measured at +446 with three installed.
-    #
-    # The match stays lazy, so it still binds to the *nearest* fromClient and cannot
-    # reach into a neighbouring listener. The doc-preview surface has none within
-    # 20k and is still correctly excluded.
-    #
-    # The callback grew an optional wrapper across releases: 2.1.327 ships
-    # `onDidReceiveMessage(Me((c)=>{` where earlier it was `((c)=>{` directly - a
-    # generic listener helper around the arrow. It is matched as an optional
-    # `(?:[\w$]+\()?` so both shapes land, and the guard still goes right after
-    # the arrow's `{`, inside the body, wrapper or not. The anchoring literal is
-    # `onDidReceiveMessage(` (one paren) so it is found before either form.
-    #
-    # Found through the literal after the listener's name (lib/Anchor.ps1): a
-    # pass of this pattern over the whole bundle cost 1.2 s, twice per hook.
-    $rx = '(([\w$]+)\.webview\.onDidReceiveMessage\((?:[\w$]+\()?\(([\w$]+)\)=>\{)([\s\S]{0,2000}?([\w$]+)\?\.fromClient\(\3\))'
-    $found = Find-IdentifierAnchored $Js '.webview.onDidReceiveMessage(' $rx
-    if (-not $found.Count) { return $null }
+    param($Ctx, [string]$Js, [string]$HookPath)
+    $site = Get-Site $Ctx 'lib-webview-hook/listeners'
+    if (-not $site) { return $null }
     $hook = Read-Text $HookPath
-    # Last first, so the earlier matches' offsets still hold.
-    for ($k = $found.Count - 1; $k -ge 0; $k--) {
-        $g = $found[$k].Groups
-        $filled = (Expand-JsTokens $hook ([ordered]@{
-                    '__WV__' = $g[2].Value; '__MSG__' = $g[3].Value; '__COMMS__' = $g[5].Value
-                })).Trim()
-        $Js = Set-MatchText $Js $found[$k] ($g[1].Value + $filled + $g[4].Value)
+    $edits = foreach ($l in @($site)) {
+        @{ Edit = $l.at; New = (Expand-JsTokens $hook ([ordered]@{
+                    '__WV__' = $l.wv; '__MSG__' = $l.msg; '__COMMS__' = $l.comms
+                })).Trim() }
     }
-    $Js
+    Set-SiteEdits $Js @($edits)
 }
 
 # Substitute __TOKEN__ placeholders in an injected-JS string. Literal .Replace
@@ -85,15 +72,6 @@ function Expand-JsTokens {
     param([string]$Js, $Subs)
     foreach ($k in $Subs.Keys) { $Js = $Js.Replace($k, [string]$Subs[$k]) }
     $Js
-}
-
-# Replace exactly the text a regex match covered, with plain text. For a
-# replacement assembled from captures of more than one match: [regex]::Replace
-# would read any `$` in it as a substitution, and since the 2.1.245 mangler a
-# captured name holds one more often than not.
-function Set-MatchText {
-    param([string]$Text, $Match, [string]$New)
-    $Text.Substring(0, $Match.Index) + $New + $Text.Substring($Match.Index + $Match.Length)
 }
 
 # Read a .js resource and expand its __TOKEN__ placeholders. The one way patches

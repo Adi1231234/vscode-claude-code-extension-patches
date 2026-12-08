@@ -13,4 +13,4 @@ app marks them `unicode-bidi: plaintext`, which makes the UA ignore `direction` 
 pick a base direction per block from its first strong character. That is what
 `../message-bidi/` fixes; read its README before touching message direction.
 
-Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`). Idempotent and fail-safe: if its anchor isn't found it skips instead of corrupting anything.
+Exposes a single `Invoke-Patch $Ctx` (dot-sourced and called by `../../apply.ps1`). Idempotent and fail-safe: a rule whose app class is gone is left out (`[part]`) and the rest still lands.

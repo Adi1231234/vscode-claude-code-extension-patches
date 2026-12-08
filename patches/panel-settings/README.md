@@ -385,15 +385,27 @@ itself.) It stands on its own rather than under
 the continue would be added and again just before it is sent, so turning it off
 also cancels one that is already waiting.
 
-## Anchors
+## Try again after a lost connection
 
-- **footer**: the footer component's signature (`{session:…,mode:…,
-  availablePermissionModes:…`) through `("div",{className:X.spacer}),`. That one
-  match yields the session variable, the minified jsx factory and the CSS-module
-  map, so none of the three is hardcoded. On 2.1.278 the session variable is
-  literally `$`, which is why the capture class is `[\w$]+` and not `\w+`.
-- **host**: `Add-WebviewMessageHook`, which anchors on
-  `X.webview.onDidReceiveMessage((m)=>{` plus the nearest `?.fromClient(m)`.
+The fifth switch, **on by default**, belongs to the queue too
+(`patches/prompt-queue/queue/network-retry.js`). When a run ends because Claude
+could not reach the server (*"Can't reach the API server ... (ENOTFOUND)"* and
+the rest the app offers its own Try again for), the queue sends that button's
+message by itself: after 30 s, then 1, 2 and every 5 minutes, for up to 24
+hours from the first loss, with the rest of the queue behind it. Off, the queue only parks. Read the same
+way as the one above, so turning it off cancels a try already waiting.
+
+## Sites
+
+- **footer** (`sites.mjs`): the footer component, by its props (`session`,
+  `mode`, `availablePermissionModes`), named or not, wrapped or not, and the
+  `("div",{className:X.spacer})` it draws; the gear goes right after the
+  spacer. That one query yields the session variable, the minified jsx factory
+  and the CSS-module map, so none of the three is hardcoded. A text anchor for
+  it broke three times (2.1.330, 2.1.334, 2.1.336).
+- **host**: `Add-WebviewMessageHook` (`lib/sites/webview-hook.mjs`): every
+  `X.webview.onDidReceiveMessage` arrow that hands the message to
+  `?.fromClient(m)`.
 
 Both are resolved **before anything is written**. A gear with no host behind it
 is worse than no gear: it is a control that does nothing and says nothing about

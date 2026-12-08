@@ -11,18 +11,6 @@
 # the spawn itself; whichever runs first makes that edit (guard /* CCMODS */).
 $script:ModsDir = 'patches-mods'
 
-# Insert $New right after the single match of $Rx, or $null when it does not
-# match exactly once - two sites would mean the anchor no longer knows which
-# one it is looking at. $Literal: the text right after the identifier a
-# pattern opens with, so the search starts there (lib/Anchor.ps1) instead of
-# trying every position of the bundle.
-function Add-AfterOnly {
-    param([string]$Text, [string]$Rx, [string]$New, [string]$Literal)
-    $m = if ($Literal) { Find-IdentifierAnchored $Text $Literal $Rx } else { [regex]::Matches($Text, $Rx) }
-    if ($m.Count -ne 1) { return $null }
-    Set-MatchText $Text $m[0] ($m[0].Value + $New)
-}
-
 # Held with the bundles (Set-HeldText), so a file is written only when its text
 # changed. Writing all of them on every run woke the Adi Tools task that watches
 # the extensions folder, which ran this again 5 s later, nonstop (measured
@@ -45,16 +33,17 @@ function Install-Mod {
 }
 
 # extension.js with the mods folder handed to the chat CLI's spawn, or $null
-# when the spawn's extraArgs is not found exactly once. Since 2.1.322 the
-# bundled SDK's query() builds an `extraArgs:{` of its own, and 2.1.323's
-# prompt-suggestions helper a third; the chat spawn's is the one that carries
-# "replay-user-messages" - another would load the mods into every SDK query,
-# or into a throwaway haiku process.
+# when the spawn's extraArgs is not found exactly once: the one that carries
+# "replay-user-messages", found in the syntax tree (lib/sites/mods.mjs) -
+# another would load the mods into every SDK query, or into a throwaway haiku
+# process.
 function Add-ModsToSpawn {
-    param([string]$Js)
+    param($Ctx, [string]$Js)
     if ($Js.Contains('/* CCMODS */')) { return $Js }
+    $site = Get-Site $Ctx 'lib-mods/spawnArgs'
+    if (-not $site) { return $null }
     $arg = (Read-Text (Get-LibJsPath 'ccModsArg.js')).Trim()
-    $out = Add-AfterOnly $Js 'extraArgs:\{(?=[^{}]*"replay-user-messages":null)' $arg
+    $out = Set-SiteEdit $Js $site.at $arg
     if (-not $out) { return $null }
     $runtime = Get-InjectedJs (Get-LibJsPath 'ccMods.js') @{ '__MODSDIR__' = $script:ModsDir }
     "/* CCMODS */`n" + $runtime.Trim() + "`n" + $out

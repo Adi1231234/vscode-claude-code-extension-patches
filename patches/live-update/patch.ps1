@@ -40,11 +40,11 @@ function Invoke-Patch {
     # __ccReloadWebview, from the shape it records per webview.
     if (-not $js.Contains('__ccHtmlShape')) { Write-Miss 'panel-restart-button is not in extension.js'; return }
 
-    $hostEdit = Edit-LiveUpdateHost $js
+    $hostEdit = Edit-LiveUpdateHost $Ctx $js
     if ($hostEdit.Miss) { Write-Miss $hostEdit.Miss; return }
-    $hooked = Add-WebviewMessageHook $hostEdit.Text (Join-Path $PSScriptRoot 'host\hook.js')
+    $hooked = Add-WebviewMessageHook $Ctx $hostEdit.Text (Join-Path $PSScriptRoot 'host\hook.js')
     if (-not $hooked) { Write-Miss 'webview message listener not found'; return }
-    $webEdit = Edit-LiveUpdateWeb $wc
+    $webEdit = Edit-LiveUpdateWeb $Ctx $wc
     if ($webEdit.Miss) { Write-Miss $webEdit.Miss; return }
 
     $hostOrder = Read-Text (Join-Path $PSScriptRoot 'host\load-order.json') | ConvertFrom-Json

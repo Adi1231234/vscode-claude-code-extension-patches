@@ -121,7 +121,8 @@ are listed - the store drops a task once it ends, as the dialog did.
 ## How it is wired
 
 Three edits to `webview/index.js`, all resolved before anything is written
-(`anchors.ps1`):
+(`sites.mjs` and `sites/*.mjs` find them in the syntax tree, by the props each
+component takes and the keys of what it builds):
 
 1. the dialog's render site in the chat column (`open && <AgentMap/>`) is removed;
 2. the same component is rendered always, with its open flag, as the first child

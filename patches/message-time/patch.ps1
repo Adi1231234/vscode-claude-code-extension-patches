@@ -21,33 +21,22 @@ function Invoke-Patch {
     if ($wc.Contains('/* MESSAGETIME */')) { Write-Skip 'already patched'; return }
 
     # The time getter names the predicate: it refuses a row the predicate
-    # refuses, then a row still streaming.
-    $rxTime = 'function [\w$]+\(([\w$]+)\)\{if\(!([\w$]+)\(\1\)\|\|\1\.content\.some\(\(([\w$]+)\)=>\3\.isPartial\)'
-    $mTime = [regex]::Match($wc, $rxTime)
-    if (-not $mTime.Success) { Write-Miss 'message-time getter not found'; return }
+    # refuses, then a row still streaming. The folded reads row, if this
+    # version folds reads, is told by the input it is built with (sites.mjs).
+    $pred = Get-Site $Ctx 'message-time/predicate'
+    $fold = Get-Site $Ctx 'message-time/fold'
+    if (-not $pred -or -not $fold) { return }
 
-    $rxPred = 'function ' + [regex]::Escape($mTime.Groups[2].Value) + '\(([\w$]+)\)\{'
-    $mPred = [regex]::Match($wc, $rxPred)
-    if (-not $mPred.Success) { Write-Miss 'message-time predicate not found'; return }
-
-    # The folded reads row: the constructor call right after its own
-    # "Successfully read" result, its source rows captured.
-    $rxFold = 'Successfully read [\s\S]{0,400}?new [\w$]+\("assistant",[\w$]+,\{uuid:void 0,hiddenFromChat:([\w$]+)\[0\]\.hiddenFromChat(?=\})'
-    $mFold = [regex]::Match($wc, $rxFold)
-    if ($wc.Contains('Successfully read ') -and -not $mFold.Success) { Write-Miss 'folded reads row anchor not found'; return }
-
-    # Back to front, so the first edit does not move the second's offset.
-    $edits = @(@{ At = $mPred.Index + $mPred.Length
-                  Text = (Get-InjectedJs (Join-Path $PSScriptRoot 'every-row.js') @{ '__MSG__' = $mPred.Groups[1].Value }).Trim() + "`n" })
-    if ($mFold.Success) {
-        $edits += @{ At = $mFold.Index + $mFold.Length
-                     Text = (Get-InjectedJs (Join-Path $PSScriptRoot 'merged-reads.js') @{ '__ROWS__' = $mFold.Groups[1].Value }).Trim() }
+    $edits = @(@{ Edit = $pred.at
+                  New = (Get-InjectedJs (Join-Path $PSScriptRoot 'every-row.js') @{ '__MSG__' = $pred.msg }).Trim() + "`n" })
+    if ($fold.folds) {
+        $edits += @{ Edit = $fold.at
+                     New = (Get-InjectedJs (Join-Path $PSScriptRoot 'merged-reads.js') @{ '__ROWS__' = $fold.rows }).Trim() }
     }
-    foreach ($e in ($edits | Sort-Object { $_.At } -Descending)) {
-        $wc = $wc.Substring(0, $e.At) + $e.Text + $wc.Substring($e.At)
-    }
+    $wc = Set-SiteEdits $wc $edits
+    if ($null -eq $wc) { Write-Miss 'a message-time site changed before this patch ran'; return }
     Write-Text $Ctx.WebJs $wc
-    Write-Ok "every reply row stamped (predicate: $($mTime.Groups[2].Value))"
-    if ($mFold.Success) { Write-Ok 'folded reads row carries its first read''s time' }
+    Write-Ok "every reply row stamped (predicate: $($pred.pred))"
+    if ($fold.folds) { Write-Ok 'folded reads row carries its first read''s time' }
     else { Write-Info 'this version folds no reads' }
 }
