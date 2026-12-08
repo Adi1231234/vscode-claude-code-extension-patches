@@ -16,7 +16,7 @@
       items: Q.map(function (it) {
         var o = { t: it.text };
         if (it.off) o.o = 1;
-        if (it.resume) o.r = it.resume;   /* "reset" | "play" (limit-resume.js) */
+        if (it.resume) o.r = it.resume;   /* "reset" | "play" (limit-resume.js), "network" | "netplay" (network-retry.js) */
         if (isScheduled(it)) { o.md = it.mode; if (it.at) { o.at = it.at; o.st = it.start; } if (it.dur) o.du = it.dur; if (it.hold) o.h = 1; }
         if (withFiles && it.files && it.files.length) {
           var f = it.files.filter(function (x) { return x.dataUrl; })

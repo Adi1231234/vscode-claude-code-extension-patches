@@ -385,6 +385,16 @@ itself.) It stands on its own rather than under
 the continue would be added and again just before it is sent, so turning it off
 also cancels one that is already waiting.
 
+## Try again after a lost connection
+
+The fifth switch, **on by default**, belongs to the queue too
+(`patches/prompt-queue/queue/network-retry.js`). When a run ends because Claude
+could not reach the server (*"Can't reach the API server ... (ENOTFOUND)"* and
+the rest the app offers its own Try again for), the queue sends that button's
+message by itself: after 30 s, then 1, 2 and every 5 minutes, for up to 24
+hours from the first loss, with the rest of the queue behind it. Off, the queue only parks. Read the same
+way as the one above, so turning it off cancels a try already waiting.
+
 ## Sites
 
 - **footer** (`sites.mjs`): the footer component, by its props (`session`,

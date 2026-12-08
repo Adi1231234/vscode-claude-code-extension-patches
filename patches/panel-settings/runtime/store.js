@@ -18,12 +18,15 @@ var __ccSettingsKey = "ccSettings";
    window you are already looking at is noise, and a queue of five prompts is
    one piece of work, not five: the interesting moment is the end of it.
    resumeAfterLimit is read by the queue (prompt-queue/queue/limit-resume.js):
-   a task the five-hour limit stopped carries on when the limit resets. */
+   a task the five-hour limit stopped carries on when the limit resets. So is
+   retryAfterNetwork (prompt-queue/queue/network-retry.js): a run a lost
+   connection cut is tried again by itself. */
 var __ccSettingsDefaults = {
     notifyOnFinish: false,
     skipWhenFocused: true,
     waitForQueue: true,
-    resumeAfterLimit: true
+    resumeAfterLimit: true,
+    retryAfterNetwork: true
 };
 
 function __ccSettingsRead() {
