@@ -4,7 +4,8 @@
    learn: the header's Learn button, the child `<gate>(<ctx>.isOnboardingEnabled
      .value) && ... && <jsx>(<button>, {...})` of the header component (props
      sessions, context), replaced whole. Told by the onboarding flag it reads,
-     not its label.
+     not its label - directly, or (2.1.339) through a local the header works
+     it out into first.
    banner: the error banner (props error, onStartNewConversation, ...), which
      returns `<jsx>("div", {className: <m>.errorBanner})`; the guard goes right
      before that return, with the value that decides whether "Start a new
@@ -27,9 +28,15 @@ export default {
                 t.find((n) => t.isPath(n, `${t.bound(f.params[0], 'context')}.isOnboardingEnabled.value`), f.body).length),
                 'the header');
             const ctx = t.bound(header.params[0], 'context');
+            const readsFlag = (root) => t.find((x) => t.isPath(x, `${ctx}.isOnboardingEnabled.value`), root).length > 0;
+            /* Since 2.1.339 the gate is worked out first, into a local
+               (`X = ... && <gate>(<ctx>.isOnboardingEnabled.value) && ...`),
+               and the button is `X && <jsx>(...)`. */
+            const gates = new Set(t.nodes('VariableDeclarator', (d) => d.id.type === 'Identifier' && d.init &&
+                readsFlag(d.init), header.body).map((d) => d.id.name));
             const els = t.nodes('LogicalExpression', (n) => n.operator === '&&' &&
                 n.parent.type === 'ArrayExpression' && t.isCall(n.right) && n.right.arguments[1]?.type === 'ObjectExpression' &&
-                t.find((x) => t.isPath(x, `${ctx}.isOnboardingEnabled.value`), n.left).length, header.body);
+                (readsFlag(n.left) || (n.left.type === 'Identifier' && gates.has(n.left.name))), header.body);
             const el = t.one(els, 'the Learn button');
             return {
                 jsx: t.name(el.right.callee), button: t.name(el.right.arguments[0]),

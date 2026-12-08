@@ -48,19 +48,37 @@ const git = cp.execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: r
 // registered worktree (`.slice(9).trim()`) keeps git's answer as is and is
 // not one of them.
 const lib = (p) => import(require('url').pathToFileURL(path.join(__dirname, p)).href);
-async function listerNames() {
+async function found() {
     const { queryContext } = await lib('../../../lib/ast/query.mjs');
     const { listers } = await lib('../../../lib/sites/worktrees.mjs');
     const { mapperIn } = await lib('../sites.mjs');
     const t = queryContext(real);
-    return listers(t).filter((fn) => mapperIn(t, fn.body)).map((fn) => fn.id.name);
+    const fns = listers(t).filter((fn) => mapperIn(t, fn.body));
+    return { names: fns.map((fn) => fn.id.name), inits: [...new Set(fns.flatMap((fn) => initsOf(t, fn)))] };
+}
+
+// Since 2.1.339 a module's top-level values are set by its lazy init
+// (`var init = C(() => { ...; x = ...; })`), which the real code runs before
+// it calls into the module; called cold, a lister reads them unset. The inits
+// to run are the ones whose own statements set a name the lister reads.
+function initsOf(t, fn) {
+    const reads = new Set(t.nodes('Identifier', () => true, fn.body).map((n) => n.name));
+    const sets = (s) => s.type === 'ExpressionStatement' && (s.expression.type === 'SequenceExpression'
+        ? s.expression.expressions : [s.expression]).some((e) => e.type === 'AssignmentExpression' &&
+        e.left.type === 'Identifier' && reads.has(e.left.name));
+    return t.nodes('VariableDeclarator', (d) => d.parent.parent.type === 'Program' && t.isCall(d.init) &&
+        d.init.arguments.length === 1 && d.init.arguments[0].type === 'ArrowFunctionExpression' &&
+        d.init.arguments[0].body.type === 'BlockStatement' && d.init.arguments[0].body.body.some(sets))
+        .map((d) => d.id.name);
 }
 
 (async () => {
-    const names = await listerNames();
+    const { names, inits } = await found();
     if (!names.length) { console.log('no git worktree lister in ' + bundle); process.exit(1); }
-    fs.writeFileSync(copy, real + '\n;module.exports.__ccListers=[' + names.join(',') + '];\n');
-    const listers = require(copy).__ccListers;
+    fs.writeFileSync(copy, real + '\n;module.exports.__ccListers=[' + names.join(',') + '];' +
+        'module.exports.__ccInits=[' + inits.join(',') + '];\n');
+    const { __ccListers: listers, __ccInits } = require(copy);
+    __ccInits.forEach((init) => init());
     let fail = 0;
     const warn = console.warn;
     for (let i = 0; i < listers.length; i++) {

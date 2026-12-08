@@ -44,6 +44,7 @@ function Invoke-Patch {
     $reload = Get-InjectedJs (Join-Path $PSScriptRoot 'js\host-reload.js') ([ordered]@{
             '__SIGNATURE__'   = $html.signature
             '__WEBVIEW__'     = $html.webview
+            '__RENDER_WITH__' = $html.renderWith
             '__SIDEBAR__'     = $html.sidebar
             '__FULL_EDITOR__' = $html.fullEditor
             '__LIST_ONLY__'   = $html.listOnly

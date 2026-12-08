@@ -28,6 +28,16 @@ Kind 4 is avoided by anchoring on protocol strings and property names, never
 on wording. Kind 5 is `lib/CssRules.ps1`: only the selector that names a gone
 class is left out, and the run says `[part]`.
 
+2.1.339 broke six queries. Two of them by a new form of the bundler's: many
+modules became lazy inits, so a module's values are declared bare at the top
+(`var a, b;`) and assigned inside its init (`a = {...}`). A query that wants
+"the value named x" accepts both forms: the declarator's `init`, or a plain
+`x = ...` assignment (`patches/agent-tree/sites/rows.mjs`,
+`patches/bidi-mark-strip/sites.mjs`). Three more were kind 2 (a
+destructured parameter, a `?? param` default, a flag read through a local),
+and in one upstream now does the patch's work itself
+(`patches/electron-run-as-node`).
+
 ## How a run uses it
 
 1. `apply.ps1` restores the originals, then `Find-AstSites` (`lib/Ast.ps1`)

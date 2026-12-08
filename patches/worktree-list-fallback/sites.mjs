@@ -2,7 +2,8 @@
    (one in each bundled copy of that code) - every named function that runs git
    with "worktree","list","--porcelain" - whose paths go through a mapper
    (`.map((x)=><map>(x.slice(9)))`) and whose catch answers nothing. The catch
-   is replaced; the cwd is what the git call is given as its `cwd`. */
+   is replaced; the cwd is the parameter the git call is given as its `cwd`
+   (directly, or as the fallback of a `??`). */
 import { listers } from '../../lib/sites/worktrees.mjs';
 
 /* `.map((x)=><map>(x.slice(9)))`: the mapper a listed path goes through. */
@@ -13,7 +14,14 @@ export function mapperIn(t, root) {
     return maps.length === 1 ? maps[0].body.callee.name : undefined;
 }
 
-const answersNothing = (h) => h && !h.param && h.body.body.length === 1 && h.body.body[0].type === 'ReturnStatement' &&
+/* The parameter a `cwd` value names: the parameter itself, or, since 2.1.339
+   (`cwd: o?.cwd ?? e`), the one it falls back to. */
+function paramOf(fn, v) {
+    const id = v?.type === 'LogicalExpression' && v.operator === '??' ? v.right : v;
+    return id?.type === 'Identifier' && fn.params.some((x) => x.name === id.name) ? id.name : undefined;
+}
+
+const answersNothing =(h) => h && !h.param && h.body.body.length === 1 && h.body.body[0].type === 'ReturnStatement' &&
     h.body.body[0].argument?.type === 'ArrayExpression' && !h.body.body[0].argument.elements.length;
 
 export default {
@@ -24,9 +32,8 @@ export default {
                     t.up(n, t.isFunction) === fn, fn.body);
                 if (tries.length !== 1) return [];
                 const map = mapperIn(t, tries[0].block);
-                const cwd = t.nodes('Property', (p) => t.keyOf(p) === 'cwd' && p.value.type === 'Identifier' &&
-                    fn.params.some((x) => x.name === p.value.name), tries[0].block);
-                return map && cwd.length === 1 ? [{ cwd: cwd[0].value.name, map, at: t.replace(tries[0].handler) }] : [];
+                const cwd = t.nodes('Property', (p) => t.keyOf(p) === 'cwd' && paramOf(fn, p.value), tries[0].block);
+                return map && cwd.length === 1 ? [{ cwd: paramOf(fn, cwd[0].value), map, at: t.replace(tries[0].handler) }] : [];
             });
             if (!found.length) t.miss('git worktree list helper with an empty catch not found');
             return found;

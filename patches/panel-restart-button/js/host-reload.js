@@ -19,7 +19,9 @@ __ccReloadWebview(view, sessionId) {
     const webview = view && view.webview;
     const shape = webview && this.__ccHtmlShape && this.__ccHtmlShape.get(webview);
     if (!shape) return false;
-    webview.html = this.getHtmlForWebview(webview, sessionId, undefined, shape[0], shape[1], shape[2]);
+    /* `webview` up to 2.1.337; `view` since 2.1.339, whose getHtmlForWebview
+       takes the view and releases the session on its onDidDispose. */
+    webview.html = this.getHtmlForWebview(__RENDER_WITH__, sessionId, undefined, shape[0], shape[1], shape[2]);
     return true;
 }
 

@@ -30,6 +30,7 @@ function Invoke-Patch {
     foreach ($site in $sites) {
         $s = Get-Site $Ctx "electron-run-as-node/$($site.Key)"
         if (-not $s) { continue }
+        if ($s.PSObject.Properties['upstream']) { Write-Info ($site.Label + ': upstream drops the flag there itself (2.1.339+)'); continue }
         $found = @($s)
         $edits = foreach ($e in $found) { @{ Edit = $e.at; New = (& $site.New $e) } }
         $next = Set-SiteEdits $js @($edits)
