@@ -8,6 +8,7 @@
   "replay.js",
   "follow.js",
   "toolPairs.js",
+  "pads.js",
   "transcript.js",
   "agentShell.js",
   "agentCalls.js",

@@ -81,13 +81,17 @@ globalThis.__ccCFSources = globalThis.__ccCFSources || (function () {
         }
 
         async function readOthers(again) {
-            var got = [await scratch.read(again)], moved = false;
+            var got = [], moved = false;
             if (again) place(await T.find(sessionId));
             for (var f of transcripts) { var r = await f.read(); moved = moved || r === null; got.push(r); }
             if (moved) {   // gone from where it was: read it where it is now
                 place(await T.find(sessionId));
                 for (var g of transcripts) got.push(await g.read());
             }
+            /* After the transcripts: they name the scratchpad (pads.js). */
+            var named = [];
+            transcripts.forEach(function (t) { t.replay.pads.forEach(function (p) { named.push(p); }); });
+            got.push(await scratch.read(again, named));
             return got;
         }
 

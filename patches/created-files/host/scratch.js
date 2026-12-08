@@ -1,6 +1,6 @@
-/* The files in a chat's own scratchpad (%TEMP%\claude\<project>\<id>\scratchpad):
-   every one of them is the chat's, whatever made it, because the folder carries
-   the chat's id. That holds for a chat older than the recorder too, and it is where
+/* The files in a chat's own scratchpad (%TEMP%\claude\<project>\<id>\scratchpad, or
+   since December 2026 the folder its transcript names, pads.js): every one of them
+   is the chat's, whatever made it. That holds for a chat older than the recorder too, and it is where
    most of what a chat leaves behind sits: 204,000 files in 103 old chats
    (2026-11-20).
 
@@ -33,18 +33,23 @@ globalThis.__ccCFScratch = globalThis.__ccCFScratch || (function () {
         }
     }
 
-    /* Read like a followed file: read(again) resolves to the paths that came or went
-       since the last walk. A file found not to be the chat's to list (git tracks it)
-       is let go of and not taken back by the next walk. */
+    /* Read like a followed file: read(again, named) resolves to the paths that came
+       or went since the last walk. `named` are the scratchpads its transcripts name
+       (pads.js), the only way to the folder of a chat since December 2026; a folder
+       named for the first time is walked at once. A file found not to be the chat's
+       to list (git tracks it) is let go of and not taken back by the next walk. */
     function source(sessionId) {
-        var me = {}, walked = false, dropped = new Set();
+        var me = {}, walked = false, dropped = new Set(), known = new Map();
         var r = me.replay = { alive: new Map(), start: Infinity, gaps: 0 };
         r.letGo = function (key) { r.alive.delete(key); dropped.add(key); return true; };
-        me.read = async function (again) {
-            if (walked && !again) return new Set();
+        me.read = async function (again, named) {
+            var had = known.size;
+            (named || []).forEach(function (d) { known.set(d.toLowerCase(), d); });
+            if (walked && !again && known.size === had) return new Set();
             walked = true;
-            var paths = [], before = r.alive, next = new Map(), touched = new Set();
-            for (var dir of await folders(sessionId)) await walk(dir, paths);
+            var paths = [], before = r.alive, next = new Map(), touched = new Set(), dirs = new Map(known);
+            (await folders(sessionId)).forEach(function (d) { dirs.set(d.toLowerCase(), d); });
+            for (var dir of dirs.values()) await walk(dir, paths);
             for (var i = 0; i < paths.length; i++) {
                 if (i % PER_SLICE === PER_SLICE - 1) await breathe();   // the thread is every extension's
                 var p = paths[i], key = p.toLowerCase();
