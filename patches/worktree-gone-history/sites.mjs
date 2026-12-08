@@ -20,10 +20,8 @@ function kindOf(t, call, repo) {
     const p = call.parent.parent;
     if (p.type === 'ForOfStatement' && p.right === call.parent) return skipsItself(t, p, repo) ? 'lookup' : null;
     // held in a variable: assigned (`w = await L(r)`) or declared (`let w = await L(r)`)
-    const id = p.type === 'AssignmentExpression' && p.right === call.parent ? p.left :
-        p.type === 'VariableDeclarator' && p.init === call.parent ? p.id : null;
-    if (id?.type !== 'Identifier') return null;
-    const held = id.name;
+    const held = t.nameOf(call.parent)?.name;
+    if (!held) return null;
     const fn = t.up(call, t.isFunction);
     const short = t.nodes('BinaryExpression', (n) => n.operator === '<=' && t.isPath(n.left, `${held}.length`) &&
         n.right.type === 'Literal' && n.right.value === 1, fn.body);

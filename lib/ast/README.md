@@ -30,10 +30,12 @@ class is left out, and the run says `[part]`.
 
 2.1.339 broke six queries. Two of them by a new form of the bundler's: many
 modules became lazy inits, so a module's values are declared bare at the top
-(`var a, b;`) and assigned inside its init (`a = {...}`). A query that wants
-"the value named x" accepts both forms: the declarator's `init`, or a plain
-`x = ...` assignment (`patches/agent-tree/sites/rows.mjs`,
-`patches/bidi-mark-strip/sites.mjs`). Three more were kind 2 (a
+(`var a, b;`) and assigned inside its init (`a = {...}`). So a query never
+reads a declarator's `init` for a value a module holds: it asks `t.values(x)`
+(what x is given, in any form) or `t.nameOf(v)` (the name v is given), and
+`--reshape lazy-init` (below) proves it on every release. Rewriting 2.1.337
+into that form found three more queries that would have broken the same way.
+Three more were kind 2 (a
 destructured parameter, a `?? param` default, a flag read through a local),
 and in one upstream now does the patch's work itself
 (`patches/electron-run-as-node`).
@@ -88,14 +90,18 @@ by type; `find(pred, root)` walks every node (a million of them) and is for a
 small `root` - `functions(pred, root)`, `methods(name)`, `cases(label)`, `calls(path, root)` (`'this.x'`,
 `'*.webview.html'`, `?.` counts as `.`), `strings(value, root)`,
 `objects(keys, root)`, `componentsWith(keys)`, `bound(pattern, key)`,
-`declarations(name, root)`, `isPath`, `isCall`, `isString`, `isTrue` (`!0`), `keyOf`, `keysOf`, `prop`, `up(n, pred)`, `ownsThis` (`up(n, t.ownsThis)`: the method around an arrow),
+`declarations(name, root)`, `values(name, root)` (what a name is given:
+`function x`, `var x = v` or `x = v`), `nameOf(v)` (the name a value is given,
+in the same forms), `isPath`, `isCall`, `isString`, `isTrue` (`!0`), `keyOf`, `keysOf`, `prop`, `up(n, pred)`, `ownsThis` (`up(n, t.ownsThis)`: the method around an arrow),
 `statementOf(n)`, `bare(n)` (unwraps `a?.b()`), `text(n)`.
 
 ## Checking a query
 
 `node lib/ast/locate.mjs <extension.js> <webview/index.js> <name>=<sites.mjs>`
 prints every answer, or the reason it missed. Run it against several cached
-versions (`tools/upstream-check`), not just the current one.
+versions (`tools/upstream-check`), not just the current one, and once with
+`--reshape lazy-init`: the release rewritten into the form 2.1.339 took, which
+every pull request and the daily check also run.
 
 A query is judged by what the next release can do to it. Measured 2026-12-07
 on 2.1.337, by rewriting both bundles before a run:

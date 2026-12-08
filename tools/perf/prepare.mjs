@@ -60,12 +60,15 @@ async function slimExtension(version, log) {
   return slim;
 }
 
-/* skip: patch names to leave out (apply.ps1 -Skip), to see what one costs. */
-export async function prepareExtension({ repo, version, skip = [], log = () => {} }) {
+/* skip: patch names to leave out (apply.ps1 -Skip), to see what one costs.
+   reshape: called with the unpatched copy's folder before apply.ps1 runs
+   (tools/upstream-check/reshape). */
+export async function prepareExtension({ repo, version, skip = [], reshape, log = () => {} }) {
   const v = version || (await latestVersion());
   const extensions = mkdtempSync(join(tmpdir(), 'cc-perf-ext-'));
   const ext = join(extensions, `anthropic.claude-code-${v}-win32-x64`);
   cpSync(await slimExtension(v, log), ext, { recursive: true });
+  if (reshape) reshape(ext);
   log(`patching ${v} with apply.ps1`);
   /* The way install.ps1 runs it (tools/apply-run.mjs), and nothing less than a
      clean run passes: this is the check every pull request into master has to

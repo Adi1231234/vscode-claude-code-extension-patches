@@ -10,8 +10,7 @@ export default {
             const call = t.one(t.nodes('CallExpression', (n) => n.callee.type === 'Identifier' &&
                 t.isPath(n.arguments[0], '*.request.unifiedWindows'), relay), 'the relay\'s call to the writer');
             const name = call.callee.name;
-            const writer = t.one(t.find((n) => (n.type === 'FunctionDeclaration' && n.id.name === name) ||
-                (n.type === 'VariableDeclarator' && n.id.name === name && t.isFunction(n.init))), `the writer ${name}`);
+            const writer = t.one(t.values(name).filter(t.isFunction), `the writer ${name}`);
             const sets = t.nodes('AssignmentExpression', (n) => n.left.type === 'MemberExpression' &&
                 !n.left.computed && n.left.property.name === 'value' && n.left.object.type === 'Identifier', writer);
             const sig = t.one([...new Set(sets.map((a) => a.left.object.name))], 'the signal it writes');

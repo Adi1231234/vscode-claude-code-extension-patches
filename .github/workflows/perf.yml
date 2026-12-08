@@ -55,3 +55,15 @@ jobs:
           name: perf
           path: perf.json
           if-no-files-found: ignore
+
+  # Beside perf, not in it, so the two minutes perf takes do not grow: every
+  # site query must still find its site when the newest release is rewritten
+  # into a form a later one can take (tools/upstream-check/reshape).
+  sites:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Every patch on the newest release in the lazy-init form of 2.1.339
+        run: node tools/upstream-check/check.mjs --last 1 --reshape lazy-init

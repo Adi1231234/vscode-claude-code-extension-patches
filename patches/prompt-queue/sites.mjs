@@ -14,13 +14,13 @@ export default {
             const getters = t.objects(['TryAgain']).map((o) => t.prop(o, 'TryAgain').value)
                 .filter((v) => v.type === 'ArrowFunctionExpression' && v.body.type === 'Identifier');
             const fnName = t.name(t.one(getters, 'the export of TryAgain').body);
-            const fn = t.one(t.declarations(fnName), 'the TryAgain component');
+            const fn = t.one(t.values(fnName), 'the TryAgain component');
             const send = t.one(t.calls('*.send', fn), 'the send() of TryAgain');
             const named = new Set(t.nodes('TemplateLiteral', () => true, fn)
                 .flatMap((l) => l.expressions).filter((e) => e.type === 'Identifier').map((e) => e.name));
             const words = t.one(choices(t, fn, send.arguments[0]).filter((n) => named.has(n)), 'the words its tooltip names');
-            const decl = t.one(t.declarations(words).filter((d) => d.init && t.isString(d.init)), 'the words\' declaration');
-            return { text: t.text(decl.init) };
+            const text = t.one(t.values(words).filter((v) => t.isString(v)), 'the words\' string');
+            return { text: t.text(text) };
         },
     },
 };
@@ -29,9 +29,9 @@ export default {
    conditional it was given. */
 function choices(t, fn, arg) {
     const name = t.name(arg);
-    const local = t.declarations(name, fn);
+    const local = t.values(name, fn);
     if (!local.length) return [name];
-    const init = t.one(local, 'the send argument').init;
+    const init = t.one(local, 'the send argument');
     if (init?.type !== 'ConditionalExpression') t.miss('the send argument is neither the words nor a choice of them');
     return [init.consequent, init.alternate].filter((b) => b.type === 'Identifier').map((b) => b.name);
 }

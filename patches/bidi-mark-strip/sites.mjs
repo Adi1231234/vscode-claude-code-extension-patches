@@ -32,10 +32,8 @@ export default {
    goes before the top-level declaration either way, so it exists before
    anything that runs the init. */
 function classDeclaration(t, rx) {
-    const inline = t.nodes('VariableDeclarator', (n) => n.id.name === rx && n.init?.regex);
-    if (inline.length) return t.one(inline, `the class ${rx}`);
-    t.one(t.nodes('AssignmentExpression', (n) => n.left.type === 'Identifier' && n.left.name === rx &&
-        n.right.regex), `the class ${rx}`);
-    return t.one(t.nodes('VariableDeclarator', (n) => n.id.name === rx && !n.init &&
-        n.parent.parent.type === 'Program'), `the top-level declaration of ${rx}`);
+    const cls = t.one(t.values(rx).filter((v) => v.regex), `the class ${rx}`);
+    if (cls.parent.type === 'VariableDeclarator') return cls.parent;
+    return t.one(t.declarations(rx).filter((d) => !d.init && d.parent.parent.type === 'Program'),
+        `the top-level declaration of ${rx}`);
 }
