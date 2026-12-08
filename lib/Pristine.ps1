@@ -93,7 +93,7 @@ function Restore-Pristine {
             continue
         }
 
-        Copy-Item $file $pristine -Force
+        Copy-WholeFile $file $pristine
         Write-Info "kept the original as $([System.IO.Path]::GetFileName($pristine))"
     }
     # The panel scripts' file is ours alone (lib/PanelScripts.ps1): its original
