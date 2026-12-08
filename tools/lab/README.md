@@ -184,7 +184,11 @@ curl "http://127.0.0.1:8977/__mode?m=after&n=1&type=five_hour&reset=<epoch s>"
 ```
 
 `after&n=1` lets one call through and refuses the next, which cuts a task that
-needed a tool in the middle. `stay=1` keeps refusing past the reset, the way a
+needed a tool in the middle. `m=down` cuts every call instead (the socket is
+closed unanswered), which the CLI reports as a lost connection
+(`api_error: "connection_failed"`, the kind a DNS failure gets), and `m=pass`
+brings it back; add `CLAUDE_CODE_MAX_RETRIES=1` to the same list so the CLI
+gives up in seconds rather than after its ten tries. `stay=1` keeps refusing past the reset, the way a
 server running late would. Two traps:
 - The epoch has to be UTC. PowerShell 5.1's `Get-Date -UFormat %s` gives local
   time, which put a "45 s" reset three hours out. Use

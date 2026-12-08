@@ -12,6 +12,11 @@
          button is labelled "Remove <file name>"; its preview is a blob: URL,
          so the file itself is caught on its way in (hookAttachments). */
 
+  /* The VS Code panel's "Try again" words (env-vscode.js). Not looked for
+     here, so a lost connection only ends the run, as before
+     (patches/prompt-queue/queue/network-retry.js). */
+  var TRY_AGAIN_TEXT = null;
+
   function composer(e) {
     return e && e.closest('[data-cds="ChatComposer"]');
   }

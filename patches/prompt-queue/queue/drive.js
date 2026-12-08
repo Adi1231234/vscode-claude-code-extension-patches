@@ -105,7 +105,7 @@
     var S = sessionPush();   /* env-*.js */
     if (S) {
       watchStopsElsewhere();       /* stop-pause.js: before the pass that would flush */
-      watchUsageLimit();           /* usage-limit.js: the same, for a turn a limit ended */
+      watchRunEnds();              /* run-end.js: the same, for a turn a limit or a lost connection ended */
       S.on("busy", schedulePass);
       S.on("sessionId", schedulePass);
       S.onStore(schedulePass);

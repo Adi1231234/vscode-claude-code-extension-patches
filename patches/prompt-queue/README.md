@@ -268,6 +268,53 @@ Checked in the lab on 2.1.292 against real 429s from that proxy:
   with a fresh one; once served, Play sent it, Claude finished the cut task,
   and the rest followed.
 
+## After a lost connection: Try again, by itself (`network-retry.js`, `run-end.js`)
+
+*"API Error: Can't reach the API server - check your internet or DNS
+(ENOTFOUND)"* comes after the CLI has already retried on its own (10 attempts
+by default), and the run ends like a finished one: the queue sent its next item
+into the same dead connection, and the cut task waited for someone to press the
+app's own **Try again** on the error row. Now the run's end puts that button's
+message first in the lane (`it.resume: "network"`), timed and holding the rest:
+**30 s, then 1, 2, and every 5 minutes**, and at once when the browser fires
+`online` (a hint only: DNS coming back on the same adapter fires nothing, which
+is what the timer is for). It keeps going every 5 minutes for **24 hours** from
+the first loss of the outage (Adi's choice: a connection down overnight should
+still be picked up in the morning); past that it stops trying by itself and
+parks with the item first, for Play (`"netplay"`). A run a model answers ends
+the outage, and the next one starts over at 30 s. Each failed try leaves its
+two rows in the conversation (the try and the error), which is the cost of
+that window. "Try again after a lost connection" in the settings dialog
+(on by default) turns it off; then the queue only parks, like a Stop.
+
+- **What is sent is the app's own text**, the one the button sends ("The server
+  or the connection failed. Continue from where you left off. This doesn't
+  approve anything new."), read out of the bundle at patch time (`sites.mjs`:
+  the `TryAgain` component the panel exports, its `send()` argument that is not
+  its label) and filled into `env-vscode.js`. Not found: `null`, and the queue
+  does nothing of its own (the desktop build has `null` too).
+- **Which failures** is the app's own test for offering Try again: the row's
+  `failure.apiError` (the CLI's typed `api_error`) is one of `no_response`,
+  `connection_failed`, `request_timeout`, `stream_idle_timeout`,
+  `computer_slept`, or, with none, `failure.error` is `server_error` /
+  `overloaded`. ENOTFOUND, EAI_AGAIN, ECONNREFUSED, ECONNRESET and no route are
+  all `connection_failed`. Never the message text. It is read off the run's
+  **last** row (`__ccReply.since(...).failure`): a failure Claude went on past
+  is not how the run ended, and a stopped run is the person's, not the network's.
+- **The item, its veto and "somebody took over"** are the usage limit's
+  (`limit-resume.js`): one such item at most, dropped when a run of the
+  person's own goes through first (the app's Try again pressed by hand
+  included), and dropped at its moment when the setting was turned off.
+
+Checked in the lab on 2.1.337, the CLI pointed at `limit-proxy.mjs` in `down`
+mode (every call cut) with `CLAUDE_CODE_MAX_RETRIES=1`: the run ended on
+`connection_failed`, the item took the front with a 30 s countdown, went out,
+was cut again and came back for a minute later; with the proxy passing again
+that try went through and Claude answered. Pointed at `cc-offline.invalid`, the
+row read exactly *"Can't reach the API server - check your internet or DNS
+(ENOTFOUND)"*, `apiError: "connection_failed"`, and the item was placed the
+same way.
+
 ## Persistence (`persist.js`)
 
 The queue survives a full editor restart, per session:
@@ -554,6 +601,15 @@ the limit holds, lifting an empty pause but not a pause over the person's
 items, turned into a `play` by a weekly refusal, kept on an `allowed` frame or
 a local command but dropped when a run of the person's goes through, dropped
 when the setting is turned off before it goes. Putting back the old rule (act on the state) fails four of them.
+
+`network-retry.test.js` runs the same harness with error rows as the app reads
+them (`failure: { error, apiError }`): the Try again words first with 30 s,
+then 1, 2, 5 and 5 minutes as each try is cut again, brought forward by an
+`online` event, dropped when a run goes through and counted from the start
+after it, still every 5 minutes forty tries in and a minute short of 24 hours,
+parked for Play past 24 hours (on a stubbed clock), every kind the app offers Try again
+for and none other, nothing for a failure Claude went on past or a stopped run,
+and the setting off (parks, adds nothing; turned off while one waits, dropped).
 
 **The fragment list is `order.json`, read by both `patch.ps1` and
 `tools/check-injected.mjs`.** They used to keep a copy each, and when the

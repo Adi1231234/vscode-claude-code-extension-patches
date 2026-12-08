@@ -1,17 +1,21 @@
   /* Where a line came from when the person did not type it: a usage limit put
      it there to carry on the cut task (resume, limit-resume.js: at the reset,
-     or first on Play). A quiet mark, its own tooltip. */
+     or first on Play), or a lost connection, to try again (network-retry.js).
+     A quiet mark, its own tooltip. */
   var ORIGIN = {
     reset: "Added when the session limit stopped Claude - sends once the limit resets",
-    play: "Added when a usage limit stopped Claude - goes first when you press play"
+    play: "Added when a usage limit stopped Claude - goes first when you press play",
+    network: "Added when Claude lost its connection - tries again by itself at this time",
+    netplay: "Added when Claude lost its connection and trying again kept failing - goes first when you press play"
   };
 
   function originMark(it) {
     if (!it.resume) return null;
+    var net = it.resume === "network" || it.resume === "netplay";
     var ai = el("span", "__qAi");
     ai.textContent = "✦";
     ai.title = ORIGIN[it.resume] || ORIGIN.play;
-    ai.setAttribute("aria-label", "added by a usage limit");
+    ai.setAttribute("aria-label", net ? "added by a lost connection" : "added by a usage limit");
     return ai;
   }
 

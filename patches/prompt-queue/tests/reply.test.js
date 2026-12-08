@@ -30,7 +30,7 @@ const store = (list) => ({ messages: { value: list } });
 let s = store([user('u1', 'hi'), reply('a1', 'hello')]);
 let at = R.mark(s);
 s.messages.value.push(user('u2', '<command-name>/queue</command-name>'), command('c1', 'queue: Paused'));
-ok(JSON.stringify(R.since(at, s)) === '{"replied":false,"answered":false,"stopped":false}', 'a /queue run: no reply from Claude');
+ok(JSON.stringify(R.since(at, s)) === '{"replied":false,"answered":false,"stopped":false,"failure":null}', 'a /queue run: no reply from Claude');
 s.messages.value.push(notice('n1'));
 ok(!R.since(at, s).replied, 'the Remote Control notice is not a reply either');
 s.messages.value.push(user('u3', 'go'), reply('a2', 'done'));
@@ -65,7 +65,7 @@ ok(R.since(at, s).replied && R.since(at, s).answered, 'a run with a reply and th
 s = store(Array.from({ length: 600 }, (_, i) => reply('r' + i, 'old')));
 at = R.mark(s);
 s.messages.value = s.messages.value.slice(100).concat([user('u9', '<command-name>/queue</command-name>'), command('c9', 'queue: x')]);
-ok(JSON.stringify(R.since(at, s)) === '{"replied":false,"answered":false,"stopped":false}', 'after a trim, the old rows are still not part of this run');
+ok(JSON.stringify(R.since(at, s)) === '{"replied":false,"answered":false,"stopped":false,"failure":null}', 'after a trim, the old rows are still not part of this run');
 s.messages.value = s.messages.value.slice(100).concat([user('u10', '[Request interrupted by user]')]);
 ok(R.since(at, s).stopped, 'and a stop after a trim is still seen');
 
@@ -75,6 +75,15 @@ s = store([user('u1', 'write it'), { type: 'assistant', content: [{ content: { t
 at = R.mark(s);
 s.messages.value.push(user('u3', '<command-name>/queue</command-name>'), command('c3', 'queue: x'));
 ok(!R.since(at, s).replied, 'a row with no uuid from before the mark is not this run\'s reply');
+
+/* How the run ended: the app's reading of its last row, if that row failed. */
+const lost = { error: 'unknown', apiError: 'connection_failed' };
+s = store([user('u1', 'hi')]);
+at = R.mark(s);
+s.messages.value.push(user('u2', 'go'), Object.assign(command('e1', 'API Error'), { failure: lost }));
+ok(R.since(at, s).failure === lost, 'a run that ended on an error row says how it failed');
+s.messages.value.push(reply('a5', 'went on anyway'));
+ok(R.since(at, s).failure === null, 'one Claude went on past is not how it ended');
 
 console.log(fail ? fail + ' failed, ' + pass + ' passed' : pass + ' passed');
 process.exit(fail ? 1 : 0);

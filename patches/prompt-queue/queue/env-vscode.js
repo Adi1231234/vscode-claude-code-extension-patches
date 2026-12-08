@@ -7,6 +7,12 @@
      app's). */
   var BUSY = "Queue another message";   /* the composer's placeholder mid-turn */
 
+  /* What the app's own "Try again" button sends after a lost connection,
+     found in the bundle (sites.mjs: prompt-queue/tryAgain) and filled in by
+     patch.ps1; null when it was not found (network-retry.js then does
+     nothing of its own). */
+  var TRY_AGAIN_TEXT = __TRY_AGAIN_TEXT__;
+
   /* This lane's composer, store and pushes, and where it publishes its
      surfaces for other patches - all answered by its host (queue/lanes.js):
      the conversation's lane has the panel's store and pushes and publishes on
