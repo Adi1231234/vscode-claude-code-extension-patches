@@ -6,14 +6,27 @@ const isProcessEnv = (t, n) => n?.type === 'SpreadElement' && t.isPath(n.argumen
 const isEnvCopy = (t, n) => n?.type === 'ObjectExpression' && n.properties.length === 1 && isProcessEnv(t, n.properties[0]);
 const ownBody = (t, fn) => (n) => t.up(n, t.isFunction) === fn;
 
+/* Since 2.1.339 upstream does the builder's part itself: the builder takes its
+   env from a call to a function that copies process.env and deletes
+   ELECTRON_RUN_AS_NODE from the copy. Then there is nothing to add there. */
+function takesCleanCopy(t, fn) {
+    const called = t.nodes('VariableDeclarator', (n) => n.init?.type === 'CallExpression' &&
+        n.init.callee.type === 'Identifier' && ownBody(t, fn)(n), fn.body).map((n) => n.init.callee.name);
+    return called.some((name) => t.declarations(name).some((f) => f.type === 'FunctionDeclaration' &&
+        t.nodes('VariableDeclarator', (n) => isEnvCopy(t, n.init), f.body).some((copy) =>
+            t.nodes('UnaryExpression', (u) => u.operator === 'delete' &&
+                t.isPath(u.argument, `${copy.id.name}.ELECTRON_RUN_AS_NODE`), f.body).length > 0)));
+}
+
 export default {
     host: {
         /* The env builder that reads the "environmentVariables" setting and copies
            process.env into a local: the delete goes after that declaration. */
         builder(t) {
-            const fns = new Set(t.strings('environmentVariables').map((s) => t.up(s, t.isFunction)).filter(Boolean));
-            const decls = [...fns].flatMap((fn) => t.nodes('VariableDeclarator', (n) =>
+            const fns = [...new Set(t.strings('environmentVariables').map((s) => t.up(s, t.isFunction)).filter(Boolean))];
+            const decls = fns.flatMap((fn) => t.nodes('VariableDeclarator', (n) =>
                 isEnvCopy(t, n.init) && ownBody(t, fn)(n), fn.body));
+            if (!decls.length && fns.some((fn) => takesCleanCopy(t, fn))) return { upstream: true };
             const d = t.one(decls, 'the environmentVariables env builder');
             return { env: t.name(d.id), at: t.after(d.parent) };
         },
