@@ -80,7 +80,13 @@ began before its ledger, or that has no ledger, two more records are read
   carries the chat's id, so every file in it is the chat's, whatever made it.
   Most of what old chats left sits there: 204,000 files in 103 of them. The folder
   is walked without opening a file, links are not followed, `.git` is skipped, and
-  it is walked again when the dialog opens.
+  it is walked again when the dialog opens. Since December 2026 the CLI makes it
+  `%TEMP%\claude\s\<number>\scratchpad`, one per CLI process, and nothing in that
+  path names the chat. So it is found where the chat's transcript says: every
+  environment record names its `scratchpadDirectory` (`host/pads.js`). Measured
+  2026-12-08: 263 such folders, and each of the 17 that held files was named by a
+  transcript. A process that runs several chats one after another keeps one folder,
+  so its files are listed under each of those chats.
 - **Which agent made each file** (`host/agent*.js`, `runtime/agents.js`): the chat
   itself, one of its subagents (named by what the chat called it), or "Unclear".
   Subagents run inside the chat's own process, so the recorder notes the chat's
@@ -104,7 +110,7 @@ began before its ledger, or that has no ledger, two more records are read
 Commands leave no line in a transcript, so for the part of a chat that ran before
 recording began on this machine (the earliest first line of any ledger) the dialog
 says its list holds only these two. The Adi Tools tab reads the same records with
-the same rules (`adi-tools/packages/created-files`: `sources.mjs`, `scratch.mjs`,
+the same rules (`adi-tools/packages/created-files`: `sources.mjs`, `scratch.mjs`, `pads.mjs`,
 `transcript.mjs`, `stillTheChats.mjs`, adi-tools#60); change the two together. Over
 every chat on this machine the two gave the same files for 280 of 281, the one
 left being a chat that was writing files between the two reads.

@@ -138,4 +138,4 @@ async function run(tests) {
   process.exit(failed ? 1 : 0);
 }
 
-module.exports = { root, ledgerDir, trashed, editor, touch, ledger, events, transcript, said, wrote, called, scratch, repo, panel, send, until, open, names, wait, run };
+module.exports = { root, ledgerDir, trashed, editor, touch, ledger, events, transcript, said, wrote, called, scratch, repo, panel, send, until, opened, open, names, wait, run };

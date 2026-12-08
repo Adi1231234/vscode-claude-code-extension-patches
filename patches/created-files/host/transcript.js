@@ -13,15 +13,16 @@ globalThis.__ccCFTranscript = globalThis.__ccCFTranscript || (function () {
     var os = require("os");
     var NEEDLE = Buffer.from('"structuredPatch"'), STAMP = Buffer.from('"timestamp":"'), NEWLINE = 0x0a;
     var PER_BREATH = 64;
-    var pairs = globalThis.__ccCFToolPairs;
+    var pairs = globalThis.__ccCFToolPairs, pads = globalThis.__ccCFPads;
 
     function projects() { return path.join(os.homedir(), ".claude", "projects"); }
     var breathe = globalThis.__ccCFBreathe;
 
     /* alive: lower-cased path -> the file Claude made there, with the times it wrote it
-       (`writes`, milliseconds). first: when the transcript began. */
+       (`writes`, milliseconds). first: when the transcript began. pads: the
+       scratchpads it names (pads.js). */
     function create() {
-        var r = { alive: new Map(), pending: new Map(), start: Infinity, gaps: 0, first: Infinity };
+        var r = { alive: new Map(), pending: new Map(), pads: new Set(), start: Infinity, gaps: 0, first: Infinity };
         r.letGo = function (key) { r.alive.delete(key); return true; };
         return r;
     }
@@ -52,9 +53,11 @@ globalThis.__ccCFTranscript = globalThis.__ccCFTranscript || (function () {
     async function take(r, buf) {
         var touched = new Set(), hits = 0;
         if (r.first === Infinity) firstTime(r, buf);
-        var lines = linesWith(buf, [NEEDLE].concat(pairs.NEEDLES));
+        var lines = linesWith(buf, [NEEDLE, pads.NEEDLE].concat(pairs.NEEDLES));
         for (var n = 0; n < lines.length; n++) {
-            var key = apply(r, buf.toString("utf8", lines[n][0], lines[n][1]));
+            var text = buf.toString("utf8", lines[n][0], lines[n][1]), pad = pads.padOf(text);
+            if (pad) { r.pads.add(pad); continue; }
+            var key = apply(r, text);
             if (key) touched.add(key);
             if (++hits % PER_BREATH === 0) await breathe();
         }
