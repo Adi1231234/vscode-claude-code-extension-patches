@@ -60,20 +60,10 @@ export default {
             t.isPath(s.argument.alternate, '*.parentToolUseId'), n).length);
         return { fn: t.name(t.one(fns, 'the tool call owner').id) };
     },
-    // the status labels, by their keys: `var x = {...}`, or since 2.1.339
-    // `x = {...}` inside its module's lazy init
+    // the status labels, by their keys, under whatever name they are given
     labels(t) {
         const o = t.one(t.objects(['working', 'waiting', 'finished', 'failed']).filter((n) =>
-            boundTo(n) && n.properties.every((p) => t.isString(p.value))), 'the status labels');
-        return { table: t.name(boundTo(o)) };
+            t.nameOf(n) && n.properties.every((p) => t.isString(p.value))), 'the status labels');
+        return { table: t.name(t.nameOf(o)) };
     },
 };
-
-// the name a value is given: a declaration's, or a plain assignment's
-function boundTo(n) {
-    const p = n.parent;
-    if (p.type === 'VariableDeclarator' && p.init === n) return p.id;
-    if (p.type === 'AssignmentExpression' && p.right === n && p.operator === '=' &&
-        p.left.type === 'Identifier') return p.left;
-    return null;
-}

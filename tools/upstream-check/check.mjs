@@ -9,13 +9,18 @@
    before it: someone whose editor has not updated yet is still on one, and a
    site query that holds across ten releases is one that will hold on the next.
 
-   Usage: node tools/upstream-check/check.mjs [--version <v> | --last <n>] [--report <file>]
+   Usage: node tools/upstream-check/check.mjs [--version <v> | --last <n>]
+          [--reshape <form>] [--report <file>]
    Exits 1 when apply.ps1 did not patch one of them cleanly. --report writes a
-   Markdown summary of what failed, for the workflow to file as an issue. */
+   Markdown summary of what failed, for the workflow to file as an issue.
+   --reshape rewrites each release into a form a later one can take
+   (reshape/index.mjs) before patching it: a form a release once broke us with
+   is tried on every release, not only the one that had it. */
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareExtension, recentVersions } from '../perf/prepare.mjs';
+import { reshapeExtension } from './reshape/index.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const opt = (name) => {
@@ -24,17 +29,20 @@ const opt = (name) => {
 };
 
 const versions = opt('--version') ? [opt('--version')] : await recentVersions(Number(opt('--last') || 1));
+const form = opt('--reshape');
+const reshape = form ? (ext) => reshapeExtension(ext, form, log) : undefined;
 const log = (s) => console.log(s);
-log(`checking ${versions.join(', ')}`);
+log(`checking ${versions.join(', ')}${form ? ` reshaped to ${form}` : ''}`);
 const broken = [];
 for (const version of versions) {
+  const label = form ? `${version} (${form})` : version;
   try {
-    await prepareExtension({ repo, version, log });
-    log(`${version}: every patch applied`);
+    await prepareExtension({ repo, version, reshape, log });
+    log(`${label}: every patch applied`);
   } catch (e) {
     log(String(e.message));
     const lines = String(e.message).split('\n').filter((l) => /^\[(miss|part|fail)\]/.test(l));
-    broken.push({ version, lines, tail: String(e.message).slice(-3000) });
+    broken.push({ version: label, lines, tail: String(e.message).slice(-3000) });
   }
 }
 

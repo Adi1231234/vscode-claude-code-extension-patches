@@ -8,7 +8,7 @@
    label beside it; and its tooltip text, a template of
    `Math.round(<left>)`, carries the numbers. Found by those props and keys,
    whatever other props come and go (the gate's onCompact / threshold). */
-const fnName = (t, f) => (f.id ? f.id.name : f.parent.type === 'VariableDeclarator' ? f.parent.id.name : undefined);
+const fnName = (t, f) => f.id?.name ?? t.nameOf(f)?.name;
 
 export default {
     web: {

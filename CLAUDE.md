@@ -163,7 +163,7 @@ and said `[ok]`). Need another value for several patches? Add a query to
 ## Adding a new patch
 
 1. `mkdir patches/<kebab-name>`; add `patch.ps1` with `function Invoke-Patch { param($Ctx) ... }` and a short `README.md`.
-2. Find each place you edit with a query in `patches/<kebab-name>/sites.mjs` (`lib/ast/README.md`), read it in `patch.ps1` with `Get-Site $Ctx '<kebab-name>/<site>'` and edit with `Set-SiteEdit` / `Set-SiteEdits`. Check the query on the last ten releases (`tools/upstream-check --last 10`), not just the current one.
+2. Find each place you edit with a query in `patches/<kebab-name>/sites.mjs` (`lib/ast/README.md`), read it in `patch.ps1` with `Get-Site $Ctx '<kebab-name>/<site>'` and edit with `Set-SiteEdit` / `Set-SiteEdits`. Check the query on the last ten releases (`tools/upstream-check --last 10`), not just the current one, and with `--reshape lazy-init`. A value a module holds is read with `t.values(name)` / `t.nameOf(value)`, never from a declarator's `init`: since 2.1.339 such values are declared bare and assigned later.
 3. Add `<kebab-name>` to the `$order` array in `apply.ps1`. Order matters only for the panel-script chain (`zoom` -> `input-rtl` -> `prompt-queue`), and `live-update` stays last (its panel script goes after every other); everything else is independent.
 4. Put any injected JS in its own `.js` file (never a PS string - see conventions below) and pull it in with the loaders:
    - `Get-InjectedJs <jsPath> @{ '__TOKEN__' = $value; ... }` - read a `.js` resource and substitute its `__TOKEN__` placeholders (literal `.Replace`). This is how zoom / input-rtl / reload-restore inject their scripts.

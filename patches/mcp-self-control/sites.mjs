@@ -31,8 +31,7 @@ export default {
             return { arg: arrow.params[0].name, channel, at: t.replace(arrow) };
         },
         zod(t) {
-            const names = t.nodes('VariableDeclarator', (n) => n.id.type === 'Identifier' &&
-                t.isString(n.init, 'getDiagnostics')).map((n) => n.id.name);
+            const names = t.strings('getDiagnostics').map(t.nameOf).filter(Boolean).map((n) => n.name);
             const reg = t.one(t.calls('*.registerTool').filter((c) => c.arguments[0]?.type === 'Identifier' &&
                 names.includes(c.arguments[0].name)), 'the getDiagnostics registration');
             const schema = t.prop(reg.arguments[1], 'inputSchema')?.value ?? t.miss('no inputSchema');

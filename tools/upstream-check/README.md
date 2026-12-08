@@ -19,7 +19,16 @@ Run it by hand:
 node tools/upstream-check/check.mjs                  # the newest version
 node tools/upstream-check/check.mjs --last 10        # what the workflow runs
 node tools/upstream-check/check.mjs --version 2.1.334
+node tools/upstream-check/check.mjs --last 1 --reshape lazy-init
 ```
+
+`--reshape <form>` rewrites each release into a form a later one can take
+before patching it (`reshape/`), so a form that once broke a query is tried on
+every release, not only on the one that had it. `lazy-init` is the form of
+2.1.339: every top-level value declared bare and assigned afterwards. On 2.1.337
+it found three queries that would have broken the same way. The workflow runs it
+on the newest release every day, and every pull request runs it beside `perf`.
+A new form a release breaks us with goes in `reshape/` as one more file.
 
 It reuses `tools/perf/prepare.mjs` (only the ~4 MB of the VSIX a panel needs,
 cached per version) and `tools/apply-run.mjs` (apply.ps1 run the way

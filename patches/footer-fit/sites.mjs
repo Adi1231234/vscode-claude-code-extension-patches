@@ -37,8 +37,8 @@ export default {
             };
         },
         menu(t) {
-            const o = t.one(t.objects(MENU_KEYS).filter((n) => n.parent.type === 'VariableDeclarator'), 'the "+" menu class map');
-            return { css: t.name(o.parent.id) };
+            const o = t.one(t.objects(MENU_KEYS).filter((n) => t.nameOf(n)), 'the "+" menu class map');
+            return { css: t.name(t.nameOf(o)) };
         },
     },
 };
