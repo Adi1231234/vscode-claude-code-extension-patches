@@ -5,38 +5,15 @@
    changes; when git cannot answer, nothing from that repository is offered. */
 globalThis.__ccCFTracked = globalThis.__ccCFTracked || (function () {
     var fsp = globalThis.__ccCFFs.promises;   // the folders walked are any a chat wrote in, a *.asar one included
+    var statOf = globalThis.__ccCFStatOf;
     var path = require("path");
-    var MAX_LISTINGS = 16, MAX_FOLDERS = 100000;
+    var Owners = globalThis.__ccCFOwners;
+    var MAX_LISTINGS = 16;
     var listings = new Map();
-    /* Which repository each folder is in, kept between calls: asked afresh every
-       time it cost about a second for a chat's 60,000 files (measured). */
-    var owners = new Map();
     var moved = 0;
 
     /* Windows ignores case in a path and git does not. */
     function norm(p) { return p.replace(/\\/g, "/").toLowerCase(); }
-    function statOf(p) { return fsp.stat(p).catch(function () { return null; }); }
-
-    /* What git itself accepts: a stray empty .git folder is not a repository, and
-       taking it for one hid every file below it (a C:\.git hid the whole drive). */
-    async function kindOf(dir) {
-        var git = await statOf(path.join(dir, ".git"));
-        if (git && git.isFile()) return "repository";   // a worktree's link file
-        if (git && (await statOf(path.join(dir, ".git", "HEAD"))) && (await statOf(path.join(dir, ".git", "objects")))) return "repository";
-        var parts = await Promise.all(["HEAD", "objects", "refs"].map(function (n) { return statOf(path.join(dir, n)); }));
-        return parts.every(Boolean) ? "bare" : null;
-    }
-
-    function ownerOf(dir, known) {
-        if (known.has(dir)) return known.get(dir);
-        var found = kindOf(dir).then(function (kind) {
-            if (kind) return { root: dir, kind: kind };
-            var up = path.dirname(dir);
-            return up === dir ? null : ownerOf(up, known);
-        });
-        known.set(dir, found);
-        return found;
-    }
 
     async function indexStamp(root) {
         var gitDir = path.join(root, ".git");
@@ -54,9 +31,9 @@ globalThis.__ccCFTracked = globalThis.__ccCFTracked || (function () {
     /* git names a file by its path below the root with "/" between parts and no "."
        or ".." in it, so the root's own form plus the lower-cased name is the same key
        norm(path.join(root, rel)) gives. A repository cloned into a chat's scratchpad
-       holds 100,000 files and more: built in one go, the keys held the thread every
-       extension shares for 400 ms (measured 2026-11-20), so other work runs between
-       slices of them (2,000 take about 16 ms). */
+       holds 100,000 files and more: built in one go, the keys held the thread for
+       400 ms (measured 2026-11-20), so other work runs between slices of them
+       (2,000 take about 16 ms). */
     var KEYS_PER_SLICE = 2000;
     async function keysOf(root, rels) {
         var prefix = norm(path.join(root, "x")).slice(0, -1), paths = new Set();
@@ -82,11 +59,9 @@ globalThis.__ccCFTracked = globalThis.__ccCFTracked || (function () {
 
     /* The paths outside any repository, and those git does not track. */
     async function drop(paths) {
-        if (owners.size > MAX_FOLDERS) owners.clear();
-        var byRepo = new Map(), kept = [];
-        var found = await Promise.all(paths.map(function (p) { return ownerOf(path.dirname(p), owners); }));
-        paths.forEach(function (p, i) {
-            var owner = found[i];
+        var byRepo = new Map(), kept = [], byDir = await Owners.of(paths);
+        paths.forEach(function (p) {
+            var owner = byDir.get(path.dirname(p));
             if (!owner) { kept.push(p); return; }
             if (owner.kind !== "repository") return;
             if (!byRepo.has(owner.root)) byRepo.set(owner.root, []);
@@ -111,19 +86,14 @@ globalThis.__ccCFTracked = globalThis.__ccCFTracked || (function () {
         return moved;
     }
 
-    /* Look again at which folders are repositories, under `under` (a recorder `repo`
-       line: the chat's git made one there) or everywhere. A `git init` and a commit
-       over files already listed change no index this filter knew of, so the version
-       moves: what is listed is filtered again. */
-    function forget(under) {
-        if (under === undefined) owners.clear();
-        else {
-            var key = String(under).replace(/[\\/]+$/, "").toLowerCase();
-            Array.from(owners.keys()).forEach(function (dir) {
-                var d = dir.toLowerCase();
-                if (d === key || d.indexOf(key + "\\") === 0) owners.delete(dir);
-            });
-        }
+    /* Look again at which folders are repositories under these folders (the
+       recorder's `repo` lines: the chat's git made one in each). A `git init` and a
+       commit over files already listed change no index this filter knew of, so the
+       version moves: what is listed is filtered again. One move for all of them:
+       each moved version filters every listed file again. */
+    function forget(unders) {
+        if (!unders.length) return;
+        Owners.forget(unders);
         moved++;
     }
 

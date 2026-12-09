@@ -74,7 +74,12 @@ that list.
 On 2026-11-20 only 41 of 278 chats had a ledger: every chat older than the
 recorder had none, and its panel showed nothing. So for a chat whose transcript
 began before its ledger, or that has no ledger, two more records are read
-(`host/sources.js`), and where the ledger names a path its word stands:
+(`host/sources.js`), and where the ledger names a path its word stands. A chat
+is decided again whenever its ledger's start moves, above all when it gets its
+first line: a panel asks about a new chat before the recorder writes for it, and
+until 2026-12-09 every new chat was taken for an old one. A start that stays put
+is not decided again, so a chat with no ledger does not look for its transcripts
+on every read.
 
 - **Its scratchpad** (`host/scratch.js`): `%TEMP%\claude\<project>\<id>\scratchpad`
   carries the chat's id, so every file in it is the chat's, whatever made it.
@@ -118,10 +123,9 @@ left being a chat that was writing files between the two reads.
 ## What a change costs
 
 A chat that installs packages leaves 60,000 files and a 20 MB ledger. Reading all
-of it and looking at every file on every change kept the host busy for seconds at
-a time, and on Windows looking at a file opens it: 65,000 looks were 25 s of
-processor time (measured in Adi Tools, 2026-11-19), on the thread every extension
-of the window shares. So a chat a panel shows is followed (`follow.js`,
+of it and looking at every file on every change took seconds each time, and on
+Windows looking at a file opens it: 65,000 looks were 25 s of processor time
+(measured in Adi Tools, 2026-11-19). So a chat a panel shows is followed (`follow.js`,
 `files.js`): a change reads only the lines its ledger gained and looks only at the
 files they name. A chat read for the first time answers with its newest files
 looked at, and the rest are looked at a batch at a time behind that answer; the
@@ -138,15 +142,60 @@ A followed chat keeps each file it lists in one map of the replay (`alive`; only
 also wait in a second, for a rewrite) and one of the chat (`rows`), with one shared string per
 process name and op: 209 MB for a 199,000-file chat (adi-tools#62).
 
-Two things held that thread for long stretches once old chats were read too, both
-measured over all 278 chats here (2026-11-20). **Starting git** is one blocking
-call on Windows - it searches the PATH, then waits while the system looks at the
-new process - and while or just after files were being looked at it took up to
-835 ms; `git.js` starts it from a worker thread of its own. **What git tracks** in
-a repository cloned into a scratchpad (100,000 files and more) was turned into keys
-in one go, 400 ms; `tracked.js` now builds them more cheaply, in slices. After
-both, the longest stretch while reading any chat was 110 ms (124 ms in another
-run, for a chat of 40,000-50,000 files), against 866 ms before.
+## A thread of its own
+
+All of the reading runs on a thread of its own (`host/main/worker.js`), never on
+the extension host's thread, which every extension of the window shares and which
+answers every Claude panel of the window.
+
+Measured 2026-12-09: one chat that built a compiler for two weeks had a 3 GB
+ledger (19.4 million lines, 10.5 million paths, a million files listed). On the
+extension host's thread, reading it kept the host from answering for 40 minutes
+and more at a time, and every Claude panel of the window said "Claude Code stopped
+responding in this tab" (upstream shows it after 90 s without an answer). Each of VS Code's
+16 profiles of the unresponsive host that morning had 80-99% of its time in this
+code. Slices and `setImmediate` between them could not prevent it: three steps
+grew faster than the chat, and one step held the thread in a single call.
+
+- The list's name hashed every path, once per batch of files looked at: 254 s of
+  one read. Now a number for each set of paths (`ledger.js`), new only when a path
+  joins or leaves the list: a size that changes (a log still being written) must
+  not undo a "Delete all" the user confirmed.
+- Every listed file's repository was asked in one `Promise.all`: over 2 million
+  settled promises it takes 1.2 s, over 2.5 million it had not ended after 90 s
+  (Node 22). Now once per folder, a slice of folders at a time (`owners.js`).
+- Each `repo` line went over every folder known, one line at a time (3,251 lines).
+  Now one pass for all of them.
+- Each folder `move` went over every file held: 93 s of the first read, through
+  675 moves among 1.8 million files. Now the maps know their folders (`held.js`),
+  and a move reaches only the files under it.
+- Each answer to an open dialog builds its tree and its agents again, over every
+  listed file, and the files not looked at yet were looked at 2,000 at a time:
+  after an hour a million were still waiting. Now each batch is as large as the
+  list already is (`live.js`), so a million files take about ten answers.
+
+The thread is started when a panel first asks. If it ends by itself, it starts
+again after a second, longer each time it keeps ending, and the new one is told
+what each panel said that still holds: its chat, and what its dialog was told
+since (open, the folders opened, the pages, the agent picked). Out of memory is
+different: the same chats would fill it again, so it starts again only when a panel
+next asks. Every thread of the extension host draws on one pool of about 3.2 GB
+(V8's shared pointer cage in Electron), and in the lab a thread with no limit
+that filled it ended the whole extension host. So the thread has a limit of its
+own (2,560 MB, `worker.js`), and running out ends only it. The chat above peaked at
+3.4 GB while read: the follower kept every path the ledger ever named (10.7
+million, 1.6 GB) until the read ended. A read from the start now names only what
+the record holds (`follow.js`): 1.8 GB at the peak, 0.9-1.4 GB once read. Each end is written to the extension host's log, and so
+is a rejection nobody handled (Node would end the thread for it; the extension host
+only logs it). What the editor answers goes back only to the thread that asked: a
+new thread numbers its requests from 1. Only reveal, copy and the trash, which need
+the editor's APIs, run on the extension host's thread (`host/main/editor.js`), a
+part of a delete at a time.
+
+Two earlier fixes for that thread, measured over all 278 chats here (2026-11-20):
+**starting git** is one blocking call on Windows (up to 835 ms, now it only stops
+the created-files thread), and **what git tracks** in a cloned repository of
+100,000 files and more is turned into keys in slices (`tracked.js`).
 
 ## The two halves
 
@@ -159,29 +208,34 @@ run, for a chat of 40,000-50,000 files), against 866 ms before.
   of, `glyphs.js` the small icons, `dialog.js` the dialog built on the shared
   `__ccModal` chrome. `button-call.js` is inserted beside the
   Session history button, found by the same header site as `panel-restart-button` (`lib/sites/header.mjs`).
-- **host** (`host/`, loaded in the order `load-order.json` gives) - `ledger.js`
+- **the extension host's thread** (`host/main/`, in the order its `load-order.json` gives) -
+  `worker.js` starts the created-files thread with `host/` as its code (patch.ps1
+  builds it in), `bridge.js` passes each panel's messages to it and its answers
+  back, and `editor.js` does what only the editor can.
+- **the created-files thread** (`host/`, in the order its `load-order.json` gives) -
+  `port.js` is its end of the line to the extension host's thread, `ledger.js`
   keeps one followed chat per chat a panel shows (`follow.js` reads what a ledger
   or a transcript gained, `sources.js` puts a chat's records together, `files.js`
   applies the rule above, `replay.js` the line rules), `tracked.js` asks git
-  (through `git.js`, off the thread; `breathe.js` lets other work run between
-  slices of a long loop), `actions.js` reveals,
-  copies and trashes through the editor's own APIs, so nothing is shelled out for
-  those and neither editor is branched on, and `acting.js` checks a path before
-  any of them. `watch.js` is the folder watch, which survives the folder being
+  (through `git.js`; `breathe.js` lets the thread answer other panels between
+  slices of a long loop), `actions.js` asks the extension host's thread to
+  reveal, copy and trash (`host/main/editor.js`, through the editor's own APIs, so
+  nothing is shelled out for those and neither editor is branched on), and
+  `acting.js` checks a path before any of them. `watch.js` is the folder watch, which survives the folder being
   removed. It hears a ledger grow only because the recorder sets the ledger's
   write time after its lines: Windows does not report a file held open
-  (adi-tools `resources/createdFiles/README.md`, "Readers hear every line"). `live.js` answers the panel's messages, keeps that one watch for the
-  whole host while a panel listens, and pushes a fresh state when that chat's
+  (adi-tools `resources/createdFiles/README.md`, "Readers hear every line"). `live.js` answers the panel's messages, keeps that one watch for
+  every panel of the window while a panel listens, and pushes a fresh state when that chat's
   ledger changes, one read per chat at a time (`reads.js`); what a subscribed
   panel asks after that goes through `ops.js`. A panel always
   receives the counts. It receives the tree's rows
   only while its dialog is open (`views.js`, `tree.js`, `treeRows.js`). Copy all
-  and Delete all work on the host, so they cover every file.
-- **Swapped while the editor runs.** The host part runs from
-  `<ext>/cc-host/created-files.js` (`lib/HostModule.ps1`), so a change to it
+  and Delete all work on that thread, so they cover every file.
+- **Swapped while the editor runs.** Both run from
+  `<ext>/cc-host/created-files.js` (`lib/HostModule.ps1`), so a change to them
   reaches open windows without restarting their Claude (`patches/live-update`).
-  `live.js` and `git.js` give a `dispose()` that closes the watch, the timers and
-  the worker thread when the old copy is let go.
+  `host/main/worker.js` gives a `dispose()` that ends the thread, and with it the
+  watch and the timers, when the old copy is let go.
 
 ## The tree
 
@@ -207,7 +261,7 @@ The dialog shows the files as a folder tree.
 - **What is open.** The top level starts open; every other folder opens on a
   click. A folder shows 200 entries, and "Show more" adds the next 200. Each
   panel keeps which folders are open in it.
-- **Built on the host.** The host builds the tree, in slices. Only a chat some
+- **Built on the created-files thread**, in slices. Only a chat some
   dialog shows gets a tree, one build at a time. A list that changed during a
   build is built once that one ends.
 - **Cost.** 270 ms for a chat of 372,000 files, against 0.8 s when every path was

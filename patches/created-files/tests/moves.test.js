@@ -2,7 +2,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { root, touch, events, open, run } = require('./harness');
+const { root, unit, touch, events, open, run } = require('./harness');
 
 const made = (p, fid) => ({ op: 'new', path: p, verified: true, fid: fid });
 const moved = (from, to) => ({ op: 'move', from: from, path: to, pid: 1, image: 'node.exe' });
@@ -34,6 +34,7 @@ run({
   },
 
   async 'the replay holds a removed worktree\'s files under no name at all'() {
+    unit('breathe.js', 'held.js', 'moves.js', 'replay.js');
     const r = globalThis.__ccCFReplay.create(), touched = new Set();
     const wt = 'C:\\p\\.claude\\worktrees\\a1', gone = wt + '.removing-77';
     [made(wt + '\\package.json'), moved(wt, gone), { op: 'delete', path: gone + '\\package.json' }]

@@ -8,11 +8,19 @@
 #
 #   webview/index.js  the runtime (shared lib/js + runtime/*) prepended, and the
 #                     header button inserted beside Session history
-#   extension.js      the ledger reader + live pusher prepended, plus a routing
+#   extension.js      the loader of cc-host/created-files.js prepended (it starts
+#                     the ledger reader on a thread of its own), plus a routing
 #                     guard at every chat surface's onDidReceiveMessage
 #
 # Reveal and delete use the editor's own APIs (revealFileInOS, trash delete), so
 # nothing is shelled out and neither editor is branched on.
+function Read-CfPart {
+    param([string]$Folder)
+    $dir = Join-Path $PSScriptRoot $Folder
+    $order = Read-Text (Join-Path $dir 'load-order.json') | ConvertFrom-Json
+    ($order | ForEach-Object { Read-Text (Join-Path $dir $_) }) -join "`n"
+}
+
 function Invoke-Patch {
     param($Ctx)
 
@@ -32,7 +40,7 @@ function Invoke-Patch {
     if (-not $btn) { return }
 
     # (2) The host listener - resolved now, written only once (1) is good.
-    $hooked = Add-WebviewMessageHook $Ctx $js (Join-Path $PSScriptRoot 'host/hook.js')
+    $hooked = Add-WebviewMessageHook $Ctx $js (Join-Path $PSScriptRoot 'host/main/hook.js')
     if (-not $hooked) { Write-Miss 'webview message listener not found'; return }
 
     # Shared webview runtimes (self-guarded, so re-including is a no-op), then our
@@ -50,12 +58,15 @@ function Invoke-Patch {
     $header = Set-SiteEdit $wc $btn.at $call
     if ($null -eq $header) { Write-Miss 'the header changed before this patch ran'; return }
 
-    # Each host part takes what the ones before it define, so they go in the order
-    # host/load-order.json gives (the tests load them from the same list). They
+    # The host half is two parts: host/ runs on a thread of its own and host/main/ on
+    # the editor's, starting that thread with host/ as its code (host/main/worker.js).
+    # Each part's files take what the ones before them define, so they go in the
+    # order its load-order.json gives (the tests build them the same way). They
     # run from a file of their own, so a change to them is swapped in while the
     # editor runs (lib/HostModule.ps1, patches/live-update).
-    $hostOrder = Read-Text (Join-Path $PSScriptRoot 'host/load-order.json') | ConvertFrom-Json
-    $hostJs = ($hostOrder | ForEach-Object { Read-Text (Join-Path $PSScriptRoot "host/$_") }) -join "`n"
+    $thread = (Read-CfPart 'host').Trim()
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($thread))
+    $hostJs = Expand-JsTokens (Read-CfPart 'host/main') @{ '__CF_WORKER_SOURCE__' = $encoded }
     $stub = Get-HostModuleStub $Ctx 'created-files' $hostJs.Trim()
 
     Write-Text $Ctx.WebJs ("/* CREATEDFILES */`n" + $runtime + "`n" + $header)

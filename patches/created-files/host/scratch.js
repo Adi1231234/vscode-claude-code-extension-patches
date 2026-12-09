@@ -51,7 +51,7 @@ globalThis.__ccCFScratch = globalThis.__ccCFScratch || (function () {
             (await folders(sessionId)).forEach(function (d) { dirs.set(d.toLowerCase(), d); });
             for (var dir of dirs.values()) await walk(dir, paths);
             for (var i = 0; i < paths.length; i++) {
-                if (i % PER_SLICE === PER_SLICE - 1) await breathe();   // the thread is every extension's
+                if (i % PER_SLICE === PER_SLICE - 1) await breathe();
                 var p = paths[i], key = p.toLowerCase();
                 if (dropped.has(key)) continue;
                 next.set(key, before.get(key) || { path: p, t: "", op: "scratch" });

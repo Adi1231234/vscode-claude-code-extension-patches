@@ -4,8 +4,7 @@
    Each file is looked at on disk once: when a ledger line is about it, or, for a
    ledger read from its start, newest first as far as asked (verify), so the first
    rows show long before the 60,000th file is looked at. On Windows a look opens the
-   file: 65,000 of them were 25 s of processor time (measured 2026-11-19), on the
-   thread every extension shares. A file deleted outside any chat leaves no line:
+   file: 65,000 of them were 25 s of processor time (measured 2026-11-19). A file deleted outside any chat leaves no line:
    the caller looks at given files again (paths). What git tracks is filtered again
    over every file only when its answers may have changed (a commit, a repository
    the chat's git made: newRepos.js).
@@ -47,10 +46,15 @@ globalThis.__ccCFFiles = globalThis.__ccCFFiles || (function () {
            done - 169,000 entries for nothing in one chat, 2026-11-20.) */
         var unknown = [], rows = new Map(), listed = null;
         var bytes = 0;   // the listed files' size, as each was last looked at: each record keeps its own (size)
+        var which = {};   // replaced only when a path joins or leaves the list (below)
         var me = {
-            /* A new array only when the list changes, so what is made from it (the tree,
-               the list's name) is made once per change. */
+            /* A new array only when the list changes, so what is made from it (the tree)
+               is made once per change. */
             files: function () { return listed || (listed = Array.from(rows.values())); },
+            /* Stays the same object while the same paths are listed, whatever their
+               sizes do: what a confirmation is tied to (ledger.js). A log a running
+               process keeps writing to changes the list on every look. */
+            paths: function () { return which; },
             gaps: function () { return source.replay.gaps; },
             spawns: function () { return source.replay.spawns || new Map(); },
             unrecorded: function () { return !!(source.unrecorded && source.unrecorded()); },
@@ -67,7 +71,7 @@ globalThis.__ccCFFiles = globalThis.__ccCFFiles || (function () {
 
         async function refresh(paths, verify, again) {
             var touched = await source.read(again), alive = source.replay.alive;
-            newRepos(source.replay.repos).forEach(function (dir) { T.forget(dir); });   // its version moves (below)
+            T.forget(newRepos(source.replay.repos));   // its version moves (below)
             var keys = touched && read ? touched : startOver(alive);
             read = true;
             paths.forEach(function (p) { keys.add(String(p).toLowerCase()); });
@@ -87,22 +91,24 @@ globalThis.__ccCFFiles = globalThis.__ccCFFiles || (function () {
             scope.forEach(function (k) {
                 if (current(k) && !allowed.has(k)) replay.letGo(k);   // git tracks it: real work, never listed, so nothing about it is kept
             });
-            var changed = false;
+            var changed = false, joined = false;
             scope.forEach(function (k) {
                 var e = allowed.has(k) ? current(k) : undefined, before = rows.get(k), was = before ? before.size || 0 : 0;
                 if (e) {
                     var size = seen.sizes.has(k) ? seen.sizes.get(k) : was;   // a file not looked at now keeps its size
                     if (before !== e || size !== was) changed = true;
+                    if (!before || before.path !== e.path) joined = true;
                     bytes += size - (before ? was : 0);
                     e.size = size;
                     rows.set(k, e);
                 } else if (before) {
-                    changed = true;
+                    changed = joined = true;
                     bytes -= was;
                     rows.delete(k);
                 }
             });
             if (changed) listed = null;
+            if (joined) which = {};
             return changed;
         }
 

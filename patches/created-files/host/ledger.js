@@ -1,12 +1,11 @@
-/* Reading the created-files recorder's per-chat ledgers, host side.
+/* Reading the created-files recorder's per-chat ledgers.
 
    The recorder (adi-tools, resources/createdFiles) writes one append-only
    <sessionId>.jsonl per chat under %LOCALAPPDATA%\claude-code-patches\
    created-files, plus a status.json. What is listed is narrow on purpose (see
    replay.js): regular files the chat really made, still the same file on disk,
    not git's or the CLI's own, and not tracked by git. A chat a panel shows is
-   followed (files.js), so a change costs only its new lines. Every step that
-   touches the disk is async: this runs on the thread every other extension shares. */
+   followed (files.js), so a change costs only its new lines. */
 globalThis.__ccCFLedger = globalThis.__ccCFLedger || (function () {
     var fs = require("fs");
     var path = require("path");
@@ -19,14 +18,17 @@ globalThis.__ccCFLedger = globalThis.__ccCFLedger || (function () {
         "claude-code-patches", "created-files");
     var chats = new Map(), named = new WeakMap();
 
-    /* Names exactly this list, so a confirmation can be tied to what it showed. Made
-       once per list: a chat's list is a new array only when it changes. */
-    function listId(files) {
-        var id = named.get(files);
-        if (!id) {
-            var all = files.map(function (f) { return f.path; }).join("\n");
-            named.set(files, (id = crypto.createHash("sha1").update(all).digest("hex").slice(0, 16)));
-        }
+    /* Names exactly these paths, so a confirmation can be tied to what it showed.
+       files.js hands out a new object only when a path joins or leaves the list (not
+       when a size changes), so a number per object names it; the random part keeps a
+       name from an earlier thread (host/main/worker.js) from matching. Hashing every
+       path did it too, once per change: a chat of a million files changes its list
+       once per batch of files looked at, and the hashes alone were 254 s of one read
+       (measured 2026-12-09). */
+    var PREFIX = crypto.randomBytes(6).toString("hex"), lists = 0;
+    function listId(paths) {
+        var id = named.get(paths);
+        if (!id) named.set(paths, (id = PREFIX + "-" + (++lists)));
         return id;
     }
 
@@ -45,7 +47,7 @@ globalThis.__ccCFLedger = globalThis.__ccCFLedger || (function () {
         var again = o.paths === "all" ? c.files().map(function (e) { return e.path; }) : o.paths;
         await c.refresh({ paths: again || [], verify: o.verify || 0, again: !!o.again });
         var files = c.files();
-        return { files: files, list: listId(files), bytes: c.bytes(), incomplete: c.gaps() > 0, unrecorded: c.unrecorded(), checking: c.pending(), spawns: c.spawns() };
+        return { files: files, list: listId(c.paths()), bytes: c.bytes(), incomplete: c.gaps() > 0, unrecorded: c.unrecorded(), checking: c.pending(), spawns: c.spawns() };
     }
 
     /* No panel shows this chat any more: what was kept about it goes. */

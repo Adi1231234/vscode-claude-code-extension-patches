@@ -67,3 +67,22 @@ jobs:
 
       - name: Every patch on the newest release in the lazy-init form of 2.1.339
         run: node tools/upstream-check/check.mjs --last 1 --reshape lazy-init
+
+  # Beside perf for the same reason (about 30 s): created-files' host half, run as
+  # the editor runs it, its reading on a thread of its own, against real files and
+  # a real git repository.
+  created-files:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Created files (the list, the live updates, the buttons, the thread)
+        shell: pwsh
+        run: |
+          $failed = 0
+          foreach ($t in Get-ChildItem patches/created-files/tests/*.test.js) {
+            node $t.FullName
+            if ($LASTEXITCODE) { $failed++ }
+          }
+          exit $failed

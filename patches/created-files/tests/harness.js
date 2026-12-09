@@ -1,5 +1,6 @@
-/* The host half, loaded with vscode stubbed, against real files and a real git
- * repository in a throwaway folder. Each test file gets a folder of its own. */
+/* What the tests share: the host half as the editor runs it (load.js), against
+ * real files and a real git repository in a throwaway folder. Each test file gets
+ * a folder of its own. */
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -12,17 +13,7 @@ process.env.TEMP = process.env.TMP = path.join(root, 'temp');
 const ledgerDir = path.join(process.env.LOCALAPPDATA, 'claude-code-patches', 'created-files');
 fs.mkdirSync(ledgerDir, { recursive: true });
 
-const trashed = [];
-const editor = { clipboard: '' };
-const vscodeStub = {
-  Uri: { file: (p) => ({ fsPath: p }) },
-  commands: { executeCommand: async () => {} },
-  env: { clipboard: { writeText: async (t) => { editor.clipboard = t; } } },
-  workspace: { fs: { delete: async (uri) => { trashed.push(uri.fsPath); fs.rmSync(uri.fsPath); } } }
-};
-const load = (name) => new Function('require', fs.readFileSync(path.join(__dirname, '..', 'host', name), 'utf8'))(
-  (m) => (m === 'vscode' ? vscodeStub : require(m)));
-require('../host/load-order.json').forEach(load);
+const { trashed, editor, threads, making, swap, unit } = require('./load');
 
 const touch = (...parts) => {
   const p = path.join(root, ...parts);
@@ -123,7 +114,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function run(tests) {
   let failed = 0;
-  // The editor's host thread never runs out of work, so the host lets its git worker and timers go
+  // The editor's host thread never runs out of work, so the host lets its thread and timers go
   // (unref). A test has nothing else: with no panel open, a git call left the loop empty and the run
   // ended mid-test with exit code 0 and no summary, a pass nobody earned. One timer that never fires
   // holds the run the way the editor holds the host.
@@ -138,4 +129,4 @@ async function run(tests) {
   process.exit(failed ? 1 : 0);
 }
 
-module.exports = { root, ledgerDir, trashed, editor, touch, ledger, events, transcript, said, wrote, called, scratch, repo, panel, send, until, opened, open, names, wait, run };
+module.exports = { root, ledgerDir, trashed, editor, threads, making, swap, unit, touch, ledger, events, transcript, said, wrote, called, scratch, repo, panel, send, until, opened, open, names, wait, run };

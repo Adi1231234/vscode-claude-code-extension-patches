@@ -3,7 +3,7 @@ const assert = require('assert');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { root, ledgerDir, touch, ledger, events, repo, open, names, until, run } = require('./harness');
+const { root, ledgerDir, unit, touch, ledger, events, repo, open, names, until, run } = require('./harness');
 
 const listed = async (id) => { const { view, data } = await open(id); view.dispose(); return names(data); };
 /* Makes a folder a repository whose one commit holds every file in it. */
@@ -130,12 +130,13 @@ run({
   },
 
   async 'a repo line forgets what the filter knew of its folder only'() {
+    unit('breathe.js', 'fs.js', 'git.js', 'owners.js', 'tracked.js');
     const T = globalThis.__ccCFTracked;
     const [x, y] = [touch('forgot', 'x.txt'), touch('kept-known', 'y.txt')];
     assert.deepStrictEqual((await T.drop([x, y])).sort(), [x, y].sort());   // both looked at: neither is in a repository
     commitAll('forgot');
     commitAll('kept-known');   // made with no line, so what was known of it stands
-    T.forget(path.join(root, 'forgot'));
+    T.forget([path.join(root, 'forgot')]);
     assert.deepStrictEqual(await T.drop([x, y]), [y]);
   },
 
