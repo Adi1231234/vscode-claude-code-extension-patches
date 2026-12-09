@@ -34,6 +34,13 @@ globalThis.__ccCFPort = globalThis.__ccCFPort || (function () {
         if (m.error) c.reject(new Error(m.error)); else c.resolve(m.result);
     }
 
+    /* On the extension host's thread a rejection nobody handled was only logged; on
+       a thread of its own Node ends the thread for it. Logged here as there, in the
+       extension host's log (host/main/worker.js). */
+    process.on("unhandledRejection", function (e) {
+        port.postMessage({ kind: "log", text: "unhandled rejection: " + (e && e.stack || e) });
+    });
+
     port.on("message", function (m) {
         var live = globalThis.__ccCFLive;   // defined by the time a message comes: the files load in one go
         if (m.kind === "msg") live.handle(m.msg, viewOf(m.view));

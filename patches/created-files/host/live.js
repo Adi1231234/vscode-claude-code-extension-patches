@@ -47,6 +47,13 @@ globalThis.__ccCFLive = globalThis.__ccCFLive || (function () {
         return !!a && a.files === b.files && a.bytes === b.bytes && a.checking === b.checking && a.incomplete === b.incomplete && a.unrecorded === b.unrecorded;
     }
 
+    /* As many files as are listed already, and at least BATCH. Each answer to an
+       open dialog builds its tree and its agents again, a walk over every listed
+       file: in batches of 2,000, a chat of a million files was walked 500 times and
+       had not been read after an hour (measured 2026-12-09). This way it is walked
+       about 10 times. */
+    function nextBatch(data) { return Math.max(BATCH, data.files.length); }
+
     /* opts.verify: files not looked at yet to look at now; opts.paths: files to look
        at again (just acted on, or just shown); opts.again: look for files no line
        announces as well (the dialog opened). The panels hear of it when something
@@ -60,7 +67,7 @@ globalThis.__ccCFLive = globalThis.__ccCFLive || (function () {
             var before = latest.get(id);
             latest.set(id, data);
             if (extra || !same(before, data)) deliver(id, extra);
-            return data.checking > 0 ? { verify: BATCH } : null;   // the next batch, behind this answer
+            return data.checking > 0 ? { verify: nextBatch(data) } : null;   // the next batch, behind this answer
         });
     });
 

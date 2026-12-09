@@ -34,7 +34,7 @@ run({
   },
 
   async 'the replay holds a removed worktree\'s files under no name at all'() {
-    unit('breathe.js', 'moves.js', 'replay.js');
+    unit('breathe.js', 'held.js', 'moves.js', 'replay.js');
     const r = globalThis.__ccCFReplay.create(), touched = new Set();
     const wt = 'C:\\p\\.claude\\worktrees\\a1', gone = wt + '.removing-77';
     [made(wt + '\\package.json'), moved(wt, gone), { op: 'delete', path: gone + '\\package.json' }]

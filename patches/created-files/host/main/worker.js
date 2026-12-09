@@ -21,7 +21,13 @@ globalThis.__ccCFWorker = globalThis.__ccCFWorker || (function () {
         var W = require("worker_threads").Worker;
         var w = new W(SOURCE, { eval: true });
         started = Date.now();
-        w.on("message", function (m) { if (worker === w) onMessage(m); });
+        /* An answer goes to the thread that asked or nowhere: a new thread numbers
+           its requests from 1 again, and must not take an old thread's answer. */
+        function reply(x) { if (worker === w) w.postMessage(x); }
+        w.on("message", function (m) {
+            if (m.kind === "log") log(m.text);
+            else if (worker === w) onMessage(m, reply);
+        });
         w.on("error", function (e) { log("failed: " + (e && e.stack || e)); });
         w.on("exit", function (code) { if (worker === w) lost(code); });
         w.unref();
@@ -43,7 +49,8 @@ globalThis.__ccCFWorker = globalThis.__ccCFWorker || (function () {
     }
 
     return {
-        /* message(m) for each message of the thread; restart() once a new thread runs. */
+        /* message(m, reply) for each message of the thread, reply(x) answering that
+           thread; restart() once a new thread runs. */
         connect: function (message, restart) { onMessage = message; onRestart = restart; },
         /* Starts the thread unless it runs or waits to start again. */
         wake: function () { if (!worker && !timer && !ended) worker = start(); },

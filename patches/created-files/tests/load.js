@@ -6,12 +6,16 @@ const path = require('path');
 const { Worker } = require('worker_threads');
 
 const trashed = [];
-const editor = { clipboard: '' };
+const editor = { clipboard: '', hold: null };   // hold: a promise each delete begun now waits for
 const vscodeStub = {
   Uri: { file: (p) => ({ fsPath: p }) },
   commands: { executeCommand: async () => {} },
   env: { clipboard: { writeText: async (t) => { editor.clipboard = t; } } },
-  workspace: { fs: { delete: async (uri) => { trashed.push(uri.fsPath); fs.rmSync(uri.fsPath); } } }
+  workspace: { fs: { delete: async (uri) => {
+    if (editor.hold) await editor.hold;
+    trashed.push(uri.fsPath);
+    fs.rmSync(uri.fsPath);
+  } } }
 };
 
 const threads = [];   // every created-files thread started, newest last

@@ -34,8 +34,8 @@ globalThis.__ccCF = globalThis.__ccCF || (function () {
         try { Promise.resolve(p.webview.postMessage(m.msg)).catch(function () {}); } catch (e) {}
     }
 
-    function act(m) {
-        function answer(x) { thread.send(Object.assign({ kind: "acted", call: m.call }, x)); }
+    function act(m, reply) {
+        function answer(x) { reply(Object.assign({ kind: "acted", call: m.call }, x)); }
         if (!DOES[m.fn]) { answer({ error: "no such action" }); return; }
         Promise.resolve().then(function () { return editor[m.fn](m.arg); }).then(
             function (result) { answer({ result: result }); },
@@ -44,9 +44,9 @@ globalThis.__ccCF = globalThis.__ccCF || (function () {
 
     function told(n, msg) { thread.send({ kind: "msg", view: n, msg: msg }); }
 
-    thread.connect(function (m) {
+    thread.connect(function (m, reply) {
         if (m.kind === "post") post(m);
-        else if (m.kind === "act") act(m);
+        else if (m.kind === "act") act(m, reply);
     }, function () {
         panels.forEach(function (p, n) {
             if (p.said.subscribe) told(n, p.said.subscribe);

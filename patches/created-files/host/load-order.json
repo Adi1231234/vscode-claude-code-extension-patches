@@ -6,6 +6,7 @@
   "owners.js",
   "tracked.js",
   "internal.js",
+  "held.js",
   "moves.js",
   "replay.js",
   "follow.js",

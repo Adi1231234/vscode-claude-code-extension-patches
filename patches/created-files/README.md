@@ -159,14 +159,20 @@ grew faster than the chat, and one step held the thread in a single call.
   (Node 22). Now once per folder, a slice of folders at a time (`owners.js`).
 - Each `repo` line went over every folder known, one line at a time (3,251 lines).
   Now one pass for all of them.
-
-Still linear per line: a folder `move` looks at every file held (675 moves cost
-95 s for that chat). On its own thread that only makes that chat's dialog slow.
+- Each folder `move` went over every file held: 93 s of the first read, through
+  675 moves among 1.8 million files. Now the maps know their folders (`held.js`),
+  and a move reaches only the files under it.
+- Each answer to an open dialog builds its tree and its agents again, over every
+  listed file, and the files not looked at yet were looked at 2,000 at a time:
+  after an hour a million were still waiting. Now each batch is as large as the
+  list already is (`live.js`), so a million files take about ten answers.
 
 The thread is started when a panel first asks. If it ends by itself (out of
 memory, say), it starts again after a second, longer each time it keeps ending,
 and each panel's chat and open dialog are told to the new one; each end is written
-to the extension host's log. Only reveal, copy and the trash, which need the
+to the extension host's log, and so is a rejection nobody handled (Node would end
+the thread for it; the extension host only logs it). What the editor answers goes
+back only to the thread that asked: a new thread numbers its requests from 1. Only reveal, copy and the trash, which need the
 editor's APIs, run on the extension host's thread (`host/main/editor.js`), a part
 of a delete at a time.
 

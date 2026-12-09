@@ -34,5 +34,15 @@ run({
     send(view, { op: 'delete', path: file });
     assert.strictEqual((await after).total, 0);
     view.dispose();
+  },
+
+  async 'a copy being replaced ends its thread and starts no other'() {
+    ledger('replaced', [touch('replaced', 'a.txt')]);
+    await open('replaced');
+    const before = threads.length, ended = new Promise((r) => threads.at(-1).once('exit', r));
+    globalThis.__ccCFWorker.dispose();
+    await ended;
+    await wait(1500);
+    assert.strictEqual(threads.length, before);
   }
 });

@@ -7,7 +7,7 @@
    saved again, so only an event the change journal confirmed counts as creating
    one. Without that a chat that saved ~/.gitconfig "created" it. */
 globalThis.__ccCFReplay = globalThis.__ccCFReplay || (function () {
-    var breathe = globalThis.__ccCFBreathe, moveUnder = globalThis.__ccCFMoves.moveUnder;
+    var breathe = globalThis.__ccCFBreathe, moveUnder = globalThis.__ccCFMoves.moveUnder, Held = globalThis.__ccCFHeld;
     var SLICE = 2000, CLOCK_SLACK_MS = 2000;
 
     function parse(line) {
@@ -51,8 +51,8 @@ globalThis.__ccCFReplay = globalThis.__ccCFReplay || (function () {
        nothing (2026-11-20). The same as adi-tools' replay.mjs. */
     function create() {
         /* spawns: the tool shells the chat started (the recorder's "spawn" lines), by pid. */
-        var r = { alive: new Map(), gaps: 0, start: Infinity, spawns: new Map(), repos: [] };   // repos: the "repo" lines' folders, in order
-        var gone = new Map(), deleted = [], next = 0, latest = 0;
+        var r = { alive: Held.create(), gaps: 0, start: Infinity, spawns: new Map(), repos: [] };   // repos: the "repo" lines' folders, in order
+        var gone = Held.create(), deleted = [], next = 0, latest = 0;
 
         function forget(now) {
             while (next < deleted.length && now - deleted[next][0] > FORGET_S) {
