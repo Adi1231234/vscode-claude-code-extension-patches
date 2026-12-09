@@ -1,6 +1,6 @@
 /* The reading runs on a thread of its own.   node patches/created-files/tests/thread.test.js */
 const assert = require('assert');
-const { threads, touch, ledger, panel, send, until, open, wait, run } = require('./harness');
+const { threads, swap, touch, ledger, panel, send, until, open, wait, run } = require('./harness');
 
 run({
   async 'no thread starts before a panel asks'() {
@@ -36,13 +36,18 @@ run({
     view.dispose();
   },
 
-  async 'a copy being replaced ends its thread and starts no other'() {
+  /* The panels then reload, and ask the new copy. */
+  async 'a copy swapped in while the editor runs ends the old thread, and the new copy answers'() {
     ledger('replaced', [touch('replaced', 'a.txt')]);
-    await open('replaced');
+    const { view: old } = await open('replaced');
     const before = threads.length, ended = new Promise((r) => threads.at(-1).once('exit', r));
-    globalThis.__ccCFWorker.dispose();
+    swap();
     await ended;
     await wait(1500);
-    assert.strictEqual(threads.length, before);
+    assert.strictEqual(threads.length, before, 'the old copy starts no other');
+    const { data } = await open('replaced');
+    assert.strictEqual(data.total, 1);
+    assert.strictEqual(threads.length, before + 1);
+    old.dispose();   // the old panel's own close reaches the new copy's thread harmlessly
   }
 });

@@ -36,8 +36,12 @@ globalThis.__ccCFFollow = globalThis.__ccCFFollow || (function () {
             return got.bytesRead === tail.length && buf.equals(tail);
         }
 
+        /* A read from the start is about every file the record holds now, and only
+           those: gathering each path its lines named kept every file the chat ever
+           made and deleted until the read ended - 10.7 million paths and 1.6 GB of
+           the 3 GB ledger's 3.3 GB peak (measured 2026-12-09). */
         async function take(handle, size) {
-            var touched = new Set();
+            var whole = offset === 0, touched = new Set();
             while (offset < size) {
                 /* The unfinished line leads the next read, which is at least as long as
                    it: a transcript line holds a whole written file, and a 20 MB one is
@@ -53,12 +57,12 @@ globalThis.__ccCFFollow = globalThis.__ccCFFollow || (function () {
                 rest = Buffer.from(data.subarray(end));   // a copy: a view would hold the whole read
                 if (!end) continue;
                 var keys = await how.take(me.replay, data.subarray(0, end));
-                keys.forEach(function (k) { touched.add(k); });
+                if (!whole) keys.forEach(function (k) { touched.add(k); });
             }
             var from = Math.max(0, offset - TAIL);
             tail = Buffer.alloc(offset - from);
             if (tail.length) await handle.read(tail, 0, tail.length, from);
-            return touched;
+            return whole ? new Set(me.replay.alive.keys()) : touched;
         }
 
         me.read = async function () {

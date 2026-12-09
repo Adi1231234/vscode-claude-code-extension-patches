@@ -74,7 +74,10 @@ that list.
 On 2026-11-20 only 41 of 278 chats had a ledger: every chat older than the
 recorder had none, and its panel showed nothing. So for a chat whose transcript
 began before its ledger, or that has no ledger, two more records are read
-(`host/sources.js`), and where the ledger names a path its word stands:
+(`host/sources.js`), and where the ledger names a path its word stands. A chat
+with no ledger line yet is decided again once it has one: a panel asks about a new
+chat before the recorder writes for it, and until 2026-12-09 every new chat was
+taken for an old one.
 
 - **Its scratchpad** (`host/scratch.js`): `%TEMP%\claude\<project>\<id>\scratchpad`
   carries the chat's id, so every file in it is the chat's, whatever made it.
@@ -153,7 +156,9 @@ code. Slices and `setImmediate` between them could not prevent it: three steps
 grew faster than the chat, and one step held the thread in a single call.
 
 - The list's name hashed every path, once per batch of files looked at: 254 s of
-  one read. Now a number per list (`ledger.js`).
+  one read. Now a number for each set of paths (`ledger.js`), new only when a path
+  joins or leaves the list: a size that changes (a log still being written) must
+  not undo a "Delete all" the user confirmed.
 - Every listed file's repository was asked in one `Promise.all`: over 2 million
   settled promises it takes 1.2 s, over 2.5 million it had not ended after 90 s
   (Node 22). Now once per folder, a slice of folders at a time (`owners.js`).
@@ -167,14 +172,23 @@ grew faster than the chat, and one step held the thread in a single call.
   after an hour a million were still waiting. Now each batch is as large as the
   list already is (`live.js`), so a million files take about ten answers.
 
-The thread is started when a panel first asks. If it ends by itself (out of
-memory, say), it starts again after a second, longer each time it keeps ending,
-and each panel's chat and open dialog are told to the new one; each end is written
-to the extension host's log, and so is a rejection nobody handled (Node would end
-the thread for it; the extension host only logs it). What the editor answers goes
-back only to the thread that asked: a new thread numbers its requests from 1. Only reveal, copy and the trash, which need the
-editor's APIs, run on the extension host's thread (`host/main/editor.js`), a part
-of a delete at a time.
+The thread is started when a panel first asks. If it ends by itself, it starts
+again after a second, longer each time it keeps ending, and the new one is told
+what each panel said that still holds: its chat, and what its dialog was told
+since (open, the folders opened, the pages, the agent picked). Out of memory is
+different: the same chats would fill it again, so it starts again only when a panel
+next asks. Every thread of the extension host draws on one pool of about 3.2 GB
+(V8's shared pointer cage in Electron), and in the lab a thread with no limit
+that filled it ended the whole extension host. So the thread has a limit of its
+own (2,560 MB, `worker.js`), and running out ends only it. The chat above peaked at
+3.4 GB while read: the follower kept every path the ledger ever named (10.7
+million, 1.6 GB) until the read ended. A read from the start now names only what
+the record holds (`follow.js`): 1.8 GB at the peak, 0.9-1.4 GB once read. Each end is written to the extension host's log, and so
+is a rejection nobody handled (Node would end the thread for it; the extension host
+only logs it). What the editor answers goes back only to the thread that asked: a
+new thread numbers its requests from 1. Only reveal, copy and the trash, which need
+the editor's APIs, run on the extension host's thread (`host/main/editor.js`), a
+part of a delete at a time.
 
 Two earlier fixes for that thread, measured over all 278 chats here (2026-11-20):
 **starting git** is one blocking call on Windows (up to 835 ms, now it only stops

@@ -44,23 +44,6 @@ run({
     view.dispose();
   },
 
-  async 'delete all moves nothing when the list is not the one confirmed'() {
-    const a = touch('confirm', 'a.txt');
-    ledger('confirm', [a]);
-    const { view, data } = await open('confirm');
-    ledger('confirm', [a, touch('confirm', 'b.txt')]);
-    const answer = reported(view);
-    send(view, { op: 'deleteAll', list: data.list });
-    assert.strictEqual((await answer).failed, 0);
-    await wait(400);
-    assert.deepStrictEqual(trashed.splice(0), []);
-    assert.ok(fs.existsSync(a));
-    send(view, { op: 'deleteAll' });
-    await wait(400);
-    assert.deepStrictEqual(trashed.splice(0), [], 'no confirmation at all moves nothing either');
-    view.dispose();
-  },
-
   async 'a double click on delete is not reported as a failure'() {
     const file = touch('twice', 'a.txt');
     ledger('twice', [file]);

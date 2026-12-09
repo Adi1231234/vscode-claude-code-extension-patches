@@ -291,6 +291,15 @@ and said `[ok]`). Need another value for several patches? Add a query to
   thread.
   Look for the stall in `renderer.log` ("Extension host ... is unresponsive") and
   in the `exthost-*.cpuprofile` VS Code saves to `%TEMP%` each time.
+  **A thread does not get memory of its own.** Electron builds V8 with pointer
+  compression in one shared cage, so every thread of the extension host draws on
+  one pool: each reports a 4,192 MB heap limit, yet one thread alone stopped at
+  3.2 GB, and with another holding 2.5 GB a second stopped at 0.7 GB (measured
+  2026-12-09, `Code.exe` with `ELECTRON_RUN_AS_NODE`, Electron 43). A thread that
+  fills the pool can take the whole extension host down: in the lab a worker
+  with no limit ended it with code 134. So a host worker always gets
+  `resourceLimits.maxOldGenerationSizeMb`, which ends only that thread
+  (`ERR_WORKER_OUT_OF_MEMORY`) before the pool runs out.
 - **Why it is one thread, and how to get one per window.** Two facts put every
   panel of every window in one renderer. VS Code gives all webviews of one
   extension and viewType the same origin (a UUID kept in application storage,

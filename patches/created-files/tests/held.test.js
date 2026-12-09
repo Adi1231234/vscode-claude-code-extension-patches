@@ -7,7 +7,8 @@ const H = globalThis.__ccCFHeld;
 let seed = 7;
 const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
 const dirs = ['c:\\a', 'c:\\a\\b', 'c:\\a\\b\\c', 'c:\\a\\bb', 'c:\\x', 'c:\\x\\y', 'd:\\z', 'c:'];
-const pick = () => dirs[rnd(dirs.length)] + '\\f' + rnd(30) + '.txt';
+// One key in five names a folder others are in: c:\a held as a file, c:\a\f1.txt beside it.
+const pick = () => (rnd(5) ? dirs[rnd(dirs.length)] + '\\f' + rnd(30) + '.txt' : dirs[rnd(dirs.length - 1)]);
 const scanned = (m, folder) => Array.from(m.keys()).filter((k) => k.startsWith(folder + '\\')).sort();
 
 run({

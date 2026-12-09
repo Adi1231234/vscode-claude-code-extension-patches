@@ -70,14 +70,24 @@ globalThis.__ccCFSources = globalThis.__ccCFSources || (function () {
             transcripts = files.map(function (p) { return had.get(p.toLowerCase()) || F.follow(p, T.kind); });
         }
 
+        /* Whether the other records are read too. A chat with no ledger line yet is
+           decided again once it has one: the panel asks about a new chat before the
+           recorder has written anything for it, and decided once, every new chat was
+           read as one older than its ledger. Resolves to true when the other records
+           were just let go: what they listed has to be looked at again. */
         async function decide() {
-            decided = true;
             var files = await T.find(sessionId), began = await T.began(files);
+            decided = isFinite(ledger.replay.start);
+            var had = wide;
             wide = began < ledger.replay.start - SLACK_MS;
-            if (!wide) return;
-            scratch = S.source(sessionId);
+            if (!wide) {
+                scratch = null; transcripts = []; unrecorded = false;
+                return had;
+            }
+            scratch = scratch || S.source(sessionId);
             place(files);
             unrecorded = began < (await recordingSince(dir)) - SLACK_MS;
+            return false;
         }
 
         async function readOthers(again) {
@@ -98,7 +108,7 @@ globalThis.__ccCFSources = globalThis.__ccCFSources || (function () {
         /* again: look for what no line announces (the dialog was opened). */
         async function read(again) {
             var got = [await ledger.read()];
-            if (!decided) await decide();
+            if (!decided && await decide()) return null;   // read from the ledger alone, from now on
             if (wide) got = got.concat(await readOthers(again));
             if (got.some(function (x) { return x === null; })) return null;
             /* Each read hands back a set of its own: the smaller ones go into the largest

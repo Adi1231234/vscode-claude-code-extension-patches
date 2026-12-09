@@ -18,16 +18,17 @@ globalThis.__ccCFLedger = globalThis.__ccCFLedger || (function () {
         "claude-code-patches", "created-files");
     var chats = new Map(), named = new WeakMap();
 
-    /* Names exactly this list, so a confirmation can be tied to what it showed. A
-       chat's list is a new array only when it changes, so a number per array names
-       it; the random part keeps a name from an earlier thread (host/main/worker.js) from
-       matching. Hashing every path did it too, once per change: a chat of a million
-       files changes its list once per batch of files looked at, and the hashes alone
-       were 254 s of one read (measured 2026-12-09). */
+    /* Names exactly these paths, so a confirmation can be tied to what it showed.
+       files.js hands out a new object only when a path joins or leaves the list (not
+       when a size changes), so a number per object names it; the random part keeps a
+       name from an earlier thread (host/main/worker.js) from matching. Hashing every
+       path did it too, once per change: a chat of a million files changes its list
+       once per batch of files looked at, and the hashes alone were 254 s of one read
+       (measured 2026-12-09). */
     var PREFIX = crypto.randomBytes(6).toString("hex"), lists = 0;
-    function listId(files) {
-        var id = named.get(files);
-        if (!id) named.set(files, (id = PREFIX + "-" + (++lists)));
+    function listId(paths) {
+        var id = named.get(paths);
+        if (!id) named.set(paths, (id = PREFIX + "-" + (++lists)));
         return id;
     }
 
@@ -46,7 +47,7 @@ globalThis.__ccCFLedger = globalThis.__ccCFLedger || (function () {
         var again = o.paths === "all" ? c.files().map(function (e) { return e.path; }) : o.paths;
         await c.refresh({ paths: again || [], verify: o.verify || 0, again: !!o.again });
         var files = c.files();
-        return { files: files, list: listId(files), bytes: c.bytes(), incomplete: c.gaps() > 0, unrecorded: c.unrecorded(), checking: c.pending(), spawns: c.spawns() };
+        return { files: files, list: listId(c.paths()), bytes: c.bytes(), incomplete: c.gaps() > 0, unrecorded: c.unrecorded(), checking: c.pending(), spawns: c.spawns() };
     }
 
     /* No panel shows this chat any more: what was kept about it goes. */
