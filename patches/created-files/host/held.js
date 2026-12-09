@@ -2,7 +2,8 @@
    (moves.js) reaches only the files under that folder. Going over every file held
    for each move cost 93 s of the first read of a chat holding 1.8 million files
    through 675 moves (measured 2026-12-09). A Map in every other way, so what reads
-   a replay's maps needs no change. Paths are Windows paths: folders end at "\". */
+   a replay's maps needs no change. Paths are Windows paths: folders end at "\".
+   The same as adi-tools' packages/created-files/held.mjs; change the two together. */
 globalThis.__ccCFHeld = globalThis.__ccCFHeld || (function () {
     var SEP = "\\";
     function parentOf(key) { var i = key.lastIndexOf(SEP); return i < 0 ? "" : key.slice(0, i); }

@@ -5,8 +5,8 @@
    renaming it and then deleting it, so its deletes named paths no reader held,
    and one chat's reader went on looking for 825,000 files that were gone
    (measured 2026-11-24). The same as adi-tools/packages/created-files/moves.mjs,
-   which the bundle cannot import: change the two together (that one still looks
-   at every file held for each move; held.js is why this one does not). */
+   which the bundle cannot import: change the two together (and held.js with
+   adi-tools' held.mjs). */
 globalThis.__ccCFMoves = globalThis.__ccCFMoves || (function () {
     /* Moves every record in `held` (held.js) under the folder `from` to the same
        place under `to`, as last named at `at`; `touched` gets each old and new

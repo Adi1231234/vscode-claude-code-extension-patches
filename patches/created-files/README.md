@@ -75,9 +75,11 @@ On 2026-11-20 only 41 of 278 chats had a ledger: every chat older than the
 recorder had none, and its panel showed nothing. So for a chat whose transcript
 began before its ledger, or that has no ledger, two more records are read
 (`host/sources.js`), and where the ledger names a path its word stands. A chat
-with no ledger line yet is decided again once it has one: a panel asks about a new
-chat before the recorder writes for it, and until 2026-12-09 every new chat was
-taken for an old one.
+is decided again whenever its ledger's start moves, above all when it gets its
+first line: a panel asks about a new chat before the recorder writes for it, and
+until 2026-12-09 every new chat was taken for an old one. A start that stays put
+is not decided again, so a chat with no ledger does not look for its transcripts
+on every read.
 
 - **Its scratchpad** (`host/scratch.js`): `%TEMP%\claude\<project>\<id>\scratchpad`
   carries the chat's id, so every file in it is the chat's, whatever made it.

@@ -37,7 +37,7 @@ globalThis.__ccCFSources = globalThis.__ccCFSources || (function () {
 
     function of(sessionId, ledgerFile, dir) {
         var ledger = F.follow(ledgerFile), scratch = null, transcripts = [];
-        var decided = false, wide = false, unrecorded = false;
+        var decidedFor = null, wide = false, unrecorded = false;   // decidedFor: the ledger's start decided by
         function all() { return [ledger].concat(scratch ? [scratch] : [], transcripts); }
 
         var alive = {
@@ -70,16 +70,20 @@ globalThis.__ccCFSources = globalThis.__ccCFSources || (function () {
             transcripts = files.map(function (p) { return had.get(p.toLowerCase()) || F.follow(p, T.kind); });
         }
 
-        /* Whether the other records are read too. A chat with no ledger line yet is
-           decided again once it has one: the panel asks about a new chat before the
-           recorder has written anything for it, and decided once, every new chat was
-           read as one older than its ledger. Resolves to true when the other records
-           were just let go: what they listed has to be looked at again. */
+        /* Whether the other records are read too, decided again whenever the ledger's
+           start moves - above all when a chat with no ledger line gets its first: the
+           panel asks about a new chat before the recorder has written anything for it,
+           and decided once, every new chat was read as one older than its ledger. A
+           start that stays put is not decided again: a chat with no ledger at all
+           would look for its transcripts on every read, and lose them when they move.
+           Resolves to true when the other records were just let go: what they listed
+           has to be looked at again. */
         async function decide() {
+            var start = ledger.replay.start;
             var files = await T.find(sessionId), began = await T.began(files);
-            decided = isFinite(ledger.replay.start);
+            decidedFor = start;
             var had = wide;
-            wide = began < ledger.replay.start - SLACK_MS;
+            wide = began < start - SLACK_MS;
             if (!wide) {
                 scratch = null; transcripts = []; unrecorded = false;
                 return had;
@@ -108,7 +112,7 @@ globalThis.__ccCFSources = globalThis.__ccCFSources || (function () {
         /* again: look for what no line announces (the dialog was opened). */
         async function read(again) {
             var got = [await ledger.read()];
-            if (!decided && await decide()) return null;   // read from the ledger alone, from now on
+            if (decidedFor !== ledger.replay.start && await decide()) return null;   // read from the ledger alone, from now on
             if (wide) got = got.concat(await readOthers(again));
             if (got.some(function (x) { return x === null; })) return null;
             /* Each read hands back a set of its own: the smaller ones go into the largest
