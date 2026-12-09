@@ -1,12 +1,11 @@
-/* Reading the created-files recorder's per-chat ledgers, host side.
+/* Reading the created-files recorder's per-chat ledgers.
 
    The recorder (adi-tools, resources/createdFiles) writes one append-only
    <sessionId>.jsonl per chat under %LOCALAPPDATA%\claude-code-patches\
    created-files, plus a status.json. What is listed is narrow on purpose (see
    replay.js): regular files the chat really made, still the same file on disk,
    not git's or the CLI's own, and not tracked by git. A chat a panel shows is
-   followed (files.js), so a change costs only its new lines. Every step that
-   touches the disk is async: this runs on the thread every other extension shares. */
+   followed (files.js), so a change costs only its new lines. */
 globalThis.__ccCFLedger = globalThis.__ccCFLedger || (function () {
     var fs = require("fs");
     var path = require("path");

@@ -6,8 +6,8 @@
 
    A file's folder is looked up whole and walked into only the first time: most
    files share a folder, and walking every path was 0.8 s for a chat of 372,000
-   files, 270 ms this way (2026-11-22) - built in slices, so the thread every
-   extension shares is let go between them. */
+   files, 270 ms this way (2026-11-22) - built in slices, so the thread answers
+   other panels between them. */
 globalThis.__ccCFTree = globalThis.__ccCFTree || (function () {
     var breathe = globalThis.__ccCFBreathe;
     var SLICE = 20000, BACKSLASH = 92, SLASH = 47;

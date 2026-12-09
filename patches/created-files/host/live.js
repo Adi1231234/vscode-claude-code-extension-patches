@@ -1,9 +1,9 @@
 /* The panel's back end for created files: it answers the webview's messages and
    pushes a fresh list whenever that chat's ledger changes.
 
-   One directory watcher for the whole host, fanned out to the panels that asked
-   about each session id, and open only while a panel is listening. A panel
-   leaves when its view is disposed. One read per chat runs at a time (reads.js),
+   One directory watcher for every panel of the window, fanned out to the panels
+   that asked about each session id, and open only while a panel is listening. A
+   panel leaves when its view is disposed. One read per chat runs at a time (reads.js),
    and a panel hears only of a change. It gets the counts always, and the rows of
    the tree its dialog shows only while
    the dialog is open (views.js): a single npm install is tens of thousands of
@@ -18,10 +18,6 @@ globalThis.__ccCFLive = globalThis.__ccCFLive || (function () {
     var byId = new Map(), ofView = new Map();
     var timers = new Map(), latest = new Map();
     var wasRecording = false;
-
-    function post(wv, msg) {
-        try { Promise.resolve(wv.postMessage(msg)).catch(function () {}); } catch (e) {}
-    }
 
     /* To every panel of the chat, or to `only` that one. */
     function deliver(id, extra, only) {
@@ -39,9 +35,9 @@ globalThis.__ccCFLive = globalThis.__ccCFLive || (function () {
             targets.forEach(function (wv) {
                 V.rowsFor(id, wv, data.files, groups).then(function (shown) {
                     var base = Object.assign({ agents: agents }, msg);
-                    post(wv, shown ? Object.assign({ rows: shown.rows, agent: shown.agent }, base) : base);   // none: closed, or newer rows on the way
+                    wv.post(shown ? Object.assign({ rows: shown.rows, agent: shown.agent }, base) : base);   // none: closed, or newer rows on the way
                     if (shown && shown.unlooked.length) refresh(id, null, { paths: shown.unlooked });
-                }, function () { post(wv, msg); });
+                }, function () { wv.post(msg); });
             });
         });
     }

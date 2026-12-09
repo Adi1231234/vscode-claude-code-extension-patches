@@ -1,4 +1,4 @@
-/* The panels' line to the created-files thread (worker.js), on the editor's
+/* The panels' line to the created-files thread (worker.js), on the extension host's
    thread. It only passes messages along and does what only the editor can
    (editor.js), so nothing here grows with a chat's files.
 

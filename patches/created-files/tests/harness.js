@@ -1,5 +1,6 @@
-/* The host half, loaded with vscode stubbed, against real files and a real git
- * repository in a throwaway folder. Each test file gets a folder of its own. */
+/* What the tests share: the host half as the editor runs it (load.js), against
+ * real files and a real git repository in a throwaway folder. Each test file gets
+ * a folder of its own. */
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');

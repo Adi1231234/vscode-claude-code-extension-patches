@@ -1,5 +1,6 @@
-/* The created-files thread: everything in host/ runs there, never on the thread
-   every extension of the window shares. Measured 2026-12-09: on that shared thread,
+/* The created-files thread: everything in host/ but host/main/ runs there, never
+   on the extension host's thread, which every extension of the window shares.
+   Measured 2026-12-09: on that shared thread,
    one chat's 3 GB ledger (10.5 million paths) kept the extension host from
    answering for 40 minutes and more at a time, and every Claude panel of the
    window said "Claude Code stopped responding in this tab".

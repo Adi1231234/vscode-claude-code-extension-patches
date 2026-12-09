@@ -1,9 +1,9 @@
-/* What the dialog's buttons do, asked of the editor's thread (host/main/editor.js),
+/* What the dialog's buttons do, asked of the extension host's thread (host/main/editor.js),
    the only one that can reach the editor's APIs. The caller passes only paths it
    has just read from the ledger.
 
    A copy goes as one text and a delete a part at a time: Delete all of a chat with
-   a million files would otherwise hand the editor's thread one list of a million
+   a million files would otherwise hand the extension host's thread one list of a million
    paths to take in at once. */
 globalThis.__ccCFActions = globalThis.__ccCFActions || (function () {
     var PER_ASK = 1000;

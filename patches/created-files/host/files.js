@@ -4,8 +4,7 @@
    Each file is looked at on disk once: when a ledger line is about it, or, for a
    ledger read from its start, newest first as far as asked (verify), so the first
    rows show long before the 60,000th file is looked at. On Windows a look opens the
-   file: 65,000 of them were 25 s of processor time (measured 2026-11-19), on the
-   thread every extension shares. A file deleted outside any chat leaves no line:
+   file: 65,000 of them were 25 s of processor time (measured 2026-11-19). A file deleted outside any chat leaves no line:
    the caller looks at given files again (paths). What git tracks is filtered again
    over every file only when its answers may have changed (a commit, a repository
    the chat's git made: newRepos.js).

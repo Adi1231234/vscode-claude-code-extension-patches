@@ -8,7 +8,8 @@
 #
 #   webview/index.js  the runtime (shared lib/js + runtime/*) prepended, and the
 #                     header button inserted beside Session history
-#   extension.js      the ledger reader + live pusher prepended, plus a routing
+#   extension.js      the loader of cc-host/created-files.js prepended (it starts
+#                     the ledger reader on a thread of its own), plus a routing
 #                     guard at every chat surface's onDidReceiveMessage
 #
 # Reveal and delete use the editor's own APIs (revealFileInOS, trash delete), so

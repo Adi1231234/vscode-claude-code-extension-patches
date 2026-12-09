@@ -5,6 +5,7 @@
    changes; when git cannot answer, nothing from that repository is offered. */
 globalThis.__ccCFTracked = globalThis.__ccCFTracked || (function () {
     var fsp = globalThis.__ccCFFs.promises;   // the folders walked are any a chat wrote in, a *.asar one included
+    var statOf = globalThis.__ccCFStatOf;
     var path = require("path");
     var Owners = globalThis.__ccCFOwners;
     var MAX_LISTINGS = 16;
@@ -13,7 +14,6 @@ globalThis.__ccCFTracked = globalThis.__ccCFTracked || (function () {
 
     /* Windows ignores case in a path and git does not. */
     function norm(p) { return p.replace(/\\/g, "/").toLowerCase(); }
-    function statOf(p) { return fsp.stat(p).catch(function () { return null; }); }
 
     async function indexStamp(root) {
         var gitDir = path.join(root, ".git");
@@ -31,9 +31,9 @@ globalThis.__ccCFTracked = globalThis.__ccCFTracked || (function () {
     /* git names a file by its path below the root with "/" between parts and no "."
        or ".." in it, so the root's own form plus the lower-cased name is the same key
        norm(path.join(root, rel)) gives. A repository cloned into a chat's scratchpad
-       holds 100,000 files and more: built in one go, the keys held the thread every
-       extension shares for 400 ms (measured 2026-11-20), so other work runs between
-       slices of them (2,000 take about 16 ms). */
+       holds 100,000 files and more: built in one go, the keys held the thread for
+       400 ms (measured 2026-11-20), so other work runs between slices of them
+       (2,000 take about 16 ms). */
     var KEYS_PER_SLICE = 2000;
     async function keysOf(root, rels) {
         var prefix = norm(path.join(root, "x")).slice(0, -1), paths = new Set();

@@ -111,8 +111,8 @@ globalThis.__ccCFReplay = globalThis.__ccCFReplay || (function () {
         return r;
     }
 
-    /* Applies lines, letting other work run every few thousand of them (this thread
-       is every extension's). Resolves to the paths they were about. */
+    /* Applies lines, letting other work run every few thousand of them (breathe.js).
+       Resolves to the paths they were about. */
     async function applyLines(r, lines) {
         var touched = new Set();
         for (var i = 0; i < lines.length; i++) {

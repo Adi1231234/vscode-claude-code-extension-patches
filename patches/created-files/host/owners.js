@@ -2,12 +2,10 @@
    asking afresh every time cost about a second for a chat's 60,000 files
    (measured). The same rule as adi-tools/packages/created-files/tracked.mjs. */
 globalThis.__ccCFOwners = globalThis.__ccCFOwners || (function () {
-    var fsp = globalThis.__ccCFFs.promises;   // the folders walked are any a chat wrote in, a *.asar one included
+    var statOf = globalThis.__ccCFStatOf;   // the folders walked are any a chat wrote in, a *.asar one included
     var path = require("path");
     var MAX_FOLDERS = 100000, FOLDERS_PER_SLICE = 256;
     var owners = new Map();
-
-    function statOf(p) { return fsp.stat(p).catch(function () { return null; }); }
 
     /* What git itself accepts: a stray empty .git folder is not a repository, and
        taking it for one hid every file below it (a C:\.git hid the whole drive). */
@@ -32,7 +30,7 @@ globalThis.__ccCFOwners = globalThis.__ccCFOwners || (function () {
 
     /* folder -> { root, kind } or null, for the folder of each path: asked once per
        folder and a slice of folders at a time. One promise per path, all awaited
-       together, stopped the editor's thread for minutes once a chat listed a million
+       together, stopped the extension host for minutes once a chat listed a million
        files: Promise.all over 2 million settled promises takes 1.2 s, over 2.5
        million it had not ended after 90 s (measured 2026-12-09, Node 22). */
     async function of(paths) {
