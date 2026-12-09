@@ -1,0 +1,30 @@
+/* The host half, built as patch.ps1 builds it: host/main/ runs here, with the
+ * editor stubbed, and starts host/ on a thread of its own. Required by harness.js
+ * once its folders are set up: the thread takes the environment as it is then. */
+const fs = require('fs');
+const path = require('path');
+const { Worker } = require('worker_threads');
+
+const trashed = [];
+const editor = { clipboard: '' };
+const vscodeStub = {
+  Uri: { file: (p) => ({ fsPath: p }) },
+  commands: { executeCommand: async () => {} },
+  env: { clipboard: { writeText: async (t) => { editor.clipboard = t; } } },
+  workspace: { fs: { delete: async (uri) => { trashed.push(uri.fsPath); fs.rmSync(uri.fsPath); } } }
+};
+
+const threads = [];   // every created-files thread started, newest last
+const workerThreads = { Worker: class extends Worker { constructor(...a) { super(...a); threads.push(this); } } };
+const stubbed = (m) => (m === 'vscode' ? vscodeStub : m === 'worker_threads' ? workerThreads : require(m));
+
+const part = (folder) => require(`../${folder}/load-order.json`)
+  .map((name) => fs.readFileSync(path.join(__dirname, '..', folder, name), 'utf8')).join('\n');
+const thread = Buffer.from(part('host').trim()).toString('base64');
+new Function('require', part('host/main').replace('__CF_WORKER_SOURCE__', thread))(stubbed);
+
+/* Parts of host/ loaded here instead, for a test of one of them alone. */
+const unit = (...names) => names.forEach((name) =>
+  new Function('require', fs.readFileSync(path.join(__dirname, '..', 'host', name), 'utf8'))(stubbed));
+
+module.exports = { trashed, editor, threads, unit };

@@ -12,17 +12,7 @@ process.env.TEMP = process.env.TMP = path.join(root, 'temp');
 const ledgerDir = path.join(process.env.LOCALAPPDATA, 'claude-code-patches', 'created-files');
 fs.mkdirSync(ledgerDir, { recursive: true });
 
-const trashed = [];
-const editor = { clipboard: '' };
-const vscodeStub = {
-  Uri: { file: (p) => ({ fsPath: p }) },
-  commands: { executeCommand: async () => {} },
-  env: { clipboard: { writeText: async (t) => { editor.clipboard = t; } } },
-  workspace: { fs: { delete: async (uri) => { trashed.push(uri.fsPath); fs.rmSync(uri.fsPath); } } }
-};
-const load = (name) => new Function('require', fs.readFileSync(path.join(__dirname, '..', 'host', name), 'utf8'))(
-  (m) => (m === 'vscode' ? vscodeStub : require(m)));
-require('../host/load-order.json').forEach(load);
+const { trashed, editor, threads, unit } = require('./load');
 
 const touch = (...parts) => {
   const p = path.join(root, ...parts);
@@ -138,4 +128,4 @@ async function run(tests) {
   process.exit(failed ? 1 : 0);
 }
 
-module.exports = { root, ledgerDir, trashed, editor, touch, ledger, events, transcript, said, wrote, called, scratch, repo, panel, send, until, opened, open, names, wait, run };
+module.exports = { root, ledgerDir, trashed, editor, threads, unit, touch, ledger, events, transcript, said, wrote, called, scratch, repo, panel, send, until, opened, open, names, wait, run };

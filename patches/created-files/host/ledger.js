@@ -19,14 +19,16 @@ globalThis.__ccCFLedger = globalThis.__ccCFLedger || (function () {
         "claude-code-patches", "created-files");
     var chats = new Map(), named = new WeakMap();
 
-    /* Names exactly this list, so a confirmation can be tied to what it showed. Made
-       once per list: a chat's list is a new array only when it changes. */
+    /* Names exactly this list, so a confirmation can be tied to what it showed. A
+       chat's list is a new array only when it changes, so a number per array names
+       it; the random part keeps a name from an earlier thread (host/main/worker.js) from
+       matching. Hashing every path did it too, once per change: a chat of a million
+       files changes its list once per batch of files looked at, and the hashes alone
+       were 254 s of one read (measured 2026-12-09). */
+    var PREFIX = crypto.randomBytes(6).toString("hex"), lists = 0;
     function listId(files) {
         var id = named.get(files);
-        if (!id) {
-            var all = files.map(function (f) { return f.path; }).join("\n");
-            named.set(files, (id = crypto.createHash("sha1").update(all).digest("hex").slice(0, 16)));
-        }
+        if (!id) named.set(files, (id = PREFIX + "-" + (++lists)));
         return id;
     }
 

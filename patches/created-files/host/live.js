@@ -12,10 +12,10 @@
    dialog shows is looked at again the first time it shows it (a file deleted
    outside any chat leaves no line). Acting on a path is checked against a fresh
    look at that path. */
-globalThis.__ccCF = globalThis.__ccCF || (function () {
+globalThis.__ccCFLive = globalThis.__ccCFLive || (function () {
     var L = globalThis.__ccCFLedger, V = globalThis.__ccCFViews, A = globalThis.__ccCFAgents;
     var SETTLE_MS = 500, FIRST_LOOK = 600, BATCH = 2000;
-    var byId = new Map(), ofView = new Map(), known = new WeakSet();
+    var byId = new Map(), ofView = new Map();
     var timers = new Map(), latest = new Map();
     var wasRecording = false;
 
@@ -103,12 +103,8 @@ globalThis.__ccCF = globalThis.__ccCF || (function () {
         if (!byId.size) folder.stop();
     }
 
-    function subscribe(view, id) {
-        var wv = view.webview;
-        if (!known.has(view)) {
-            known.add(view);
-            view.onDidDispose(function () { leave(wv); });
-        }
+    /* wv: the panel as port.js gives it, one object per panel. */
+    function subscribe(wv, id) {
         if (ofView.get(wv) !== id) { leave(wv); V.forgetShown(wv); }   // another chat: its own folders open
         if (typeof id !== "string" || !/^[\w-]{1,80}$/.test(id)) return;
         ofView.set(wv, id);
@@ -121,24 +117,14 @@ globalThis.__ccCF = globalThis.__ccCF || (function () {
 
     var ask = globalThis.__ccCFOps(refresh, deliver, globalThis.__ccCFActing(refresh, deliver));
 
-    function handle(msg, view) {
-        if (!msg || msg.type !== "ccCF" || !view) return false;
-        var id = ofView.get(view.webview);
-        if (msg.op === "subscribe") subscribe(view, msg.sessionId);
-        else if (id) ask(id, msg, view.webview);
-        return true;
+    function handle(msg, wv) {
+        if (!msg || msg.type !== "ccCF") return;
+        var id = ofView.get(wv);
+        if (msg.op === "subscribe") subscribe(wv, msg.sessionId);
+        else if (id) ask(id, msg, wv);
     }
 
-    /* This copy is being replaced (lib/js/ccHostModules.js). The panels then
-       reload and subscribe to the new one. */
-    function dispose() {
-        folder.stop();
-        timers.forEach(function (t) { clearTimeout(t); });
-        timers.clear();
-        byId.clear();
-        ofView.clear();
-        latest.clear();
-    }
-
-    return { handle: handle, dispose: dispose };
+    /* leave: a panel was closed (host/main/bridge.js hears it, port.js passes it on).
+       The watch and the timers end with this thread (host/main/worker.js). */
+    return { handle: handle, leave: leave };
 })();

@@ -278,9 +278,17 @@ and said `[ok]`). Need another value for several patches? Add a query to
   whole start inside the call: it searches the PATH for a bare name, then waits
   while the system looks at the new process. Measured 2026-11-20 starting git: 19-75 ms
   idle, up to 835 ms while or just after many files were opened - the host stood
-  still for each. A host patch that runs a process more than once in a while starts
-  it from a worker thread (`patches/created-files/host/git.js`), and a loop over tens
-  of thousands of items awaits `setImmediate` between slices (`host/breathe.js`).
+  still for each. **Slices are not enough for work that grows with the user's data:
+  put it on a thread of its own.** On 2026-12-09 created-files, sliced with
+  `setImmediate` throughout, held the host for 40 minutes and more at a time on
+  one chat's 3 GB ledger, and every Claude panel of the window said "Claude Code
+  stopped responding in this tab" (upstream shows it after 90 s with no answer
+  from the host). Steps that grew faster than the data and a single `Promise.all`
+  over millions of promises do not slice. So all of created-files' host work runs
+  on a worker thread (`patches/created-files/host/main/worker.js`, its README has the
+  numbers), and only what needs the editor's APIs stays on the host's thread.
+  Look for the stall in `renderer.log` ("Extension host ... is unresponsive") and
+  in the `exthost-*.cpuprofile` VS Code saves to `%TEMP%` each time.
 - **Why it is one thread, and how to get one per window.** Two facts put every
   panel of every window in one renderer. VS Code gives all webviews of one
   extension and viewType the same origin (a UUID kept in application storage,

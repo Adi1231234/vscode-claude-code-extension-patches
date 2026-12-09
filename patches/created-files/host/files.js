@@ -67,7 +67,7 @@ globalThis.__ccCFFiles = globalThis.__ccCFFiles || (function () {
 
         async function refresh(paths, verify, again) {
             var touched = await source.read(again), alive = source.replay.alive;
-            newRepos(source.replay.repos).forEach(function (dir) { T.forget(dir); });   // its version moves (below)
+            T.forget(newRepos(source.replay.repos));   // its version moves (below)
             var keys = touched && read ? touched : startOver(alive);
             read = true;
             paths.forEach(function (p) { keys.add(String(p).toLowerCase()); });
