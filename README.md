@@ -85,6 +85,11 @@ It stops or starts that process behind a confirm dialog, and when the process
 dies the red "process exited with code 1. stderr: ..." banner is gone: the
 dialog shows that error instead.
 
+⭐ [**Starred sessions**](patches/starred-sessions) - a star in each session's
+hover actions in Session history, beside rename and archive, and a Starred tab
+beside Local and Cloud that lists the starred ones. Stars are kept in one file
+for every window and build, until you take them off.
+
 🌲 **Agent tree** - the Agent map dialog becomes a sidebar beside the chat,
 collapsed by default: the conversation's agents as a tree, running ones plainly
 apart from ended ones, each with its background tasks under it. Picking an agent
