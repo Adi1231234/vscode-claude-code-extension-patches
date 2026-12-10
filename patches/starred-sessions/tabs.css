@@ -1,0 +1,23 @@
+/* STARREDSESSIONSCSS */
+/* The tab row holds Local, Cloud and Starred, each an icon and a label, and
+   a tab never shrinks below them. In the Sessions view, which is as narrow as
+   the side bar (170px at its least), the three need more than the row has:
+   Starred was cut off, and upstream's own two tabs already missed by a pixel.
+   So when the labels do not fit, every tab shows its icon alone.
+
+   Measured on the row (2.1.340, 13px): a tab without its label is 46px
+   (12px padding each side, the 16px icon, the 6px gap), the two gaps between
+   tabs 4px, and the three labels 94px at the tab's .9em. The labels scale
+   with the font and the rest does not, hence the two terms. The row is the
+   container: it is stretched to its column's width in both places it is
+   drawn, so taking its content out of its own width changes nothing. */
+.{{segmented}} {
+    container-type: inline-size;
+}
+
+@container (max-width: calc(142px + 7.25em)) {
+    .{{tab@segmented}} {
+        gap: 0;
+        font-size: 0;
+    }
+}
