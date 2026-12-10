@@ -57,13 +57,17 @@ export default {
                 n.right.type === 'MemberExpression' && n.right.property.name === 'startedChannelId'), 'startedChannelId read');
             return { res: t.name(a.right.object), at: t.replace(a) };
         },
-        // a launch with no session takes the started id; a rebuilt page too
+        // the launch's channel id: upstream takes the started id only for a
+        // launch with no session (and since 2.1.341 no spend tags, one branch
+        // deeper); a rebuilt page has a session and takes it first. Matched as
+        // the outermost choice holding both calls, not by its branches' order.
         adopt(t) {
-            const c = t.one(t.nodes('ConditionalExpression', (n) =>
-                t.nodes('CallExpression', (x) => t.isCall(x, '*.takeStartedChannelId'), n.consequent).length &&
-                t.nodes('CallExpression', (x) => t.isCall(x, 'this.sessionId.peek'), n.test).length),
+            const has = (n, path) => t.nodes('CallExpression', (x) => t.isCall(x, path), n).length > 0;
+            const both = (n) => n.type === 'ConditionalExpression' &&
+                has(n, '*.takeStartedChannelId') && has(n, 'this.sessionId.peek');
+            const c = t.one(t.nodes('ConditionalExpression', (n) => both(n) && !t.up(n, both)),
                 'the launch channel id choice');
-            return { at: t.after(c.test) };
+            return { at: t.before(c) };
         },
     },
 };
