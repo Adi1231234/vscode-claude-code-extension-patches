@@ -1,7 +1,7 @@
 /* What the dialog's buttons do, through the editor's own APIs (revealFileInOS,
    the clipboard, a trash delete), so nothing is shelled out and neither editor is
    branched on. Asked by the created-files thread (host/actions.js), which passes
-   only paths it has just read from the ledger. */
+   only paths it has just read from the chat's list. */
 globalThis.__ccCFEditor = globalThis.__ccCFEditor || (function () {
     var fs = require("fs");
 
@@ -24,7 +24,7 @@ globalThis.__ccCFEditor = globalThis.__ccCFEditor || (function () {
         var v = vscode(), failed = 0;
         if (!v) return paths.length;
         for (var p of paths) {
-            try { await v.workspace.fs.delete(v.Uri.file(p), { useTrash: true }); }
+            try { await v.workspace.fs.delete(v.Uri.file(p), { useTrash: true, recursive: true }); }   // a folder the chat made whole goes whole
             catch (e) { if (fs.existsSync(p)) failed++; }
         }
         return failed;

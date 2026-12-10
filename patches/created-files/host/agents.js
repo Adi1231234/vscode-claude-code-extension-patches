@@ -25,11 +25,11 @@ globalThis.__ccCFAgents = globalThis.__ccCFAgents || (function () {
             var k = file.toLowerCase(), f = c.followed.get(k);
             if (!f) {
                 var m = SUBAGENT.exec(file), key = m ? m[1] : "main";
-                f = Object.assign({ key: key }, key === "main" ? { label: "", type: "" } : await metaOf(file), { ledger: F.follow(file, C.kind) });
+                f = Object.assign({ key: key }, key === "main" ? { label: "", type: "" } : await metaOf(file), { followed: F.follow(file, C.kind) });
                 changed = true;
             }
-            var before = f.ledger.replay.seen, got = await f.ledger.read();
-            changed = changed || got === null || got.size > 0 || f.ledger.replay.seen !== before;
+            var before = f.followed.replay.seen, got = await f.followed.read();
+            changed = changed || got === null || got.size > 0 || f.followed.replay.seen !== before;
             now.set(k, f);
         }
         c.followed = now;
@@ -44,7 +44,7 @@ globalThis.__ccCFAgents = globalThis.__ccCFAgents || (function () {
         var changed = await read(c, id), shells = 0;
         data.spawns.forEach(function (list) { shells += list.length; });
         if (!changed && c.files === data.files && c.shells === shells && c.result) return c.result;
-        var agents = Array.from(c.followed.values()).map(function (f) { return { key: f.key, label: f.label, type: f.type, replay: f.ledger.replay }; });
+        var agents = Array.from(c.followed.values()).map(function (f) { return { key: f.key, label: f.label, type: f.type, replay: f.followed.replay }; });
         if (!agents.some(function (a) { return a.key === "main"; })) agents.unshift({ key: "main", label: "", type: "" });
         agents.sort(function (a, b) { return a.key === "main" ? -1 : b.key === "main" ? 1 : 0; });
         var who = W.make(agents.filter(function (a) { return a.replay; }), data.spawns), byPath = new Map();
@@ -53,11 +53,12 @@ globalThis.__ccCFAgents = globalThis.__ccCFAgents || (function () {
         }));
         data.files.forEach(function (f) {
             var g = out.get(who(f) || "unclear") || out.get("main");
-            g.count++; g.bytes += f.size || 0; g.files.push(f);
+            g.count += f.dir ? f.files || 0 : 1;   // a folder made whole: every file under it
+            g.bytes += f.size || 0; g.files.push(f);
             byPath.set(f.path.toLowerCase(), g.key);
         });
         c.files = data.files; c.shells = shells;
-        c.result = { list: Array.from(out.values()).filter(function (g) { return g.count > 0; }), byPath: byPath };
+        c.result = { list: Array.from(out.values()).filter(function (g) { return g.files.length > 0; }), byPath: byPath };
         return c.result;
     }
 

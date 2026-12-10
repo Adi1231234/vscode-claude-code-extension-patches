@@ -4,7 +4,7 @@
 
    State is a push, never a poll. __ccSession hands us the session id and the
    connection (and re-does both when the conversation changes), we tell the host,
-   and the host sends a fresh list whenever that chat's ledger changes. apply()
+   and the host sends a fresh list whenever that chat's state file changes. apply()
    writes the size and the icon's visibility through __ccDom, so an unchanged
    value is not a mutation and never wakes the shared observer; __ccWatch re-applies
    after the app re-renders the header, since a remount would drop our live edits. */
@@ -22,6 +22,7 @@ window.__ccCFState = window.__ccCFState || (function () {
         state.unrecorded = false;
         state.running = false;
         state.failed = 0;
+        state.kept = 0;
         state.copied = 0;
         state.list = "";
         state.reports = 0;
@@ -96,6 +97,7 @@ window.__ccCFState = window.__ccCFState || (function () {
         state.list = d.list || "";
         if ("failed" in d) {   // stays until the next delete reports
             state.failed = d.failed;
+            state.kept = d.kept || 0;   // folders left: something not this chat's is inside
             state.reports++;
         }
         state.copied = d.copied || 0;

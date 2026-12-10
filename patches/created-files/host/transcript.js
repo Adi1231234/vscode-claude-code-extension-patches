@@ -2,7 +2,7 @@
    and each later edit of it. That record exists for every chat, also one older
    than the recorder; commands leave no such line, so it is never the whole story.
 
-   A transcript is followed like a ledger (follow.js), but most of its lines are
+   A transcript is followed like a state file (follow.js), but most of its lines are
    messages: only a line naming "structuredPatch" (a Write or an Edit result) is
    parsed, or one of a subagent's Write or Edit calls and their results
    (toolPairs.js). A chat of 505 MB was read in 1.8 s, 7 GB of transcripts in 32 s

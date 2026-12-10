@@ -22,6 +22,9 @@
 }
 .cc-cf-twisty { width: 12px; transition: transform .15s; }
 .cc-cf-open > .cc-cf-row .cc-cf-twisty { transform: rotate(90deg); }
+/* A folder the chat made whole, with nothing listed inside: nothing to open. */
+.cc-cf-leaf > .cc-cf-row .cc-cf-twisty { visibility: hidden; }
+.cc-cf-leaf > .cc-cf-row { cursor: default; }
 .cc-cf-name {
     flex: 1 1 auto;
     min-width: 0;

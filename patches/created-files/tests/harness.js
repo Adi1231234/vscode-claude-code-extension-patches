@@ -10,8 +10,12 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-host-'));
 process.env.USERPROFILE = path.join(root, 'home');
 process.env.LOCALAPPDATA = path.join(root, 'local');
 process.env.TEMP = process.env.TMP = path.join(root, 'temp');
-const ledgerDir = path.join(process.env.LOCALAPPDATA, 'claude-code-patches', 'created-files');
-fs.mkdirSync(ledgerDir, { recursive: true });
+process.env.ProgramData = path.join(root, 'programdata');
+/* The recorder's status (status.json) and each chat's state file (host/stateFiles.js). */
+const statusDir = path.join(process.env.LOCALAPPDATA, 'claude-code-patches', 'created-files');
+const stateDir = path.join(process.env.ProgramData, 'AdiTools', 'created-files');
+fs.mkdirSync(statusDir, { recursive: true });
+fs.mkdirSync(stateDir, { recursive: true });
 
 const { trashed, editor, threads, making, swap, unit } = require('./load');
 
@@ -21,12 +25,22 @@ const touch = (...parts) => {
   fs.writeFileSync(p, 'x');
   return p;
 };
-const ledger = (id, paths) => fs.writeFileSync(path.join(ledgerDir, id + '.jsonl'),
-  paths.map((p) => JSON.stringify({ t: '2026-11-19T00:00:00Z', op: 'new', path: p })).join('\r\n') + '\r\n');
 
-/* A ledger of exact events: { op, path, ...anything else the line carries }. */
-const events = (id, list) => fs.writeFileSync(path.join(ledgerDir, id + '.jsonl'),
-  list.map((e) => JSON.stringify(Object.assign({ t: '2026-11-19T00:00:00Z' }, e))).join('\r\n') + '\r\n');
+/* A state file's lines, as the recorder writes them: an entry's id stays with its path here. */
+const T0 = '2026-11-19T00:00:00Z';
+const idOf = (p) => 'F' + p.toLowerCase();
+const added = (p, extra) => Object.assign({ op: 'add', id: idOf(p), path: p, t: T0, pid: 1, image: 'node.exe' }, extra);
+const line = (o) => JSON.stringify(Object.assign({ t: T0 }, o)) + '\r\n';
+const fileOf = (id) => path.join(stateDir, id + '.jsonl');
+
+/* A chat's state file of exact lines: a `state` line, then these ({ op, ... }). */
+const events = (id, list, since) => fs.writeFileSync(fileOf(id),
+  line({ op: 'state', v: 1, since: since || T0 }) + list.map(line).join(''));
+/* A chat's state file naming these files (or folders, `dir`) as what it made. */
+const state = (id, paths, dir) => events(id, paths.map((p) => added(p, dir ? { dir: true, files: 1 } : {})));
+/* Lines the recorder adds to a state file; `gone` is a file it saw deleted. */
+const append = (id, list) => fs.appendFileSync(fileOf(id), list.map(line).join(''));
+const gone = (id, p) => append(id, [{ op: 'remove', id: idOf(p) }]);
 
 /* A chat's transcript in its project folder (or a subagent's), from lines given as
    objects; and a file in the chat's scratchpad. */
@@ -55,61 +69,7 @@ function repo(name) {
   return { git, commitAll: () => { git('add', '-A'); git('commit', '-qm', 'x'); } };
 }
 
-/* A panel with its dialog open: next() is the next message carrying the tree's
-   rows, with `files` added - the file rows it shows. */
-function panel() {
-  const got = [];
-  let waiting = null;
-  let dispose = () => {};
-  const webview = {
-    postMessage: async (m) => {
-      got.push(m);
-      if (m.rows) m.files = m.rows.filter((r) => r.kind === 'file');
-      if (waiting && m.rows) { waiting(m); waiting = null; }
-      return true;
-    }
-  };
-  return {
-    webview, got,
-    onDidDispose: (fn) => { dispose = fn; },
-    dispose: () => dispose(),
-    next: () => new Promise((resolve, reject) => {
-      waiting = resolve;
-      setTimeout(() => reject(new Error('no message from the host')), 8000).unref();
-    })
-  };
-}
-const send = (view, msg) => globalThis.__ccCF.handle(Object.assign({ type: 'ccCF' }, msg), view);
-
-/* The messages a panel gets until one passes `done`. The host posts only when
-   something a panel shows changed, and a look at what a dialog shows can land
-   between two steps, so a step awaits the message it means, not the next one. */
-async function until(view, done) {
-  for (let i = 0; i < 50; i++) {
-    const m = await view.next();
-    if (done(m)) return m;
-  }
-  throw new Error('never came');
-}
-
-/* The next tree with every folder open: each closed one is opened, once. */
-async function opened(view, first) {
-  const asked = new Set();
-  for (let m = await first; ; m = await view.next()) {
-    const closed = m.rows.filter((r) => r.kind === 'dir' && !r.open);
-    if (!closed.length) return m;
-    closed.filter((r) => !asked.has(r.key)).forEach((r) => { asked.add(r.key); send(view, { op: 'toggle', key: r.key }); });
-  }
-}
-
-async function open(id) {
-  const view = panel();
-  const first = view.next();
-  send(view, { op: 'subscribe', sessionId: id });
-  send(view, { op: 'view', open: true });
-  return { view, data: await opened(view, first) };
-}
-const names = (m) => m.files.map((f) => f.name).sort();
+const { panel, send, until, opened, open, names } = require('./panel');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function run(tests) {
@@ -119,9 +79,15 @@ async function run(tests) {
   // ended mid-test with exit code 0 and no summary, a pass nobody earned. One timer that never fires
   // holds the run the way the editor holds the host.
   const alive = setTimeout(() => {}, 2 ** 31 - 1);
+  const only = process.env.CF_ONLY;   // a part of a test's name: run just those
   for (const [name, test] of Object.entries(tests)) {
+    if (only && !name.includes(only)) continue;
     try { await test(); console.log('ok   ' + name); }
-    catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.message); }
+    catch (e) {
+      failed++;
+      const at = (e.stack || '').split('\n').find((l) => l.includes('.test.js')) || '';
+      console.log('FAIL ' + name + '\n     ' + e.message + '\n     ' + at.trim());
+    }
   }
   clearTimeout(alive);
   try { fs.rmSync(root, { recursive: true, force: true }); } catch (e) {}
@@ -129,4 +95,4 @@ async function run(tests) {
   process.exit(failed ? 1 : 0);
 }
 
-module.exports = { root, ledgerDir, trashed, editor, threads, making, swap, unit, touch, ledger, events, transcript, said, wrote, called, scratch, repo, panel, send, until, opened, open, names, wait, run };
+module.exports = { root, statusDir, stateDir, trashed, editor, threads, making, swap, unit, touch, idOf, added, state, events, append, gone, transcript, said, wrote, called, scratch, repo, panel, send, until, opened, open, names, wait, run };

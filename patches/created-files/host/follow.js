@@ -1,27 +1,22 @@
-/* A ledger followed as it grows. The recorder only appends, so a reader that
-   remembers how far it read takes in only the new lines: a chat that installs
-   packages writes 20 MB of ledger, and reading all of it on every change kept the
-   host busy (measured in Adi Tools, 2026-11-19). The same as adi-tools'
-   packages/created-files/follow.mjs; change the two together.
+/* A file of lines followed as it grows: a chat's state file (stateReplay.js) or
+   its transcript (transcript.js). Both are appended to, so a reader that remembers
+   how far it read takes in only the new lines. The recorder rewrites a state file
+   when it doubles and swaps the new one in, which reads as a new file and is read
+   from its start. The same as adi-tools' packages/created-files/follow.mjs; change
+   the two together.
 
    read() resolves to the lower-cased paths the new lines were about, or to null
-   when the reading started over (a ledger replaced, cut short or removed, or
+   when the reading started over (a file replaced, cut short or removed, or
    rewritten in place: the bytes just before where it stopped are checked).
-
-   A chat's transcript is followed the same way (transcript.js): `kind` says how
-   whole lines become records - create() a fresh replay, take(replay, buffer)
-   resolves to the paths those lines were about. A ledger by default. */
+   `kind` says how whole lines become records - create() a fresh replay,
+   take(replay, buffer) resolves to the paths those lines were about.
+   modifiedAt: when the file last changed (ms), 0 when it is gone. */
 globalThis.__ccCFFollow = globalThis.__ccCFFollow || (function () {
     var fsp = globalThis.__ccCFFs.promises;
-    var R = globalThis.__ccCFReplay;
     var CHUNK = 1 << 20, TAIL = 64, NEWLINE = 0x0a;
-    var LEDGER = {
-        create: R.create,
-        take: function (replay, buf) { return R.applyLines(replay, buf.toString("utf8").split("\n")); }
-    };
 
     function follow(file, kind) {
-        var how = kind || LEDGER, me = { replay: how.create(), file: file };
+        var how = kind, me = { replay: how.create(), file: file, modifiedAt: 0 };
         var offset = 0, rest = Buffer.alloc(0), tail = Buffer.alloc(0), identity = null;
 
         function restart(id) {
@@ -68,6 +63,7 @@ globalThis.__ccCFFollow = globalThis.__ccCFFollow || (function () {
         me.read = async function () {
             var s = await fsp.stat(file, { bigint: true }).catch(function () { return null; });
             var id = s ? s.ino + ":" + s.birthtimeNs : null, size = s ? Number(s.size) : 0;
+            me.modifiedAt = s ? Number(s.mtimeMs) : 0;
             var handle = s ? await fsp.open(file, "r").catch(function () { return null; }) : null;
             try {
                 var fresh = false;

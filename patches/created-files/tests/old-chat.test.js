@@ -3,7 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { root, touch, events, transcript, said, wrote, called, scratch, repo, send, until, open, names, run } = require('./harness');
+const { root, touch, added, events, transcript, said, wrote, called, scratch, repo, send, until, open, names, run } = require('./harness');
 
 const OLD = Date.UTC(2026, 9, 1), HOUR = 3600000;
 const now = () => Date.now();
@@ -11,7 +11,7 @@ const listed = async (id) => { const { view, data } = await open(id); view.dispo
 
 run({
   async 'a chat older than recording lists the files Claude wrote and its scratchpad, and says so'() {
-    events('recorded-elsewhere', [{ t: '2026-11-19T10:00:00Z', op: 'gap' }]);   // recording began here then
+    events('recorded-elsewhere', [], '2026-11-19T10:00:00Z');   // recording began here then
     const a = touch('old', 'report.md'), b = scratch('old-1', 'out', 'data.csv');
     transcript('old-1', [said(OLD), wrote(a.replace(/\\/g, '/'), now(), 'create')]);
     const data = await listed('old-1');
@@ -57,25 +57,25 @@ run({
     assert.deepStrictEqual(names(await listed('old-6')), ['made-by-agent.txt', 'made-by-chat.txt']);
   },
 
-  async 'a chat recorded from its start is read from its ledger alone'() {
-    const a = touch('whole', 'in-ledger.txt'), b = touch('whole', 'only-in-transcript.txt');
+  async 'a chat recorded from its start is read from its state file alone'() {
+    const a = touch('whole', 'in-state.txt'), b = touch('whole', 'only-in-transcript.txt');
     const start = now() - 1000;
-    events('new-1', [{ t: new Date(start).toISOString(), op: 'new', path: a }]);
+    events('new-1', [added(a)], new Date(start).toISOString());
     transcript('new-1', [said(start), wrote(b, now(), 'create')]);
     const data = await listed('new-1');
-    assert.deepStrictEqual(names(data), ['in-ledger.txt']);
+    assert.deepStrictEqual(names(data), ['in-state.txt']);
     assert.strictEqual(data.unrecorded, false);
   },
 
   /* The panel asks about a new chat before the recorder has written a line for it. */
-  async 'a new chat shown before its ledger exists is read from the ledger alone once it does'() {
-    const a = touch('late', 'in-ledger.txt'), b = touch('late', 'only-in-transcript.txt');
+  async 'a new chat shown before its state file exists is read from it alone once it does'() {
+    const a = touch('late', 'in-state.txt'), b = touch('late', 'only-in-transcript.txt');
     const start = now() - 1000;
     transcript('new-2', [said(start), wrote(b, now(), 'create')]);
     const { view, data } = await open('new-2');
     assert.deepStrictEqual(names(data), ['only-in-transcript.txt']);
-    const after = until(view, (m) => m.checking === 0 && m.files.length === 1 && m.files[0].name === 'in-ledger.txt');
-    events('new-2', [{ t: new Date(start).toISOString(), op: 'new', path: a }]);
+    const after = until(view, (m) => m.checking === 0 && m.files.length === 1 && m.files[0].name === 'in-state.txt');
+    events('new-2', [added(a)], new Date(start).toISOString());
     assert.strictEqual((await after).unrecorded, false);
     view.dispose();
   },

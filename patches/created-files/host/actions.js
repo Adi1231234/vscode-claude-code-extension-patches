@@ -1,6 +1,6 @@
 /* What the dialog's buttons do, asked of the extension host's thread (host/main/editor.js),
    the only one that can reach the editor's APIs. The caller passes only paths it
-   has just read from the ledger.
+   has just read from the chat's list.
 
    A copy goes as one text and a delete a part at a time: Delete all of a chat with
    a million files would otherwise hand the extension host's thread one list of a million

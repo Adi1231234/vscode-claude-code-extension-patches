@@ -1,6 +1,6 @@
 /* The reading runs on a thread of its own.   node patches/created-files/tests/thread.test.js */
 const assert = require('assert');
-const { threads, swap, touch, ledger, panel, send, until, open, wait, run } = require('./harness');
+const { threads, swap, touch, state, panel, send, until, open, wait, run } = require('./harness');
 
 run({
   async 'no thread starts before a panel asks'() {
@@ -12,12 +12,12 @@ run({
 
   async 'a thread that ends is started again, and every panel is answered as before'() {
     const [a, b] = [touch('again', 'a.txt'), touch('again', 'b.txt')];
-    ledger('again', [a]);
+    state('again', [a]);
     const { view } = await open('again');
     assert.strictEqual(threads.length, 1);
     const back = until(view, (m) => m.total === 2 && m.rows.some((r) => r.name === 'b.txt'));
     await threads[0].terminate();
-    ledger('again', [a, b]);
+    state('again', [a, b]);
     await back;   // subscribed and its dialog open again, on the new thread
     assert.strictEqual(threads.length, 2);
     view.dispose();
@@ -25,20 +25,20 @@ run({
 
   async 'the buttons still reach the editor from a new thread'() {
     const file = touch('again-delete', 'a.txt');
-    ledger('again-delete', [file]);
+    state('again-delete', [file]);
     const { view } = await open('again-delete');
     const answered = until(view, (m) => m.total === 1);
     await threads.at(-1).terminate();
     await answered;   // the new thread, started again after a wait that grows when it keeps ending
-    const after = until(view, (m) => 'failed' in m);
+    const after = view.heard((m) => 'failed' in m);
     send(view, { op: 'delete', path: file });
-    assert.strictEqual((await after).total, 0);
+    assert.strictEqual((await after).failed, 0);
     view.dispose();
   },
 
   /* The panels then reload, and ask the new copy. */
   async 'a copy swapped in while the editor runs ends the old thread, and the new copy answers'() {
-    ledger('replaced', [touch('replaced', 'a.txt')]);
+    state('replaced', [touch('replaced', 'a.txt')]);
     const { view: old } = await open('replaced');
     const before = threads.length, ended = new Promise((r) => threads.at(-1).once('exit', r));
     swap();

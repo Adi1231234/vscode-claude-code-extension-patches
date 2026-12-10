@@ -74,6 +74,37 @@ globalThis.__ccCFTracked = globalThis.__ccCFTracked || (function () {
         return kept;
     }
 
+    /* Every folder that holds a tracked file, at any depth, or null when git cannot answer. */
+    async function trackedFolders(root) {
+        var paths = await trackedIn(root);
+        if (!paths) return null;
+        var known = listings.get(root);
+        if (known.folders) return known.folders;
+        var folders = new Set(), n = 0;
+        for (var p of paths) {
+            for (var i = p.lastIndexOf("/"); i > 0 && !folders.has(p.slice(0, i)); i = p.lastIndexOf("/", i - 1)) folders.add(p.slice(0, i));
+            if (++n % KEYS_PER_SLICE === 0) await breathe();
+        }
+        known.folders = folders;
+        return folders;
+    }
+
+    /* The folders a chat made that hold nothing git tracks, and those that are a
+       repository of their own (a clone, a worktree: shown whole). A folder git tracks
+       files under is real work. When git cannot answer, the folder is not offered. */
+    async function keepFolders(dirs) {
+        var kept = [];
+        for (var dir of dirs) {
+            var owner = await Owners.at(dir);
+            if (!owner || owner.root === dir) kept.push(dir);
+            else if (owner.kind === "repository") {
+                var under = await trackedFolders(owner.root);
+                if (under && !under.has(norm(dir))) kept.push(dir);
+            }
+        }
+        return kept;
+    }
+
     /* Moves whenever what git tracks may have changed: a repository's index changed
        since it was read (a commit, an add). A caller that keeps filtered paths
        filters them all again when it moves, and otherwise only its new ones. */
@@ -97,5 +128,5 @@ globalThis.__ccCFTracked = globalThis.__ccCFTracked || (function () {
         moved++;
     }
 
-    return { drop: drop, version: version, forget: forget };
+    return { drop: drop, keepFolders: keepFolders, version: version, forget: forget };
 })();
