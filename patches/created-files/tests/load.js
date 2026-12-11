@@ -14,7 +14,7 @@ const vscodeStub = {
   workspace: { fs: { delete: async (uri) => {
     if (editor.hold) await editor.hold;
     trashed.push(uri.fsPath);
-    fs.rmSync(uri.fsPath);
+    fs.rmSync(uri.fsPath, { recursive: true });
   } } }
 };
 

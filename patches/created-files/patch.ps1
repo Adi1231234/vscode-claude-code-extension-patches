@@ -2,14 +2,14 @@
 # that still exist, and a dialog listing them with reveal / delete / copy-all.
 #
 # The files themselves are recorded by the Adi Tools helper (adi-tools,
-# resources/createdFiles) into a shared per-chat ledger; this patch only reads
-# that ledger and draws the panel. Two coupled edits, every site resolved
+# resources/createdFiles) into a per-chat state file; this patch only reads
+# that file and draws the panel. Two coupled edits, every site resolved
 # before a byte is written:
 #
 #   webview/index.js  the runtime (shared lib/js + runtime/*) prepended, and the
 #                     header button inserted beside Session history
 #   extension.js      the loader of cc-host/created-files.js prepended (it starts
-#                     the ledger reader on a thread of its own), plus a routing
+#                     the reader on a thread of its own), plus a routing
 #                     guard at every chat surface's onDidReceiveMessage
 #
 # Reveal and delete use the editor's own APIs (revealFileInOS, trash delete), so

@@ -1,19 +1,19 @@
 /* The panel's back end for created files: it answers the webview's messages and
-   pushes a fresh list whenever that chat's ledger changes.
+   pushes a fresh list whenever that chat's state file changes.
 
-   One directory watcher for every panel of the window, fanned out to the panels
+   One watch on the state folder for every panel of the window, fanned out to the panels
    that asked about each session id, and open only while a panel is listening. A
    panel leaves when its view is disposed. One read per chat runs at a time (reads.js),
    and a panel hears only of a change. It gets the counts always, and the rows of
    the tree its dialog shows only while
    the dialog is open (views.js): a single npm install is tens of thousands of
-   files. A chat read for the first time answers with its newest files looked at,
-   and the rest are looked at a batch at a time behind that answer. A file the
-   dialog shows is looked at again the first time it shows it (a file deleted
-   outside any chat leaves no line). Acting on a path is checked against a fresh
-   look at that path. */
+   files. What a chat's state file names is listed at once; a chat older than its
+   recording answers with the newest files its transcript names looked at, and
+   the rest are looked at a batch at a time behind that answer. Acting on a path
+   is checked against a fresh read of the chat's list. */
 globalThis.__ccCFLive = globalThis.__ccCFLive || (function () {
-    var L = globalThis.__ccCFLedger, V = globalThis.__ccCFViews, A = globalThis.__ccCFAgents;
+    var L = globalThis.__ccCFReader, V = globalThis.__ccCFViews, A = globalThis.__ccCFAgents;
+    var St = globalThis.__ccCFStatus, SF = globalThis.__ccCFStateFiles, W = globalThis.__ccCFWatch;
     var SETTLE_MS = 500, FIRST_LOOK = 600, BATCH = 2000;
     var byId = new Map(), ofView = new Map();
     var timers = new Map(), latest = new Map();
@@ -24,7 +24,7 @@ globalThis.__ccCFLive = globalThis.__ccCFLive || (function () {
         var data = latest.get(id), views = byId.get(id);
         if (!data || !views) return;
         var msg = Object.assign({
-            type: "ccCFData", sessionId: id, total: data.files.length, bytes: data.bytes,
+            type: "ccCFData", sessionId: id, total: data.count, bytes: data.bytes,
             checking: data.checking, incomplete: data.incomplete, unrecorded: data.unrecorded, running: wasRecording, list: data.list
         }, extra);
         // Which agent made each file (agents.js): read only while a dialog shows the chat - it reads the transcripts.
@@ -78,18 +78,24 @@ globalThis.__ccCFLive = globalThis.__ccCFLive || (function () {
 
     /* Whether the recorder runs is one fact for every chat, so a change goes to all. */
     function syncRecording() {
-        var now = L.recording();
+        var now = St.recording();
         if (now === wasRecording) return;
         wasRecording = now;
         byId.forEach(function (_v, id) { deliver(id); });
     }
 
-    var folder = globalThis.__ccCFWatch.folder(L.DIR, function (name) {
+    /* The chats' state files, and the recorder's status. */
+    function refreshAll() { byId.forEach(function (_v, id) { refresh(id); }); }
+    var states = W.folder(SF.DIR, function (name) {
+        if (name.slice(-6) === ".jsonl") settle(name.slice(0, -6));
+    }, refreshAll, { create: false });
+    var status = W.folder(St.DIR, function (name) {
         if (name === "status.json") syncRecording();
-        else if (name.slice(-6) === ".jsonl") settle(name.slice(0, -6));
-    }, function () {
-        byId.forEach(function (_v, id) { refresh(id); });
-    });
+    }, refreshAll);
+    var folder = {
+        ensure: function () { states.ensure(); status.ensure(); },
+        stop: function () { states.stop(); status.stop(); }
+    };
 
     function leave(wv) {
         var id = ofView.get(wv);

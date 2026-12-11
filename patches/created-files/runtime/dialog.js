@@ -60,7 +60,8 @@
     }
 
     function note(s) {
-        if (s.failed) return plural(s.failed, "file", "files") + " could not be moved to the Recycle Bin.";
+        if (s.failed) return plural(s.failed, "item", "items") + " could not be moved to the Recycle Bin.";
+        if (s.kept) return plural(s.kept, "folder", "folders") + " stayed: something this chat did not make is inside.";
         if (s.unrecorded) return "Some of this chat's files are missing here. The chat began before Adi Tools started recording files on this computer. " +
             "For that earlier time, only the files Claude wrote itself and the files in the chat's scratchpad folder are shown. " +
             "Files that commands, scripts or builds made back then were not recorded.";
@@ -120,7 +121,7 @@
         sh.mount();
         copy.focus();
         send({ op: "view", open: true });   // the tree's rows come only while the dialog is open
-        send({ op: "refresh" });   // a file may have gone without its ledger changing
+        send({ op: "refresh" });   // a scratchpad file may have come without a line saying so
     }
 
     window.__ccCFOpen = open;

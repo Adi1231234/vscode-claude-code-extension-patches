@@ -32,7 +32,9 @@ window.__ccCFDirRow = window.__ccCFDirRow || (function () {
         [name, count, copy, more].forEach(function (x) { s.line.appendChild(x); });
         s.line.setAttribute("role", "button");
         s.line.tabIndex = 0;
-        s.line.onclick = function () { send({ op: "toggle", key: now.key }); };
+        /* A folder the chat made whole, with nothing of it listed apart, has nothing to open. */
+        function leaf() { return now.whole && now.items === 0; }
+        s.line.onclick = function () { if (!leaf()) send({ op: "toggle", key: now.key }); };
         s.line.oncontextmenu = function (ev) {
             ev.preventDefault();
             var seg = ev.target.closest(".cc-cf-seg");
@@ -48,8 +50,10 @@ window.__ccCFDirRow = window.__ccCFDirRow || (function () {
             var dom = window.__ccDom, levels = r.levels.map(function (l) { return l.path; }).join("|");
             if (levels !== drawn) { drawn = levels; drawNames(name, r.levels); }   // a chain joins or splits as files come
             dom.setText(count, r.count.toLocaleString("en-US"));
-            dom.toggle(s.node, "cc-cf-open", r.open);
-            dom.setAttr(s.line, "aria-expanded", String(r.open));
+            dom.toggle(s.node, "cc-cf-open", r.open && !leaf());
+            dom.toggle(s.node, "cc-cf-leaf", leaf());
+            dom.setAttr(s.line, "aria-expanded", leaf() ? null : String(r.open));
+            dom.setAttr(s.icon, "title", r.whole ? "This chat made the whole folder" : null);
             dom.setAttr(s.line, "aria-label", deepest().path);
         };
         return s;

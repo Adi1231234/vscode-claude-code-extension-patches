@@ -20,6 +20,9 @@ window.__ccCFRowMenu = window.__ccCFRowMenu || (function () {
                 title: "One path per line: the files and folders directly in it",
                 onPick: function () { send({ op: "copyItems", path: l.path, key: row.key }); } }
         ];
+        if (row.whole && at === last) entries.push(   // the chat made this folder: it can go whole
+            { label: "Show in file explorer", onPick: function () { send({ op: "reveal", path: l.path }); } },
+            { label: "Delete to Recycle Bin", danger: true, onPick: function () { send({ op: "delete", path: l.path }); } });
         if (level != null || last === 0) return entries;
         entries.push({ separator: true }, { head: "Folders in this row" });
         row.levels.slice(0, last).forEach(function (o) {

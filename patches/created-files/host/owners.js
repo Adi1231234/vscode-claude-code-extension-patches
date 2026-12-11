@@ -47,7 +47,7 @@ globalThis.__ccCFOwners = globalThis.__ccCFOwners || (function () {
     }
 
     /* Forgets what is known of these folders and every folder under them, in one
-       pass: a chat's ledger can hold thousands of `repo` lines (3,251 in one,
+       pass: a chat's old ledger held thousands of `repo` lines (3,251 in one,
        2026-12-09). */
     function forget(unders) {
         var keys = new Set(unders.map(function (u) { return String(u).replace(/[\\/]+$/, "").toLowerCase(); }));
@@ -61,5 +61,6 @@ globalThis.__ccCFOwners = globalThis.__ccCFOwners || (function () {
         });
     }
 
-    return { of: of, forget: forget };
+    /* at(dir): the repository the folder itself is in, or null. */
+    return { of: of, at: ownerOf, forget: forget };
 })();

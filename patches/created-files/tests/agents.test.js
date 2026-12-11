@@ -4,7 +4,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { touch, events, transcript, send, until, open, run } = require('./harness');
+const { touch, added, events, transcript, send, until, open, run } = require('./harness');
 
 const T = Date.now() - 60000, iso = (t) => new Date(t).toISOString();
 // The shells' command lines as CLI 2.1.330 starts them (measured), shortened in the middle.
@@ -29,10 +29,10 @@ run({
       { t: iso(T + 100), op: 'spawn', pid: 10, image: 'bash.exe', cmd: bashLine('echo "a" > mine.txt') },
       { t: iso(T + 1200), op: 'spawn', pid: 11, image: 'bash.exe', cmd: bashLine("echo 'b' > theirs.txt") },
       { t: iso(T + 6100), op: 'spawn', pid: 12, image: 'cmd.exe', cmd: psLine('f1') },
-      { t: iso(T + 1300), op: 'new', path: mine, image: 'bash.exe', verified: true, via: 10 },
-      { t: iso(T + 1300), op: 'new', path: theirs, image: 'bash.exe', verified: true, via: 11 },
-      { t: iso(T + 1050), op: 'new', path: written, image: 'claude.exe', verified: true },
-      { t: iso(T + 6500), op: 'new', path: ps, image: 'powershell.exe', verified: true, via: 12 },
+      added(mine, { t: iso(T + 1300), image: 'bash.exe', via: 10 }),
+      added(theirs, { t: iso(T + 1300), image: 'bash.exe', via: 11 }),
+      added(written, { t: iso(T + 1050), image: 'claude.exe' }),
+      added(ps, { t: iso(T + 6500), image: 'powershell.exe', via: 12 }),
     ]);
     const { view, data: all } = await open(id);
     assert.deepStrictEqual(all.agents.map((a) => [a.key, a.label, a.count]), [['main', '', 1], ['sub1', 'Build the docs', 3]]);

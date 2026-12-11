@@ -17,7 +17,7 @@ window.__ccCFRows = window.__ccCFRows || (function () {
         line.appendChild(twisty);
         line.appendChild(icon);
         node.appendChild(line);
-        return { node: node, line: line };
+        return { node: node, line: line, icon: icon };
     }
 
     function fileRow(row, send) {
