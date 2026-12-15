@@ -2,10 +2,12 @@
 
 **Type:** feature
 **Touches:** `webview/index.js`, `webview/index.css`, `extension.js` (+ `cc-host/starred-sessions.js`)
-**Guard markers:** `/* STARREDSESSIONS */`, `/* STARREDSESSIONSHOST */`, `/* STARREDSESSIONSCSS */`
+**Guard markers:** `/* STARREDSESSIONS */`, `/* STARREDSESSIONSHOST */`, `/* STARREDSESSIONSCSS */`, `/* STARREDSESSIONSSTARCSS */`
 
-Session history gets a star in each local session's hover actions, first
-beside rename and archive, and a **Starred** tab beside Local and Cloud. The
+Session history gets a star beside each local session's hover actions, first
+before rename and archive, and a **Starred** tab beside Local and Cloud. A
+starred session's star stays in view on its row; an empty one shows on hover
+only, as rename and archive do. The
 tab lists the starred sessions exactly as Local lists them all (search, groups,
 rename, archive all work there), and a star stays until it is taken off.
 
@@ -50,6 +52,18 @@ rename, archive all work there), and a star stays until it is taken off.
   A change from another window (another extension host) arrives through a
   watch on the folder: the file is replaced by a rename, which ends a watch on
   the file itself.
+- **The star is an actions group of its own, just before the row's time.**
+  Inside the row's meta the time and the actions share one grid cell, and
+  the time hides on hover to make room, so a star kept in view there would
+  sit on the time. As a group of the app's own actions class it is hidden
+  at rest and shown on hover by the app's rules; `star.css` keeps a filled
+  one in view and takes back the row's wider gap, so on hover it sits beside
+  rename as one of them. It stands where it stands on hover, so it does not
+  move when the pointer arrives.
+- **The app draws a row's actions only once the pointer or the focus has
+  reached it** (2.1.341+, a `hovered` flag the row's `onMouseOver` sets).
+  The star is drawn on the rest of the app's condition and told that flag:
+  an empty star waits for it, a filled one does not (`sites/row.mjs`).
 - **The star is a component of its own that follows the stars itself.**
   Since 2.1.341 a row is memoized and does not render again with the list,
   so a star drawn as part of the row would not fill when clicked. It uses the
@@ -73,4 +87,10 @@ stars kept across a window reload, a panel restarted with its history closed
 getting the stars, groups on Starred, the Sessions view at 170px and the
 history dialog at 300px, and a write to the file from outside
 showing in the open panel with no click; on 2.1.341, star and tab with its
-memoized rows. `tests/host.test.js` runs the host half as the editor loads it.
+memoized rows. On 2.1.346 (classic look), the star in view: a filled star
+at rest beside the time with no overlap (and after a reload, before any
+hover), empty stars hidden, and on hover the star 2px from rename.
+`tests/host.test.js` runs the host half as the editor loads it.
+
+In the new look our stylesheets do not load, so there every star shows on
+hover only, as before.

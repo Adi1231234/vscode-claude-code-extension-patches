@@ -1,0 +1,16 @@
+/* STARREDSESSIONSSTARCSS */
+/* A row's star is an actions group of its own, just before the row's time
+   and actions (sites/row.mjs): the app's own rules hide it at rest and show
+   it on hover, the way they show rename and archive. A starred session's star
+   stays in view: the group stays hidden, the star inside it does not.
+
+   The row's children are 8px apart and the app's actions 2px (both measured
+   on 2.1.346), so the group takes back the difference: on hover the star sits
+   beside rename as one of the row's actions. */
+.cc-star-actions {
+    margin-inline-end: -6px;
+}
+
+.cc-star[aria-pressed="true"] {
+    visibility: visible;
+}

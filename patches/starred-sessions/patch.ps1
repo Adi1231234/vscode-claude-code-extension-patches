@@ -7,7 +7,8 @@
 #                     tab, the sessions shown, the empty text and the hooks
 #                     (sites/list.mjs); in a row the star (sites/row.mjs)
 #   webview/index.css the tab row's icon-only form when the labels do not fit
-#                     (tabs.css)
+#                     (tabs.css), and a starred row's star kept in view
+#                     (star.css)
 #   extension.js      the loader of cc-host/starred-sessions.js, which keeps the
 #                     list in a file and sends it to every panel, plus a guard
 #                     at every chat surface's onDidReceiveMessage
@@ -52,6 +53,7 @@ function Invoke-Patch {
         })
         Get-StarEdits $row ([ordered]@{
             '__JSX__' = $row.jsx; '__CSS__' = $row.css; '__SESSION__' = $row.session; '__DESCRIBEDBY__' = $row.describedBy
+            '__READY__' = $row.ready; '__HOVERED__' = $row.hovered
         })
     )
     # From the end of the bundle back, so no edit moves the text another is found by.
@@ -67,4 +69,5 @@ function Invoke-Patch {
     Write-Text $Ctx.Js ("/* STARREDSESSIONSHOST */`n" + $stub + "`n" + $hooked)
     Write-Ok "star in each session's hover actions + a Starred tab ($($edits.Count) edits)"
     Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'tabs.css') '/* STARREDSESSIONSCSS */' 'starred-sessions tab row CSS'
+    Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'star.css') '/* STARREDSESSIONSSTARCSS */' 'starred-sessions row star CSS'
 }
