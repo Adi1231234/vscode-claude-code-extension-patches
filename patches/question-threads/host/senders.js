@@ -5,41 +5,51 @@
    goes to the first panel showing that conversation now - which is also how
    a message left unsent across a restart finds a sender. One still not told
    LEASE_MS after it was handed out (that panel failed, or is stuck) goes to
-   another panel showing it, or back to the same one when it is alone. Within one window only: two windows on one
-   conversation each have a host of their own. */
+   a panel showing it that has not had it yet; when every one has, it stays
+   where it is (that panel sends it once it can). While such a panel is left,
+   plan() says when the lease runs out, so the host asks again then, once.
+   Within one window only: two windows on one conversation each have a host
+   of their own. */
 globalThis.__ccQTSenders = (function () {
     var LEASE_MS = 30000;
-    var owners = new Map();   // message id -> { webview, at }
+    var owners = new Map();   // message id -> { webview, at, had: every panel it went to }
 
-    function mine(id, webview) { owners.set(id, { webview: webview, at: Date.now() }); }
+    function give(id, webview, had) {
+        var o = { webview: webview, at: Date.now(), had: (had || []).concat([webview]) };
+        owners.set(id, o);
+        return o;
+    }
+
+    function mine(id, webview) { give(id, webview); }
 
     function gone(webview) {
         owners.forEach(function (o, id) { if (o.webview === webview) owners.delete(id); });
     }
 
-    /* After a lease ran out: another panel, if one shows it (that panel may
-       be stuck), else the same one again. */
-    function next(shown, was) {
-        var other = shown.filter(function (w) { return w !== was; });
-        return other.length ? other[0] : was;
+    /* A panel showing it that has not had it yet, or null. */
+    function fresh(shown, o) {
+        return shown.filter(function (w) { return o.had.indexOf(w) < 0; })[0] || null;
     }
 
-    /* webview -> the ids it is to send, out of these threads, for the panels
-       that show them now (shown, never empty). */
+    /* For these threads and the panels that show them now (shown, never
+       empty): { send: webview -> the ids it is to send, due: in ms from now,
+       when a lease that a fresh panel could take over runs out; 0 for none }. */
     function plan(threads, shown) {
-        var out = new Map(), now = Date.now();
+        var send = new Map(), now = Date.now(), due = 0;
         threads.forEach(function (t) {
             t.messages.forEach(function (m) {
                 if (m.from !== "adi") return;
                 if (m.told) { owners.delete(m.id); return; }
                 var o = owners.get(m.id);
-                if (!o || shown.indexOf(o.webview) < 0) owners.set(m.id, (o = { webview: shown[0], at: now }));
-                else if (now - o.at > LEASE_MS) owners.set(m.id, (o = { webview: next(shown, o.webview), at: now }));
-                if (!out.has(o.webview)) out.set(o.webview, []);
-                out.get(o.webview).push(m.id);
+                if (!o || shown.indexOf(o.webview) < 0) o = give(m.id, (o && fresh(shown, o)) || shown[0], o && o.had);
+                else if (now - o.at > LEASE_MS && fresh(shown, o)) o = give(m.id, fresh(shown, o), o.had);
+                if (!send.has(o.webview)) send.set(o.webview, []);
+                send.get(o.webview).push(m.id);
+                var left = o.at + LEASE_MS - now + 1;
+                if (fresh(shown, o) && (!due || left < due)) due = left;
             });
         });
-        return out;
+        return { send: send, due: due };
     }
 
     return { mine: mine, gone: gone, plan: plan };

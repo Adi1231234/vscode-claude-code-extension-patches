@@ -6,7 +6,7 @@
 // says when to use them (guide.js). The panel draws the threads and writes the
 // person's questions and answers; this mod only ever writes Claude's side (store.js).
 //
-// The tools only write this session's own questions file, so they are
+// The tools only write this session's own questions folder, so they are
 // allowed without asking. Every matcher is spelled out: the engine reads a
 // matcher from the source as written.
 import { SPECS, run } from './tools.js'
@@ -22,9 +22,13 @@ function makeIo($) {
     local: () => $.env.get('LOCALAPPDATA'),
     home: () => $.env.get('HOME'),
     sid: () => $.session.id(),
+    exists: (path) => $.fs.exists(path),
+    list: (path) => $.fs.list(path),
     read: (path) => $.fs.read(path),
     write: (path, text) => $.fs.write(path, text),
     rename: (from, to) => $.fs.rename(from, to),
+    remove: (path) => $.fs.remove(path),
+    sleep: (ms) => $.clock.sleep(ms),
   }
 }
 

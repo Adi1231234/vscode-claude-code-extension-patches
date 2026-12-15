@@ -4,12 +4,17 @@
    It grows with its text up to MAX_PX, Enter sends and Shift+Enter is a new
    line (not while an input method is composing). load(sid, name) shows the
    draft kept for that box in that conversation (localStorage, so a restart
-   keeps it), and clear() drops it once sent. */
+   keeps it). sent(sid, name, text) says that text went from that draft: it
+   leaves the draft unless something else was typed there since - also when
+   the box shows another draft by then - and answers whether the box itself
+   was emptied. */
 window.__ccQTComposer = window.__ccQTComposer || (function () {
     var P = window.__ccQTParts, MAX_PX = 160, DRAFT = "cc-qt-draft:";
 
     return function (placeholder, label, onSend) {
         var wrap = P.el("div", "cc-qt-compose"), box = P.el("textarea", "cc-qt-input"), key = null;
+
+        function keyOf(sid, name) { return sid && name != null ? DRAFT + sid + ":" + name : null; }
         box.rows = 1;
         box.dir = "auto";
         box.placeholder = placeholder;
@@ -31,9 +36,20 @@ window.__ccQTComposer = window.__ccQTComposer || (function () {
         return {
             el: wrap,
             value: function () { return box.value.trim(); },
-            clear: function () { box.value = ""; keep(); fit(); },
+            sent: function (sid, name, text) {
+                var k = keyOf(sid, name);
+                if (k && k === key) {
+                    if (box.value.trim() !== text) return false;
+                    box.value = "";
+                    keep();
+                    fit();
+                    return true;
+                }
+                try { if (k && (localStorage.getItem(k) || "").trim() === text) localStorage.removeItem(k); } catch (e) {}
+                return false;
+            },
             load: function (sid, name) {
-                key = sid && name != null ? DRAFT + sid + ":" + name : null;
+                key = keyOf(sid, name);
                 try { box.value = (key && localStorage.getItem(key)) || ""; } catch (e) { box.value = ""; }
                 setTimeout(fit, 0);
             },

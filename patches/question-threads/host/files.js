@@ -1,17 +1,21 @@
-/* question-threads host: the questions files, read and written.
+/* question-threads host: the questions' event files, read and added to.
 
    The same folder the mod writes in (mod/hooks/store.js):
-   %LOCALAPPDATA%\claude-code-patches\question-threads, outside the extension
-   (an update replaces that whole) and outside every worktree. The host writes
-   only <sid>.adi.json, the person's side; <sid>.claude.json is the mod's.
+   %LOCALAPPDATA%\claude-code-patches\question-threads\<sid>, outside the
+   extension (an update replaces that whole) and outside every worktree.
+   Every event is a file of its own, written once (derive.js); the host
+   writes only adi.*, the person's side, and never changes a file.
 
-   A write replaces the file whole: written beside it, then renamed over it,
-   so neither reader ever sees half a file. A rename onto a file another
-   process has open for a moment (the mod reading it) can be refused on
-   Windows, so it is tried again for about a second. Writes take turns. */
+   A new file is written beside its name, then renamed onto it, so a reader
+   never sees half an event; an anti-virus scan holding the new file for a
+   moment can refuse the rename on Windows, so it is tried again for about a
+   second. Reads are async, and each file is read once (it never changes):
+   the extension host's one thread is every extension's. Adds take turns, so
+   each is stamped after the one before. */
 globalThis.__ccQTFiles = (function () {
     var fs = require("fs"), path = require("path"), os = require("os");
-    var SID = /^[0-9A-Za-z-]{8,64}$/;
+    var SID = /^[0-9A-Za-z-]{8,64}$/, NAME = /^(claude|adi)\.[0-9A-Za-z-]+\.json$/;
+    var known = new Map();   // file -> event
     var turn = Promise.resolve();
 
     function folder() {
@@ -19,48 +23,66 @@ globalThis.__ccQTFiles = (function () {
         return path.join(base, "claude-code-patches", "question-threads");
     }
 
-    /* A session id names a file, so only one that looks like one does. */
+    /* A session id names a folder, so only one that looks like one does. */
     function valid(sid) { return typeof sid === "string" && SID.test(sid); }
 
-    function file(sid, side) { return path.join(folder(), sid + "." + side + ".json"); }
-
-    /* A missing file is no events; one that does not parse throws, so that
-       nothing is ever written over it. */
-    function events(sid, side) {
-        var text;
-        try { text = fs.readFileSync(file(sid, side), "utf8"); }
-        catch (e) { if (e.code === "ENOENT") return []; throw e; }
-        var data = JSON.parse(text);
-        return Array.isArray(data.events) ? data.events : [];
+    /* One event; null for a file that does not parse (not ours to mend). */
+    async function event(file) {
+        if (!known.has(file)) {
+            var text = await fs.promises.readFile(file, "utf8");
+            try { known.set(file, JSON.parse(text)); } catch (e) { return null; }
+        }
+        return known.get(file);
     }
 
-    function threads(sid) {
-        return globalThis.__ccQTDerive.threads(events(sid, "claude"), events(sid, "adi"));
+    /* Both sides' events; none while the session has no folder yet. */
+    async function events(sid) {
+        var dir = path.join(folder(), sid), out = { claude: [], adi: [] }, names;
+        try { names = await fs.promises.readdir(dir); }
+        catch (e) { if (e.code === "ENOENT") return out; throw e; }
+        names = names.filter(function (n) { return NAME.test(n); });
+        var read = await Promise.all(names.map(function (n) { return event(path.join(dir, n)); }));
+        names.forEach(function (n, i) { if (read[i]) out[n.split(".")[0]].push(read[i]); });
+        return out;
+    }
+
+    async function threads(sid) {
+        var ev = await events(sid);
+        return globalThis.__ccQTDerive.threads(ev.claude, ev.adi);
     }
 
     function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-    async function replace(target, text) {
-        var temp = target + ".cc-new";
-        await fs.promises.mkdir(path.dirname(target), { recursive: true });
+    async function place(file, text) {
+        var temp = file + ".cc-new";
+        await fs.promises.mkdir(path.dirname(file), { recursive: true });
         await fs.promises.writeFile(temp, text, "utf8");
         for (var i = 0; ; i++) {
-            try { await fs.promises.rename(temp, target); return; }
-            catch (e) { if (i >= 10 || (e.code !== "EPERM" && e.code !== "EBUSY" && e.code !== "EACCES")) throw e; }
-            await sleep(100);
+            try { await fs.promises.rename(temp, file); return; }
+            catch (e) {
+                if (i < 10 && (e.code === "EPERM" || e.code === "EBUSY" || e.code === "EACCES")) { await sleep(100); continue; }
+                await fs.promises.unlink(temp).catch(function () {});
+                throw e;
+            }
         }
     }
 
-    /* fn(events) changes the person's list in place; saved once it returns. */
-    function change(sid, fn) {
+    /* Writes one event of the person's (fields without `at`), stamped after
+       every event of the session; resolves with it. An id already written is that event: a
+       write asked twice never changes what the first one wrote. */
+    function add(sid, fields) {
         var run = turn.then(async function () {
-            var list = events(sid, "adi");
-            if (fn(list) === false) return;
-            await replace(file(sid, "adi"), JSON.stringify({ events: list }, null, 1));
+            var ev = await events(sid), file = path.join(folder(), sid, "adi." + fields.id + ".json");
+            var had = ev.adi.filter(function (x) { return x.id === fields.id; })[0];
+            if (had) return had;
+            var e = Object.assign({ at: globalThis.__ccQTDerive.stamp(ev.adi.concat(ev.claude)) }, fields);
+            await place(file, JSON.stringify(e));
+            known.set(file, e);
+            return e;
         });
         turn = run.catch(function () {});
         return run;
     }
 
-    return { folder: folder, valid: valid, threads: threads, change: change };
+    return { folder: folder, valid: valid, threads: threads, add: add };
 })();

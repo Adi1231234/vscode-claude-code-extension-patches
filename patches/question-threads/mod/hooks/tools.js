@@ -4,7 +4,6 @@
 // io is what register.js lets the tools do (only that file may hold $).
 import { change, current } from './store.js'
 
-const now = () => new Date().toISOString()
 const str = (v) => (typeof v === 'string' ? v.trim() : '')
 
 export const SPECS = [
@@ -54,10 +53,10 @@ const STATE = { adi: 'waits for the user', unsent: 'the user wrote, not sent yet
 function ask(io, input) {
   const title = str(input.title), text = str(input.text)
   if (!title || !text) return { deny: 'a question needs a title and a text' }
-  return change(io, (threads) => {
+  return change(io, (threads, at) => {
     const n = threads.length + 1   // the newest open: its place by time (derive.js)
     return {
-      add: [{ id: crypto.randomUUID(), at: now(), kind: 'open', title, text }],
+      add: [{ id: crypto.randomUUID(), at, kind: 'open', title, text }],
       answer: `Opened question ${n}. Say so in the chat in one short line ("Question ${n}: ${title}"). ` +
         `The user's answer comes as a message that starts with "[Question ${n}: ${title}]".`,
     }
@@ -67,10 +66,10 @@ function ask(io, input) {
 function reply(io, input) {
   const n = input.question, text = str(input.text)
   if (!text) return { deny: 'nothing to write' }
-  return change(io, (threads) => {
+  return change(io, (threads, at) => {
     const t = threads.find((x) => x.n === n)
     if (!t) return { answer: { deny: `there is no question ${n}` } }
-    const e = { id: crypto.randomUUID(), at: now(), kind: 'msg', thread: t.id, text }
+    const e = { id: crypto.randomUUID(), at, kind: 'msg', thread: t.id, text }
     if (input.done === true) e.status = 'done'
     return { add: [e], answer: input.done === true ? `Question ${n} is done.` : `Written in question ${n}.` }
   })

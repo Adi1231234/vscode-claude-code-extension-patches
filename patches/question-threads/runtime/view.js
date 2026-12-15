@@ -15,7 +15,7 @@
 window.__ccQTView = window.__ccQTView || (function () {
     var P = window.__ccQTParts, S = window.__ccQTState, el = P.el;
     var root = null, listBox = null, chat = null, ask = null, sub = null, strip = null, opener = null;
-    var awaited = null;   // a question just asked, opened once the host has it
+    var sid = null;       // the conversation the panes were last drawn for
     var shielded = [];    // what open() made inert, given back by close()
 
     function shield(on) {
@@ -40,8 +40,8 @@ window.__ccQTView = window.__ccQTView || (function () {
 
     function render() {
         if (!root || root.hidden) return;
-        if (awaited && S.thread(awaited)) { var a = awaited; awaited = null; pick(a); return; }
         var s = S.get(), id = chat.current(), name = root.getAttribute("data-pane");
+        if (s.sid !== sid) { sid = s.sid; ask.reset(sid); }   // a new question's draft is per conversation
         if (name === "chat" && !S.thread(id)) { chat.show(s, null); name = "list"; }
         pane(name);
         window.__ccQTList.draw(listBox, s, name === "chat" ? id : null, pick);
@@ -51,7 +51,6 @@ window.__ccQTView = window.__ccQTView || (function () {
     }
 
     function pick(id) {
-        awaited = null;
         chat.show(S.get(), id);
         pane("chat");
         render();
@@ -59,15 +58,9 @@ window.__ccQTView = window.__ccQTView || (function () {
     }
 
     function back() {
-        if (root.getAttribute("data-pane") !== "new") awaited = null;
         chat.show(S.get(), null);
         pane("list");
         render();
-    }
-
-    function asked(id) {
-        awaited = id;
-        back();
     }
 
     function newQuestion() {
@@ -106,7 +99,7 @@ window.__ccQTView = window.__ccQTView || (function () {
         var body = el("div", "cc-qt-body");
         body.appendChild(listBox = el("div", "cc-qt-list"));
         chat = window.__ccQTChat.make({ back: back });
-        ask = window.__ccQTAsk.make({ back: back, sent: asked });
+        ask = window.__ccQTAsk.make({ back: back, sent: pick });
         body.appendChild(chat.el);
         body.appendChild(ask.el);
         [head(), strip, body].forEach(function (c) { root.appendChild(c); });

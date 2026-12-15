@@ -1,5 +1,5 @@
 /* The little markdown a question is written in: paragraphs, "-" / "*" and
-   "1." lists, "#" headings, ``` code blocks, and **bold** and `code` inside a
+   "1." lists, "#" to "######" headings, ``` code blocks, and **bold** and `code` inside a
    line. Built as elements with text nodes, never as HTML, so nothing written
    in a message can become markup. Anything else stays as written. Each
    element has a class of ours, so its rules are tried on it alone.
@@ -49,6 +49,13 @@ window.__ccQTMarkdown = window.__ccQTMarkdown || (function () {
         frag.appendChild(l);
     }
 
+    function codeBlock(frag, list) {
+        var pre = document.createElement("pre");
+        pre.className = "cc-qt-md-pre";
+        pre.textContent = list.join("\n");
+        frag.appendChild(pre);
+    }
+
     function para(frag, list) {
         var p = document.createElement("p");
         p.className = "cc-qt-md-p";
@@ -68,7 +75,7 @@ window.__ccQTMarkdown = window.__ccQTMarkdown || (function () {
             items = [];
         }
         list.forEach(function (line) {
-            var head = /^(#{1,3})\s+(.*)$/.exec(line), it = item(line);
+            var head = /^(#{1,6})\s+(.*)$/.exec(line), it = item(line);
             if (head) { close(); heading(frag, head[2]); }
             else if (it) { if (text.length || (items.length && items[0].ordered !== it.ordered)) close(); items.push(it); }
             else { if (items.length) close(); text.push(line); }
@@ -81,21 +88,16 @@ window.__ccQTMarkdown = window.__ccQTMarkdown || (function () {
         function flush() { if (run.length) block(frag, run); run = []; }
         String(text || "").replace(/\r\n?/g, "\n").split("\n").forEach(function (line) {
             if (/^\s*```/.test(line)) {
-                if (code) {
-                    var pre = document.createElement("pre");
-                    pre.className = "cc-qt-md-pre";
-                    pre.textContent = code.join("\n");
-                    frag.appendChild(pre);
-                    code = null;
-                } else { flush(); code = []; }
+                if (code) { codeBlock(frag, code); code = null; }
+                else { flush(); code = []; }
                 return;
             }
             if (code) code.push(line);
             else if (line.trim()) run.push(line);
             else flush();
         });
-        if (code) { run = run.concat(["```"], code); }
         flush();
+        if (code) codeBlock(frag, code);   // a fence never closed runs to the end, as in CommonMark
         return frag;
     };
 })();

@@ -3,20 +3,26 @@
 
    State is a push. __ccSession hands us the session id and the line to the
    host (and both again when the conversation changes); we subscribe, and the
-   host sends the questions now and whenever a file of theirs changes.
-   onChange callbacks (the view, the delivery) run after each new list. The
-   count is written through __ccDom, so an unchanged one is no mutation, and
-   re-applied after the app re-renders the header. */
+   host sends the questions now and whenever an event of theirs lands. Moving
+   to another conversation, the panel first leaves the one it showed, so the
+   host stops counting it among that one's senders (host/senders.js).
+   onChange callbacks (the view, the delivery) run after each new list;
+   onResult ones with the host's answer to each write of ours, (id, "") when
+   it was saved and (id, why) when it was not - for whichever conversation it
+   was, since a write can be answered after the panel moved on. The count is written
+   through __ccDom, so an unchanged one is no mutation, and re-applied after
+   the app re-renders the header. */
 window.__ccQTState = window.__ccQTState || (function () {
     var state = { sid: null, store: null, threads: [], toSend: null, error: "", ready: false, asking: false };
-    var subs = [];
+    var subs = [], resultSubs = [];
     var link = window.__ccHostLink("ccQTData");
 
+    /* msg.sessionId, when given, is the session it is about (a "told" for a
+       send that began before a switch); else the one shown now. */
     function send(msg) {
-        if (!state.sid) return false;
         msg.type = "ccQT";
-        msg.sessionId = state.sid;
-        return link.send(state.store, msg);
+        msg.sessionId = msg.sessionId || state.sid;
+        return !!msg.sessionId && link.send(state.store, msg);
     }
 
     function waiting() {
@@ -31,15 +37,20 @@ window.__ccQTState = window.__ccQTState || (function () {
         dom.toggle(badge, "cc-qt-count-none", !n);
     }
 
+    function each(list, args) {
+        list.forEach(function (fn) { try { fn.apply(null, args); } catch (e) {} });
+    }
+
     function changed() {
         apply();
-        subs.forEach(function (fn) { try { fn(state); } catch (e) {} });
+        each(subs, [state]);
     }
 
     function onSid(sid, store) {
         state.store = store || state.store;
         var next = sid || null;
         if (next !== state.sid) {
+            if (state.sid) send({ op: "leave" });
             state.sid = next;
             state.threads = [];
             state.toSend = null;
@@ -57,7 +68,10 @@ window.__ccQTState = window.__ccQTState || (function () {
     }
 
     link.onData(function (d) {
-        if (!d || d.sessionId !== state.sid) return;
+        if (!d) return;
+        if (d.saved !== undefined) { each(resultSubs, [String(d.saved), ""]); return; }
+        if (d.failed !== undefined) { each(resultSubs, [String(d.failed), d.error || "not saved"]); return; }
+        if (d.sessionId !== state.sid) return;
         if (d.threads) { state.threads = d.threads; state.ready = true; }
         if (d.send) state.toSend = d.send;   // what this panel is to send (host/senders.js)
         state.error = d.error || "";
@@ -82,6 +96,7 @@ window.__ccQTState = window.__ccQTState || (function () {
         get: function () { return state; },
         thread: function (id) { return state.threads.filter(function (t) { return t.id === id; })[0] || null; },
         send: send,
-        onChange: function (fn) { subs.push(fn); }
+        onChange: function (fn) { subs.push(fn); },
+        onResult: function (fn) { resultSubs.push(fn); }
     };
 })();

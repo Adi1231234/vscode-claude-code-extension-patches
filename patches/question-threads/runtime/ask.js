@@ -3,12 +3,14 @@
    "[Question n: title]" and the text, so Claude answers in that thread.
 
    make({ back, sent(id) }) builds the pane once; pane.reset(sid) readies it
-   for that conversation (the question's draft is kept per conversation). */
+   for that conversation (the question's draft is kept per conversation).
+   What was typed leaves the pane only once the host has the question; when
+   it was not saved it stays, with why. */
 window.__ccQTAsk = window.__ccQTAsk || (function () {
     var P = window.__ccQTParts, el = P.el;
 
     function make(actions) {
-        var pane = el("div", "cc-qt-chat cc-qt-ask"), note = el("div", "cc-qt-note");
+        var pane = el("div", "cc-qt-chat cc-qt-ask"), note = el("div", "cc-qt-note"), sending = false, sid = null;
         var head = el("div", "cc-qt-chat-head"), name = el("input", "cc-qt-input cc-qt-ask-title");
         var box = window.__ccQTComposer("Your question to Claude", "Ask", ask);
         name.type = "text";
@@ -27,18 +29,21 @@ window.__ccQTAsk = window.__ccQTAsk || (function () {
         });
 
         function ask() {
-            var title = name.value.trim();
+            var title = name.value.trim(), text = box.value();
             if (!title) { note.textContent = "Give the question a title."; name.focus(); return; }
-            if (!box.value()) { note.textContent = "Write the question."; box.focus(); return; }
-            var id = window.__ccQTDeliver.open(title, box.value());
-            if (!id) { note.textContent = "Not saved: this conversation has not started yet, or the panel has no line to the editor."; return; }
-            name.value = "";
-            box.clear();
+            if (!text) { note.textContent = "Write the question."; box.focus(); return; }
+            if (sending) return;
+            sending = true;
             note.textContent = "";
-            actions.sent(id);
+            var at = sid;
+            window.__ccQTDeliver.open(title, text).then(function (id) {
+                if (box.sent(at, "new", text) && name.value.trim() === title) name.value = "";
+                actions.sent(id);
+            }, function (e) { note.textContent = e.message; }).then(function () { sending = false; });
         }
 
-        function reset(sid) {
+        function reset(next) {
+            sid = next;
             note.textContent = "";
             box.load(sid, "new");
         }
