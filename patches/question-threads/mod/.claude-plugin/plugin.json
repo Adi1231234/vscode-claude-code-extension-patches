@@ -1,0 +1,6 @@
+{
+  "name": "question-threads",
+  "version": "1.0.0",
+  "description": "The open questions between Claude and the user, one thread each, shown in the editor panel's Questions view",
+  "author": { "name": "Adi Aharoni" }
+}

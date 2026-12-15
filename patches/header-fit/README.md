@@ -62,14 +62,15 @@ many items fold:
 ### Fold order
 
 Lowest folds first (`runtime/units.js`, the `LIST` table). The app's buttons are
-found by their `aria-label`, created-files' by the ids it renders with.
+found by their `aria-label`, created-files' and question-threads' by the ids they render with.
 
 - 1 - the files size ("593 MB"), on its own: the files icon stays. It never gets
   a row of its own; once the icon folds, its row carries the size as a hint.
 - 2 - Bookmarks (the app's)
 - 3 - Files this chat created (`created-files`)
 - 4 - Restart Claude (`panel-restart-button`)
-- 5 - Session history (the app's)
+- 5 - Questions (`question-threads`); its row carries the waiting count as a hint
+- 6 - Session history (the app's)
 
 The power button (`session-status`), "+" and the title never fold. The first
 button to fold always takes a second with it: the "⋯" costs the slot it freed.

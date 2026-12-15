@@ -1,0 +1,4 @@
+{
+  "description": "question-threads hooks module: QuestionAsk, QuestionReply, QuestionList and the guide in the system prompt",
+  "modules": ["./register.js"]
+}

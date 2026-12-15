@@ -1,0 +1,97 @@
+/* QUESTIONSCHATCSS */
+/* question-threads: the panes beside the list - one question's
+   conversation (chat.js) and a new question (ask.js): their head, the
+   bubbles and their markdown, and the box to write in. Claude's bubbles sit
+   at the start side, the person's at the end (the left in a right-to-left
+   panel, as a messenger draws them). */
+.cc-qt-chat { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.cc-qt-chat-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--app-spacing-small) var(--app-spacing-medium);
+    padding: var(--app-spacing-medium) var(--app-spacing-large);
+    border-bottom: 1px solid var(--app-widget-border);
+}
+.cc-qt-back, .cc-qt-act { padding: 2px var(--app-spacing-medium); font-size: 12px; }
+.cc-qt-chat-title { flex: 1 1 160px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.cc-qt-chat-tools { display: flex; align-items: center; gap: var(--app-spacing-medium); }
+
+.cc-qt-pill {
+    font-size: 11px;
+    padding: 1px var(--app-spacing-medium);
+    border-radius: 999px;
+    border: 1px solid var(--app-widget-border);
+    color: var(--app-secondary-foreground);
+    white-space: nowrap;
+}
+.cc-qt-pill.cc-qt-s-adi { color: var(--app-warning-accent); border-color: currentColor; }
+.cc-qt-pill.cc-qt-s-unsent { color: var(--app-error-foreground); border-color: currentColor; }
+.cc-qt-pill.cc-qt-s-done { color: var(--app-success-foreground); border-color: currentColor; }
+
+.cc-qt-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-spacing-medium);
+    padding: var(--app-spacing-large);
+    background: var(--app-secondary-background);
+}
+.cc-qt-msg {
+    max-width: min(85%, 640px);
+    padding: var(--app-spacing-medium) var(--app-spacing-large) var(--app-spacing-small);
+    border-radius: var(--corner-radius-large);
+    border: 1px solid var(--app-widget-border);
+    background: var(--app-primary-background);
+    line-height: 1.5;
+}
+.cc-qt-msg-claude { align-self: flex-start; }
+.cc-qt-msg-adi { align-self: flex-end; background: var(--app-list-active-background); }
+.cc-qt-msg-text { overflow-wrap: anywhere; }
+/* The little markdown of runtime/markdown.js. */
+.cc-qt-md-p, .cc-qt-md-l, .cc-qt-md-pre { margin: 0 0 var(--app-spacing-medium); }
+.cc-qt-md-p:last-child, .cc-qt-md-l:last-child, .cc-qt-md-pre:last-child, .cc-qt-md-h:last-child { margin-bottom: 0; }
+.cc-qt-md-l { padding-inline-start: 20px; }
+.cc-qt-md-h { font-weight: 600; margin: 0 0 var(--app-spacing-small); }
+.cc-qt-md-code, .cc-qt-md-pre {
+    font-family: var(--vscode-editor-font-family, monospace);
+    font-size: 12px;
+    background: var(--app-secondary-background);
+    border-radius: var(--corner-radius-small);
+}
+.cc-qt-md-code { padding: 0 3px; }
+.cc-qt-md-pre { padding: var(--app-spacing-medium); white-space: pre-wrap; direction: ltr; text-align: left; }
+.cc-qt-msg-when { margin-top: 2px; font-size: 10.5px; color: var(--app-secondary-foreground); text-align: end; }
+.cc-qt-sys { align-self: center; font-size: 11px; color: var(--app-secondary-foreground); }
+
+.cc-qt-note { padding: 0 var(--app-spacing-large); font-size: 11.5px; color: var(--app-error-foreground); }
+.cc-qt-note:empty { display: none; }
+.cc-qt-compose {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--app-spacing-medium);
+    padding: var(--app-spacing-medium) var(--app-spacing-large) var(--app-spacing-large);
+}
+.cc-qt-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    resize: none;
+    padding: 6px var(--app-spacing-medium);
+    font: inherit;
+    line-height: 1.4;
+    color: var(--app-primary-foreground);
+    background: var(--app-input-background);
+    border: 1px solid var(--app-widget-border);
+    border-radius: var(--corner-radius-medium);
+}
+.cc-qt-input:focus { outline: 1px solid var(--app-accent-color); outline-offset: -1px; }
+.cc-qt-send { flex: none; padding: 6px var(--app-spacing-large); background: var(--app-claude-clay-button-orange); border-color: transparent; color: var(--app-primary-background); font-weight: 600; }
+.cc-qt-send:hover { background: var(--app-accent-color); }
+
+/* A new question of the person's (runtime/ask.js). */
+.cc-qt-ask-body { gap: var(--app-spacing-small); }
+.cc-qt-ask-label { font-size: 12px; font-weight: 600; }
+.cc-qt-ask-title { flex: none; }
+.cc-qt-ask-hint { font-size: 11.5px; color: var(--app-secondary-foreground); }
