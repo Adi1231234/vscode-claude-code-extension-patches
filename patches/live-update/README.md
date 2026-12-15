@@ -8,7 +8,7 @@ After `apply.ps1`, every open window takes up the change by itself: no
   mid-turn, with a permission prompt waiting, with a draft in the box.
 - **A host module** (`cc-host/<name>.js`, `lib/HostModule.ps1`): swapped in place
   (`lib/js/ccHostModules.js`), then the panels are rebuilt so they subscribe to
-  the new copy. Today that is `created-files`.
+  the new copy. Today that is `created-files` and `question-threads`.
 - **Any other host code**: the extension host restarts once no Claude in the
   window works, or at once from the notification's **Restart now**. Every
   Claude of the window comes back on its own session, drafts kept.

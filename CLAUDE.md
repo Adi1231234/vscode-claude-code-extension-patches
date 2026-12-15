@@ -62,6 +62,9 @@ in place. Read this before changing anything so the structure stays clean.
     (`__ccWatch`, the one shared DOM observer), `ccSession.js` (`__ccSession`,
     the session store's signals as pushes, across conversation switches) and
     `ccClock.js` (`__ccClock`, the one clock, only while visible and needed).
+    And `ccHostLink.js` (`__ccHostLink(type)`): a patch's line to its host half -
+    sends down the app's own channel and hears the host's answers of that type
+    (`created-files`, `question-threads`).
     And `ccReply.js` (`__ccReply`): which rows are Claude's own replies, read off
     the store's `messages.value` - a local command's output and the Remote
     Control notice are drawn exactly like one - whether a model answered at all
