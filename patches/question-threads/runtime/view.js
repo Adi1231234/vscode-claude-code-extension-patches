@@ -9,11 +9,25 @@
    narrow panel shows one at a time, a wide one the list beside the other
    (question-threads.css). Built on first open, kept after, redrawn on every
    change while open. Every node is ours (__ccDom.own), so the shared
-   observer never wakes for it. */
+   observer never wakes for it. While it is open, the rest of the page is
+   inert: covered, it must not take focus (Tab reached the chat's buttons
+   under it) or be read out. */
 window.__ccQTView = window.__ccQTView || (function () {
     var P = window.__ccQTParts, S = window.__ccQTState, el = P.el;
     var root = null, listBox = null, chat = null, ask = null, sub = null, strip = null, opener = null;
     var awaited = null;   // a question just asked, opened once the host has it
+    var shielded = [];    // what open() made inert, given back by close()
+
+    function shield(on) {
+        if (on) {
+            Array.prototype.forEach.call(document.body.children, function (c) {
+                if (c !== root && !c.inert) { c.inert = true; shielded.push(c); }
+            });
+        } else {
+            shielded.forEach(function (c) { c.inert = false; });
+            shielded = [];
+        }
+    }
 
     function counts(s) {
         if (!s.threads.length) return "";
@@ -85,6 +99,7 @@ window.__ccQTView = window.__ccQTView || (function () {
         root = el("div", "cc-qt");
         root.setAttribute("role", "dialog");
         root.setAttribute("aria-label", "Questions");
+        root.setAttribute("aria-modal", "true");
         strip = el("div", "cc-qt-strip");
         strip.appendChild(el("span", null, "Claude is waiting for you in the chat."));
         strip.appendChild(P.button("cc-qt-act", "Show the chat", close));
@@ -103,9 +118,11 @@ window.__ccQTView = window.__ccQTView || (function () {
     }
 
     function open() {
+        if (root && !root.hidden) return;
         opener = document.activeElement;
         if (!root) build();
         root.hidden = false;
+        shield(true);
         render();
         (root.querySelector(".cc-qt-row") || root.querySelector(".cc-qt-new")).focus();
     }
@@ -113,6 +130,7 @@ window.__ccQTView = window.__ccQTView || (function () {
     function close() {
         if (!root || root.hidden) return;
         root.hidden = true;
+        shield(false);
         if (opener && opener.isConnected) opener.focus();
     }
 

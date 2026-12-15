@@ -10,7 +10,11 @@ none gets lost in a long chat. A **Questions** button in the panel header (a spe
 bubble with a question mark, and the number of questions waiting for you)
 opens a view over the whole panel: the questions grouped by state, and each
 one as a conversation with a box to answer in. The chat under it goes on
-running; the button, the view's close button or Escape close it.
+running; the button, the view's close button or Escape close it (Escape
+first goes from a question back to the list, and never reaches the app, where
+it would stop Claude). While the view is open the rest of the panel is
+`inert`: Tab stays in the view instead of reaching the chat's buttons under
+it.
 
 - **Claude asks there.** The mod gives Claude three tools and a section of its
   system prompt that says when to use them: `QuestionAsk` (a title and the
@@ -106,9 +110,18 @@ and tells each panel which messages it sends (`senders.js`).
     node patches/question-threads/tests/mod.test.mjs    # the tools over an in-memory folder, a question of the person's included
     node patches/question-threads/tests/host.test.js    # the host over a real folder: the watch, two panels, one sender
 
-Checked for real in `tools/lab` on 2.1.347 with real turns: Claude opened a
-question and the count showed on the button; an answer from the view reached
-Claude, which replied in the thread and closed it; an answer sent mid-command
-arrived at the next step; an unsent answer left across a restart was sent on
-reopening; a question opened from "New question" got the next number and
-Claude answered in its thread; markdown rendered in both sides' messages; at 246px the button folds into header-fit's "⋯" and opens from there.
+Checked for real in `tools/lab` on 2.1.347 with real turns, and real key
+presses (CDP `Input`) where keys matter:
+- Claude opened a question and the count showed on the button; an answer
+  typed in the view (Shift+Enter a new line, Enter sends) reached Claude, which
+  replied in the thread and closed it. A subagent's `QuestionAsk` lands in the
+  same conversation's list.
+- An answer sent mid-command arrived at the next step; one left unsent while
+  the editor was closed was sent exactly once on reopening.
+- A question opened from "New question" got the next number, the view opened
+  it, and Claude answered in its thread. Markdown rendered on both sides.
+- Escape while Claude worked went back, then closed the view; Claude went on.
+  Tab and Shift+Tab stayed in the view; closing gave the panel back.
+- A draft in the chat's own box was untouched by a send from the view.
+- At zoom 1.2 the view still covers the panel exactly; at 246px the button
+  folds into header-fit's "⋯" and opens from there.
