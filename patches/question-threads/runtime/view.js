@@ -90,7 +90,7 @@ window.__ccQTView = window.__ccQTView || (function () {
         strip.appendChild(P.button("cc-qt-act", "Show the chat", close));
         var body = el("div", "cc-qt-body");
         body.appendChild(listBox = el("div", "cc-qt-list"));
-        chat = window.__ccQTChat.make({ back: back, status: window.__ccQTDeliver.status });
+        chat = window.__ccQTChat.make({ back: back });
         ask = window.__ccQTAsk.make({ back: back, sent: asked });
         body.appendChild(chat.el);
         body.appendChild(ask.el);

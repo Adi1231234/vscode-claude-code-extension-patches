@@ -1,9 +1,10 @@
-// question-threads: Claude's open questions for the person, one thread each,
-// kept beside the chat so none gets lost in it (patches/question-threads).
+// question-threads: the open questions between Claude and the person, one
+// thread each, kept beside the chat so none gets lost in it
+// (patches/question-threads).
 //
 // Claude gets three tools (tools.js) and a section of its system prompt that
 // says when to use them (guide.js). The panel draws the threads and writes the
-// person's answers; this mod only ever writes Claude's side (store.js).
+// person's questions and answers; this mod only ever writes Claude's side (store.js).
 //
 // The tools only write this session's own questions file, so they are
 // allowed without asking. Every matcher is spelled out: the engine reads a

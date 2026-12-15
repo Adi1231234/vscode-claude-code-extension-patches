@@ -2,14 +2,12 @@
    Reopen), the messages as bubbles - Claude's at the start side, the
    person's at the end - and the box to answer in.
 
-   make() builds the pane once; pane.show(state, id) redraws it for the
-   question with that id. The box is never rebuilt, so what is typed survives
-   every update, and its draft is kept per question until it is sent (a
-   draft is the one thing a restart would otherwise lose). Enter sends,
-   Shift+Enter is a new line. The list of messages stays at its end when it
-   was there. */
+   make({ back }) builds the pane once; pane.show(state, id) redraws it for
+   the question with that id. The box (composer.js) is never rebuilt, so what
+   is typed survives every update, and its draft is kept per question. The
+   messages stay scrolled to their end when they were there. */
 window.__ccQTChat = window.__ccQTChat || (function () {
-    var P = window.__ccQTParts, el = P.el, DRAFT = "cc-qt-draft:";
+    var P = window.__ccQTParts, el = P.el, Q = window.__ccQTDeliver;
 
     function bubble(m) {
         if (m.from === "sys") {
@@ -28,7 +26,7 @@ window.__ccQTChat = window.__ccQTChat || (function () {
     function make(actions) {
         var pane = el("div", "cc-qt-chat cc-qt-talk"), cur = null, sid = null;
         var head = el("div", "cc-qt-chat-head"), title = el("div", "cc-qt-chat-title"), tools = el("div", "cc-qt-chat-tools");
-        var msgs = el("div", "cc-qt-msgs"), note = el("div", "cc-qt-note");
+        var msgs = el("div", "cc-qt-scroll"), note = el("div", "cc-qt-note");
         var box = window.__ccQTComposer("Answer Claude", "Send", send);
         title.dir = "auto";
         head.appendChild(P.button("cc-qt-back", "Questions", actions.back));
@@ -38,7 +36,7 @@ window.__ccQTChat = window.__ccQTChat || (function () {
 
         function send() {
             if (cur == null || !box.value()) return;
-            if (!window.__ccQTDeliver.say(cur, box.value())) { note.textContent = "Not saved: this panel has no line to the editor yet."; return; }
+            if (!Q.say(cur, box.value())) { note.textContent = "Not saved: this panel has no line to the editor yet."; return; }
             box.clear();
         }
 
@@ -47,7 +45,7 @@ window.__ccQTChat = window.__ccQTChat || (function () {
             if (id !== cur || s.sid !== sid) {
                 cur = id;
                 sid = s.sid;
-                box.load(cur == null ? null : DRAFT + sid + ":" + cur);
+                box.load(sid, cur);
             }
             if (!t) return;
             var atEnd = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 40;
@@ -55,10 +53,10 @@ window.__ccQTChat = window.__ccQTChat || (function () {
             tools.textContent = "";
             tools.appendChild(P.pill(t.state));
             var done = t.status === "done";
-            tools.appendChild(P.button("cc-qt-act", done ? "Reopen" : "Mark done", function () { actions.status(t.id, done ? "adi" : "done"); }));
+            tools.appendChild(P.button("cc-qt-act", done ? "Reopen" : "Mark done", function () { Q.status(t.id, done ? "adi" : "done"); }));
             msgs.textContent = "";
             t.messages.forEach(function (m) { msgs.appendChild(bubble(m)); });
-            note.textContent = s.error || window.__ccQTDeliver.problem();
+            note.textContent = s.error || Q.problem();
             if (atEnd) msgs.scrollTop = msgs.scrollHeight;
             P.markSeen(s.sid, t);
         }

@@ -42,10 +42,10 @@ Outside the extension (an update replaces that folder whole) and outside every
 worktree. **Each file has one writer**, so neither can write over the other;
 a question is the two lists of events merged by time (`mod/hooks/derive.js`,
 the one copy of those rules: the mod imports it, `patch.ps1` puts its text in
-the panel and the host). An open is
-`{ id, kind: "open", title, text }`, a message `{ id, kind: "msg", thread, text }`
-naming its question by the open's id, so either side can open one: its number
-is its place among the opens by time, never written down. Each write replaces the file whole: written beside
+the panel and the host). An open is `{ id, kind: "open", title, text }`, a
+message `{ id, kind: "msg", thread, text }` naming its question by the open's
+id, so either side can open one: its number is its place among the opens by
+time, never written down. Each write replaces the file whole: written beside
 it as `.cc-new`, then renamed over it, so a reader never sees half a file and
 a crash keeps the last good one. A file that does not parse is never written
 over.
@@ -65,8 +65,10 @@ it. A panel never sends one message twice.
 ## How the halves talk
 
 - **Panel** (`runtime/`): `state.js` follows the session (`__ccSession`) and asks
-  the host; `deliver.js` saves and sends answers; `view.js`, `list.js`,
-  `chat.js` draw. Every node is ours (`__ccDom.own`), so the shared observer
+  the host; `deliver.js` saves and sends what the person writes; `view.js`
+  draws the frame and its panes, `list.js` the list, `chat.js` one question,
+  `ask.js` a new one, with `composer.js` (the box), `markdown.js` and
+  `parts.js` under them. Every node is ours (`__ccDom.own`), so the shared observer
   never wakes for it. The line to the host is `lib/js/ccHostLink.js`.
 - **Host** (`host/`, a host module: `patches/live-update` swaps it in place):
   `files.js` reads and writes, `watch.js` is one `fs.watch` on the folder, so
@@ -82,7 +84,7 @@ and tells each panel which messages it sends (`senders.js`).
 - **A tool's arguments arrive as the `tool.run` event's own keys**, beside
   `tool` and `tool_use_id`, not under `e.input`: the first lab run refused
   every call ("a question needs a title and a text") until `tools.js` read them
-  there. It still takes `e.input` when an engine sends that.
+  there.
 - **Only the hooks module that registers may hold `$`.** `claude plugin
   validate` refuses `$` passed to an imported function or a computed callee,
   and a `.catch` handler is `($, e, next)` with the error on `next.error`.

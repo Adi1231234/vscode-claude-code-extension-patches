@@ -4,7 +4,6 @@
 // io is what register.js lets the tools do (only that file may hold $).
 import { change, current } from './store.js'
 
-const id = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2))
 const now = () => new Date().toISOString()
 const str = (v) => (typeof v === 'string' ? v.trim() : '')
 
@@ -55,10 +54,10 @@ const STATE = { adi: 'waits for the user', unsent: 'the user wrote, not sent yet
 function ask(io, input) {
   const title = str(input.title), text = str(input.text)
   if (!title || !text) return { deny: 'a question needs a title and a text' }
-  return change(io, (mine, threads) => {
+  return change(io, (threads) => {
     const n = threads.length + 1   // the newest open: its place by time (derive.js)
     return {
-      add: [{ id: id(), at: now(), kind: 'open', title, text }],
+      add: [{ id: crypto.randomUUID(), at: now(), kind: 'open', title, text }],
       answer: `Opened question ${n}. Say so in the chat in one short line ("Question ${n}: ${title}"). ` +
         `The user's answer comes as a message that starts with "[Question ${n}: ${title}]".`,
     }
@@ -68,10 +67,10 @@ function ask(io, input) {
 function reply(io, input) {
   const n = input.question, text = str(input.text)
   if (!text) return { deny: 'nothing to write' }
-  return change(io, (mine, threads) => {
+  return change(io, (threads) => {
     const t = threads.find((x) => x.n === n)
     if (!t) return { answer: { deny: `there is no question ${n}` } }
-    const e = { id: id(), at: now(), kind: 'msg', thread: t.id, text }
+    const e = { id: crypto.randomUUID(), at: now(), kind: 'msg', thread: t.id, text }
     if (input.done === true) e.status = 'done'
     return { add: [e], answer: input.done === true ? `Question ${n} is done.` : `Written in question ${n}.` }
   })
@@ -102,10 +101,8 @@ async function list(io, input) {
 const RUN = { QuestionAsk: ask, QuestionReply: reply, QuestionList: list }
 
 // The tool's answer as tool.run gives it back. e is the tool.run event: the
-// model's arguments are its own keys, beside the engine's (tool, tool_use_id);
-// an older engine had them under e.input.
+// model's arguments are its own keys, beside the engine's (tool, tool_use_id).
 export async function run(io, name, e) {
-  const input = e && e.input && typeof e.input === 'object' ? e.input : (e || {})
-  const out = await RUN[name](io, input)
+  const out = await RUN[name](io, e)
   return typeof out === 'string' ? { result: out } : out
 }

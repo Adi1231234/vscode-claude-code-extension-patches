@@ -2,10 +2,11 @@
    question (chat.js) and a new question (ask.js) both use it.
 
    It grows with its text up to MAX_PX, Enter sends and Shift+Enter is a new
-   line (not while an input method is composing), and the draft is kept in
-   localStorage under the key load() gave it, until clear(). */
+   line (not while an input method is composing). load(sid, name) shows the
+   draft kept for that box in that conversation (localStorage, so a restart
+   keeps it), and clear() drops it once sent. */
 window.__ccQTComposer = window.__ccQTComposer || (function () {
-    var P = window.__ccQTParts, MAX_PX = 160;
+    var P = window.__ccQTParts, MAX_PX = 160, DRAFT = "cc-qt-draft:";
 
     return function (placeholder, label, onSend) {
         var wrap = P.el("div", "cc-qt-compose"), box = P.el("textarea", "cc-qt-input"), key = null;
@@ -31,9 +32,9 @@ window.__ccQTComposer = window.__ccQTComposer || (function () {
             el: wrap,
             value: function () { return box.value.trim(); },
             clear: function () { box.value = ""; keep(); fit(); },
-            load: function (k) {
-                key = k;
-                try { box.value = (k && localStorage.getItem(k)) || ""; } catch (e) { box.value = ""; }
+            load: function (sid, name) {
+                key = sid && name != null ? DRAFT + sid + ":" + name : null;
+                try { box.value = (key && localStorage.getItem(key)) || ""; } catch (e) { box.value = ""; }
                 setTimeout(fit, 0);
             },
             focus: function () { box.focus(); }

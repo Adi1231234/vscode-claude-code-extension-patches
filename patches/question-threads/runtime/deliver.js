@@ -18,10 +18,6 @@ window.__ccQTDeliver = window.__ccQTDeliver || (function () {
     var S = window.__ccQTState, D = window.__ccQTDerive;
     var tried = new Set(), problem = "";
 
-    function newId() {
-        return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
-    }
-
     function session() {
         var s = S.get().store;
         return s && typeof s.send === "function" && s.connection && s.connection.value ? s : null;
@@ -56,17 +52,17 @@ window.__ccQTDeliver = window.__ccQTDeliver || (function () {
 
     /* Each saves, and the send follows once the host has it in the file. */
     function say(thread, text) {
-        return !!filled(text) && S.send({ op: "say", thread: thread, id: newId(), text: filled(text) });
+        return !!filled(text) && S.send({ op: "say", thread: thread, id: crypto.randomUUID(), text: filled(text) });
     }
 
     /* The new question's id, or "" when it could not be handed to the host. */
     function open(title, text) {
         if (!filled(title) || !filled(text)) return "";
-        var id = newId();
+        var id = crypto.randomUUID();
         return S.send({ op: "open", id: id, title: filled(title), text: filled(text) }) ? id : "";
     }
 
-    function status(thread, value) { return S.send({ op: "status", thread: thread, id: newId(), status: value }); }
+    function status(thread, value) { return S.send({ op: "status", thread: thread, id: crypto.randomUUID(), status: value }); }
 
     S.onChange(pending);
     if (window.__ccSession) window.__ccSession.on("connection", function () { pending(S.get()); });

@@ -61,6 +61,9 @@
     cursor: pointer;
 }
 .cc-qt-new { flex: none; padding: 2px var(--app-spacing-medium); font-size: 12px; }
+.cc-qt-close { flex: none; width: 26px; height: 26px; padding: 0; border-color: transparent; font-size: 18px; line-height: 1; }
+.cc-qt-close:hover, .cc-qt-back:hover, .cc-qt-act:hover { background: var(--app-list-hover-background); }
+
 /* Claude waits on the person in the chat under the view (a permission). */
 .cc-qt-strip {
     display: flex;
@@ -74,17 +77,16 @@
     font-size: 12px;
 }
 .cc-qt-strip[hidden] { display: none; }
-.cc-qt-close { flex: none; width: 26px; height: 26px; padding: 0; border-color: transparent; font-size: 18px; line-height: 1; }
-.cc-qt-close:hover, .cc-qt-back:hover, .cc-qt-act:hover { background: var(--app-list-hover-background); }
 
-/* One pane at a time; both side by side when the panel is wide. */
+/* The panes (view.js data-pane): the list, one question (chat), a new
+   question (new). One at a time; the list beside the other when wide. */
 .cc-qt-body { flex: 1 1 auto; min-height: 0; display: flex; }
 .cc-qt-list { flex: 1 1 auto; min-width: 0; overflow-y: auto; padding: var(--app-spacing-small) var(--app-spacing-medium); }
-.cc-qt[data-pane="list"] .cc-qt-chat { display: none; }
-.cc-qt[data-pane="chat"] .cc-qt-ask, .cc-qt[data-pane="new"] .cc-qt-talk { display: none; }
-.cc-qt[data-pane="chat"] .cc-qt-list, .cc-qt[data-pane="new"] .cc-qt-list { display: none; }
+.cc-qt:not([data-pane="list"]) .cc-qt-list,
+.cc-qt:not([data-pane="chat"]) .cc-qt-talk,
+.cc-qt:not([data-pane="new"]) .cc-qt-ask { display: none; }
 @media (min-width: 640px) {
-    .cc-qt[data-pane="chat"] .cc-qt-list, .cc-qt[data-pane="new"] .cc-qt-list { display: block; }
+    .cc-qt:not([data-pane="list"]) .cc-qt-list { display: block; }
     .cc-qt-list { flex: 0 0 280px; border-inline-end: 1px solid var(--app-widget-border); }
     .cc-qt[data-pane="list"] .cc-qt-list { flex: 1 1 auto; border-inline-end: 0; }
     .cc-qt-back { display: none; }

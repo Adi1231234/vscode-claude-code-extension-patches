@@ -6,7 +6,7 @@
  * moves the question to the person, done: true closes it; an answer of the
  * person's (the host's file) makes it Claude's turn and shows in the thread;
  * a question the person opened takes the next number and Claude answers in
- * it; a file that does not parse is never written over; the file is replaced
+ * it; one file's events at the same moment keep their order; a file that does not parse is never written over; the file is replaced
  * through a ".cc-new" beside it. */
 import { run } from '../mod/hooks/tools.js'
 
@@ -37,7 +37,6 @@ ok(/Opened question 1\./.test(a.result) && /Opened question 2\./.test(b.result),
 ok(renames.every(([from, to]) => from === to + '.cc-new'), 'written beside the file, then moved over it')
 ok((await run(io, 'QuestionAsk', { title: ' ', text: 'x' })).deny, 'a question with no title is refused')
 ok(mine().every((e) => !('n' in e)), 'an open carries no number: it is its place by time')
-ok(await run(io, 'QuestionAsk', { input: { title: 'Old', text: 'x' } }).then((r) => /question 3/.test(r.result)), 'arguments under e.input are read too')
 
 let l = await list()
 ok(/1\. Port - waits for the user/.test(l) && /2\. Name/.test(l), 'the list names both, waiting for the user')
@@ -60,12 +59,20 @@ ok((await run(io, 'QuestionReply', { question: 9, text: 'x' })).deny === 'there 
 await tick()
 adi(reply.concat([{ id: 'o9', at: later(0), kind: 'open', title: 'Logs', text: 'Where do the logs go?', told: true }]))
 l = await list()
-ok(/4\. Logs \(the user asked it\) - your turn/.test(l), "a question the person opened is 4 and Claude's turn: " + l)
-ok(/User: Where do the logs go\?/.test(await list(4)), 'its text is the first message')
+ok(/3\. Logs \(the user asked it\) - your turn/.test(l), "a question the person opened is 3 and Claude's turn: " + l)
+ok(/User: Where do the logs go\?/.test(await list(3)), 'its text is the first message')
 await tick()
-ok(/Written in question 4/.test((await run(io, 'QuestionReply', { question: 4, text: 'To C:/logs.' })).result), 'Claude answers in it')
-ok(mine().slice(-1)[0].thread === 'o9' && /4\. Logs .* - waits for the user/.test(await list()), "the answer is in the person's thread, which waits for them")
-ok(mine().length === 6, 'six events of Claude in its file, got ' + mine().length)
+ok(/Written in question 3/.test((await run(io, 'QuestionReply', { question: 3, text: 'To C:/logs.' })).result), 'Claude answers in it')
+ok(mine().slice(-1)[0].thread === 'o9' && /3\. Logs .* - waits for the user/.test(await list()), "the answer is in the person's thread, which waits for them")
+ok(mine().length === 5, 'five events of Claude in its file, got ' + mine().length)
+
+const same = '2026-01-01T00:00:00.000Z'
+const [z] = globalThis.__ccQTDerive.threads([
+  { id: 'z', at: same, kind: 'open', title: 'T', text: 'q' },
+  { id: 'b', at: same, kind: 'msg', thread: 'z', text: 'first' },
+  { id: 'a', at: same, kind: 'msg', thread: 'z', text: 'second', status: 'done' },
+], [])
+ok(z.messages.map((m) => m.text).join() === 'q,first,second' && z.state === 'done', "one file's events at the same time keep their written order")
 
 disk.set(DIR + '.claude.json', '{ half')
 let threw = false

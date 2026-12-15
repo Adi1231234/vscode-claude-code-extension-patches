@@ -1,6 +1,6 @@
-# question-threads - Claude's open questions for the person, one thread each,
-# in a Questions view that a header button opens over the whole panel (the
-# chat goes on under it). See README.md.
+# question-threads - the open questions between Claude and the person, one
+# thread each, in a Questions view that a header button opens over the whole
+# panel (the chat goes on under it). See README.md.
 #
 #   webview/index.js  the runtime (shared lib/js + runtime/*) prepended, and the
 #                     header button inserted before Session history

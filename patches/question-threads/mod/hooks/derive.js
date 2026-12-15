@@ -19,15 +19,19 @@
    puts the same text into the panel and the host. So it sets a global and
    exports nothing, which all three can load. */
 globalThis.__ccQTDerive = globalThis.__ccQTDerive || (function () {
-    var STATUS = { adi: true, work: true, done: true };
+    var STATUS = { adi: true, done: true };
 
     function tagged(list, from) {
         return (Array.isArray(list) ? list : []).filter(function (e) { return e && typeof e.id === "string"; })
-            .map(function (e) { return { e: e, from: from }; });
+            .map(function (e, i) { return { e: e, from: from, i: i }; });
     }
 
+    /* By time; at the same time, one file's events in their written order,
+       and the two files' by id, so every reader agrees. */
     function byTime(a, b) {
-        return a.e.at < b.e.at ? -1 : a.e.at > b.e.at ? 1 : a.e.id < b.e.id ? -1 : a.e.id > b.e.id ? 1 : 0;
+        if (a.e.at !== b.e.at) return a.e.at < b.e.at ? -1 : 1;
+        if (a.from === b.from) return a.i - b.i;
+        return a.e.id < b.e.id ? -1 : a.e.id > b.e.id ? 1 : 0;
     }
 
     function message(e, from) {

@@ -1,4 +1,4 @@
-﻿// Where a session's questions live, and the mod's one way to change them.
+// Where a session's questions live, and the mod's one way to change them.
 //
 // The folder is outside the extension, which an update replaces whole, and
 // outside any worktree: %LOCALAPPDATA%\claude-code-patches\question-threads
@@ -50,14 +50,14 @@ async function save(io, file, list) {
 
 let turn = Promise.resolve()
 
-// Runs fn(claudeEvents, threads) and saves the events it returns as `add`.
-// Resolves with what fn answered as `answer`.
+// Runs fn(threads), the questions as they stand, and adds the events it
+// returns as `add` to Claude's file. Resolves with what fn answered as `answer`.
 export function change(io, fn) {
   const run = turn.then(async () => {
     const f = await files(io)
     const mine = await events(io, f.claude)
     const theirs = await events(io, f.adi)
-    const out = fn(mine, globalThis.__ccQTDerive.threads(mine, theirs))
+    const out = fn(globalThis.__ccQTDerive.threads(mine, theirs))
     if (out.add) await save(io, f.claude, mine.concat(out.add))
     return out.answer
   })

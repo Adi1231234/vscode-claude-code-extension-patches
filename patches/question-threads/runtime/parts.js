@@ -37,7 +37,7 @@ window.__ccQTParts = window.__ccQTParts || (function () {
     }
 
     /* Panels share one localStorage, so a question read in one is read in all. */
-    function key(sid, t) { return SEEN + sid + ":" + t.n; }
+    function key(sid, t) { return SEEN + sid + ":" + t.id; }
 
     function unread(sid, t) {
         try { return lastClaude(t) > (localStorage.getItem(key(sid, t)) || ""); } catch (e) { return false; }

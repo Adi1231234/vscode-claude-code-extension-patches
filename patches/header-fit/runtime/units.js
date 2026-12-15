@@ -5,8 +5,9 @@
 
    The app renders every one of these, ours included, so nothing of ours can be
    put on them as a prop: the app's buttons are found by their aria-label, and
-   created-files' and question-threads' by the ids they render with. One that is not in the header, or
-   is display:none (created-files with nothing to show), is not an item.
+   created-files' and question-threads' by the ids they render with. One that
+   is not in the header, or is display:none (created-files with nothing to
+   show), is not an item.
 
    The size beside the files icon is "inner": it is hidden on its own first, its
    icon staying, and never gets a row of its own in the menu - once the files

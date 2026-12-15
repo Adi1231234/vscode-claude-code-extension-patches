@@ -2,10 +2,10 @@
    thread like Claude's do, and goes into the chat as
    "[Question n: title]" and the text, so Claude answers in that thread.
 
-   make({ back, sent(id) }) builds the pane once; pane.reset(sid) readies it for
-   that conversation (the text's draft is kept per conversation). */
+   make({ back, sent(id) }) builds the pane once; pane.reset(sid) readies it
+   for that conversation (the question's draft is kept per conversation). */
 window.__ccQTAsk = window.__ccQTAsk || (function () {
-    var P = window.__ccQTParts, el = P.el, DRAFT = "cc-qt-draft:";
+    var P = window.__ccQTParts, el = P.el;
 
     function make(actions) {
         var pane = el("div", "cc-qt-chat cc-qt-ask"), note = el("div", "cc-qt-note");
@@ -17,7 +17,7 @@ window.__ccQTAsk = window.__ccQTAsk || (function () {
         name.setAttribute("aria-label", "Title");
         head.appendChild(P.button("cc-qt-back", "Questions", actions.back));
         head.appendChild(el("div", "cc-qt-chat-title", "New question"));
-        var body = el("div", "cc-qt-msgs cc-qt-ask-body");
+        var body = el("div", "cc-qt-scroll cc-qt-ask-body");
         body.appendChild(el("label", "cc-qt-ask-label", "Title"));
         body.appendChild(name);
         body.appendChild(el("div", "cc-qt-ask-hint", "Claude answers in the new thread. The question also goes into the chat, like a message you type."));
@@ -40,7 +40,7 @@ window.__ccQTAsk = window.__ccQTAsk || (function () {
 
         function reset(sid) {
             note.textContent = "";
-            box.load(sid ? DRAFT + sid + ":new" : null);
+            box.load(sid, "new");
         }
 
         return { el: pane, reset: reset, focus: function () { name.focus(); } };

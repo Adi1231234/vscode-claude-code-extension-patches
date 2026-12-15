@@ -1,7 +1,9 @@
 /* QUESTIONSCHATCSS */
-/* question-threads: one question's conversation pane - head, bubbles and
-   the answer box. Claude's bubbles sit at the start side, the person's at
-   the end (the left in a right-to-left panel, as a messenger draws them). */
+/* question-threads: the panes beside the list - one question's
+   conversation (chat.js) and a new question (ask.js): their head, the
+   bubbles and their markdown, and the box to write in. Claude's bubbles sit
+   at the start side, the person's at the end (the left in a right-to-left
+   panel, as a messenger draws them). */
 .cc-qt-chat { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .cc-qt-chat-head {
     display: flex;
@@ -27,7 +29,7 @@
 .cc-qt-pill.cc-qt-s-unsent { color: var(--app-error-foreground); border-color: currentColor; }
 .cc-qt-pill.cc-qt-s-done { color: var(--app-success-foreground); border-color: currentColor; }
 
-.cc-qt-msgs {
+.cc-qt-scroll {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
@@ -76,7 +78,6 @@
     flex: 1 1 auto;
     min-width: 0;
     resize: none;
-    max-height: 160px;
     padding: 6px var(--app-spacing-medium);
     font: inherit;
     line-height: 1.4;
