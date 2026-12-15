@@ -44,20 +44,25 @@
     };
 
     /* The star itself: a component of its own, so it follows the stars even
-       where the row around it does not render again (view.js, S.useStars). */
+       where the row around it does not render again (view.js, S.useStars).
+       It is an actions group of its own, just before the row's time and
+       actions, so the app shows it on hover as it shows those; a filled star
+       stays in view (star.css). Like those actions, an empty star is only
+       drawn once the pointer or the focus has reached the row (`hovered`). */
     function Star(p) {
         S.useStars();
         var h = p.h, css = p.css, session = p.session;
         if (!S.ready()) return null;
         var on = S.has(session.sessionId.value);
+        if (!on && !p.hovered) return null;
         function act(e) {
             e.stopPropagation();
             S.toggle(session);
         }
-        return h("span", {
+        var star = h("span", {
             role: "button",
             tabIndex: 0,
-            className: css.actionButton,
+            className: css.actionButton + " cc-star",
             "aria-pressed": on,
             onClick: act,
             onKeyDown: function (e) {
@@ -69,12 +74,14 @@
             "aria-describedby": p.describedBy,
             children: icon(h, css.actionIcon, on)
         });
+        return h("span", { className: css.sessionActions + " cc-star-actions", children: star });
     }
 
-    /* First of a row's hover actions; local sessions only. */
-    S.button = function (h, css, session, describedBy) {
+    /* Beside a row's hover actions, before them; local sessions only. */
+    S.button = function (h, css, session, describedBy, hovered) {
         var id = session && session.sessionId.value;
         if (!S.hooked() || !id || session.isRemote.value) return null;
-        return h(Star, { h: h, css: css, session: session, describedBy: describedBy }, "cc-star");
+        var props = { h: h, css: css, session: session, describedBy: describedBy, hovered: hovered };
+        return h(Star, props, "cc-star");
     };
 })(window.__ccStar);
