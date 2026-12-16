@@ -6,11 +6,11 @@
  *   node patches/starred-sessions/tests/host.test.js */
 const assert = require('assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const vm = require('vm');
+const { tempDir } = require('../../../tools/temp-dir.cjs');
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ccstar-'));
+const tmp = tempDir('ccstar-');
 process.env.LOCALAPPDATA = tmp;
 const file = path.join(tmp, 'claude-code-patches', 'starred-sessions.json');
 const src = ['file.js', 'star.js'].map((f) => fs.readFileSync(path.join(__dirname, '..', 'host', f), 'utf8')).join('\n');
@@ -64,7 +64,6 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.deepStrictEqual(last(a), [], 'an unreadable file is no stars, not an error');
 
   host.dispose();
-  fs.rmSync(tmp, { recursive: true, force: true });
   console.log('starred-sessions host: ok');
 })().catch((e) => {
   console.error(e);

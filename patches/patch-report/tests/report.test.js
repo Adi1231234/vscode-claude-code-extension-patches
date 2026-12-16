@@ -6,11 +6,12 @@
    3. "Don't show again" keeps that list quiet
    4. a different list is shown again
    5. no report file (an install from before this patch) shows nothing */
-const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), Module = require('module');
+const fs = require('fs'), path = require('path'), vm = require('vm'), Module = require('module');
+const { tempDir } = require('../../../tools/temp-dir.cjs');
 
 const code = fs.readFileSync(path.join(__dirname, '..', 'host', 'report.js'), 'utf8');
-const ext = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-report-ext-'));
-process.env.LOCALAPPDATA = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-report-seen-'));
+const ext = tempDir('cc-report-ext-');
+process.env.LOCALAPPDATA = tempDir('cc-report-seen-');
 let failed = 0;
 const check = (name, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}`); if (!ok) failed++; };
 

@@ -6,14 +6,14 @@
  *   node patches/worktree-list-fallback/tests/on-disk.test.js
  */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { tempDir } = require('../../../tools/temp-dir.cjs');
 
 eval(fs.readFileSync(path.resolve(__dirname, '..', 'host', 'on-disk.js'), 'utf8'));
 const onDisk = globalThis.__ccWorktreesOnDisk;
 
-const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'cc-wtlist-')));
+const tmp = fs.realpathSync.native(tempDir('cc-wtlist-'));
 const repo = path.join(tmp, 'My Repo');
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
 // What the lister makes of git's answer, [] when git fails (its catch).
@@ -60,7 +60,6 @@ const quiet = console.warn;
     same(await onDisk(outside, id), fromGit(outside), 'a folder outside any repository gives what git gives');
     console.warn = quiet;
 
-    fs.rmSync(tmp, { recursive: true, force: true });
     console.log((fail ? 'FAILED' : 'ok') + ' - ' + pass + ' passed, ' + fail + ' failed');
     process.exit(fail ? 1 : 0);
 })().catch((e) => { console.warn = quiet; console.error(e); process.exit(1); });

@@ -25,6 +25,8 @@ const opt = (n, d) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] :
 const here = dirname(fileURLToPath(import.meta.url));
 const budgets = readBudgets();
 const skip = (opt('--skip', '') || '').split(',').filter(Boolean);
+/* A prepared copy goes when the process ends (tools/temp-dir): it is read
+   again after the trace, for the source of what it names. */
 const ext = opt('--ext') ? resolve(opt('--ext'))
   : (await prepareExtension({ repo: resolve(here, '..', '..'), skip, log: (s) => console.log(`[why] ${s}`),
     version: opt('--version') === 'latest' ? undefined : opt('--version') || budgets.version })).ext;

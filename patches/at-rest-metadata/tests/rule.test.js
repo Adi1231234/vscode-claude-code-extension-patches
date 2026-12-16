@@ -3,16 +3,16 @@
  *   node patches/at-rest-metadata/tests/rule.test.js */
 const assert = require('assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const vm = require('vm');
 const { execFileSync } = require('child_process');
+const { tempDir } = require('../../../tools/temp-dir.cjs');
 
 const SAMPLE = path.join(__dirname, 'upstream-2.1.332.js');
 
 /* The patch run for real on a copy of the sample. */
 function patchedCopy() {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'at-rest-')), 'extension.js');
+  const file = path.join(tempDir('at-rest-'), 'extension.js');
   fs.copyFileSync(SAMPLE, file);
   const ps = (f) => execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
     path.join(__dirname, 'patch-file.ps1'), f], { encoding: 'utf8' });

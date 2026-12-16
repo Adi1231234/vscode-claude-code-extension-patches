@@ -2,7 +2,7 @@
  *
  *   node patches/session-name-sync/tests/name.test.js
  */
-const { arrived, host, logged, line, title, chatter, transcript, sizeOf, channel, arrive, cleanup } = require('./fixture');
+const { arrived, host, logged, line, title, chatter, transcript, sizeOf, channel, arrive } = require('./fixture');
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log('  FAIL: ' + m)); };
@@ -105,7 +105,6 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     await arrive(ch, id);
     ok(same(ch.sent, [['far back', id]]), 'a title far from the end must still be found');
 
-    cleanup();
     console.log(fail ? `FAILED - ${pass} passed, ${fail} failed` : `ok - ${pass} passed, 0 failed`);
     process.exit(fail ? 1 : 0);
 })();

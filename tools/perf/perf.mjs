@@ -74,6 +74,7 @@ try {
 } finally {
   await chrome.close();
   await server.close();
+  if (prepared.remove) prepared.remove();
 }
 
 const m = { pristine: medians(visits.pristine), patched: medians(visits.patched) };

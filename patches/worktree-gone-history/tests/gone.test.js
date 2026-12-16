@@ -5,10 +5,10 @@
  *   node patches/worktree-gone-history/tests/gone.test.js
  */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
+const { tempDir } = require('../../../tools/temp-dir.cjs');
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-gone-'));
+const tmp = tempDir('cc-gone-');
 process.env.CLAUDE_CONFIG_DIR = path.join(tmp, 'config');
 const projects = path.join(process.env.CLAUDE_CONFIG_DIR, 'projects');
 const repo = path.join(tmp, 'My Repo');
@@ -53,7 +53,6 @@ const keys = (list) => list.map((p) => key(p).toLowerCase()).sort();
     ok((await withGone(listed, repo)) === listed, 'an unreadable projects folder must return the list untouched');
     ok((await withGone(undefined, repo)) === undefined && (await withGone([], 42)).length === 0, 'bad input must come back unchanged');
 
-    fs.rmSync(tmp, { recursive: true, force: true });
     console.log((fail ? 'FAILED' : 'ok') + ' - ' + pass + ' passed, ' + fail + ' failed');
     process.exit(fail ? 1 : 0);
 })();

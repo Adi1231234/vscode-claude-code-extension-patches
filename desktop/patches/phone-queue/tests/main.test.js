@@ -5,15 +5,16 @@
  * that shows the conversation, and nothing else.
  *
  *     node desktop/patches/phone-queue/tests/main.test.js */
-const fs = require('fs'), path = require('path'), os = require('os'), http = require('http');
+const fs = require('fs'), path = require('path'), http = require('http');
 const { EventEmitter } = require('events');
+const { tempDir } = require('../../../../tools/temp-dir.cjs');
 const REPO = path.resolve(__dirname, '..', '..', '..', '..');
 const NL = String.fromCharCode(10);
 
 let bad = 0;
 function ok(cond, msg) { if (cond) console.log('  ok   ' + msg); else { bad++; console.log('  FAIL ' + msg); } }
 
-const appData = fs.mkdtempSync(path.join(os.tmpdir(), 'ccd-phone-'));
+const appData = tempDir('ccd-phone-');
 const modDir = path.join(appData, 'claude-code-patches', 'mods', 'queue');
 fs.mkdirSync(path.join(modDir, '.claude-plugin'), { recursive: true });
 fs.writeFileSync(path.join(modDir, '.claude-plugin', 'plugin.json'), '{"name":"queue"}');
@@ -73,7 +74,6 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     r = await post(url, { sid: 5, cmd: {} });
     ok(r.error === 'not a /queue request', 'a malformed request is refused');
 
-    fs.rmSync(appData, { recursive: true, force: true });
     if (bad) { console.log(bad + ' failed'); process.exit(1); }
     console.log('phone-queue main: all passed');
     process.exit(0);
