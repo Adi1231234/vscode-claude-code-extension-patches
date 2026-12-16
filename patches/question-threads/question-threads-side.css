@@ -1,0 +1,68 @@
+/* QUESTIONSSIDECSS */
+/* question-threads: the column at the right of the view (runtime/side.js),
+   the strip that resizes it (runtime/sash.js) and its narrow form, the
+   numbers only. Its width is --cc-qt-list-w, set by runtime/list-width.js;
+   data-list on the view says which form it has. */
+.cc-qt-side {
+    order: 2;
+    flex: 0 0 var(--cc-qt-list-w, 240px);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--app-widget-border);
+}
+.cc-qt-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 var(--app-spacing-medium) var(--app-spacing-medium);
+}
+
+/* Its button in the view's head: the side bar glyph, filled while the
+   titles show. */
+.cc-qt[data-list="narrow"] .cc-qt-fold-wide,
+.cc-qt:not([data-list="narrow"]) .cc-qt-fold-narrow { display: none; }
+
+/* The strip: as the editor's own sash, 4px over the column's border, taking
+   no room of its own; it lights up after a hover of 300ms (the editor's
+   workbench.sash.hoverDelay), at once while dragged or focused. */
+.cc-qt-sash {
+    order: 1;
+    flex: 0 0 4px;
+    margin: 0 -2px;
+    position: relative;
+    z-index: 1;
+    cursor: ew-resize;
+    touch-action: none;
+    outline: none;
+}
+.cc-qt-sash[hidden] { display: none; }
+.cc-qt-sash[data-end="min"] { cursor: w-resize; }
+.cc-qt-sash[data-end="max"] { cursor: e-resize; }
+.cc-qt-sash::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    transition: background-color .1s ease-out;
+}
+.cc-qt-sash:hover::before { background: var(--vscode-sash-hoverBorder, var(--vscode-focusBorder)); transition-delay: .3s; }
+.cc-qt-sash.cc-qt-sash-on::before,
+.cc-qt-sash:focus-visible::before { background: var(--vscode-sash-hoverBorder, var(--vscode-focusBorder)); transition-delay: 0s; }
+.cc-qt-sash.cc-qt-sash-on { cursor: ew-resize; }
+
+/* The numbers only. */
+.cc-qt[data-list="narrow"] .cc-qt-list { padding: var(--app-spacing-small); }
+.cc-qt[data-list="narrow"] .cc-qt-row { grid-template-columns: auto; justify-content: center; padding: var(--app-spacing-small) 0; }
+.cc-qt[data-list="narrow"] .cc-qt-row-title,
+.cc-qt[data-list="narrow"] .cc-qt-row-when,
+.cc-qt[data-list="narrow"] .cc-qt-row-prev { display: none; }
+.cc-qt[data-list="narrow"] .cc-qt-group {
+    height: 1px;
+    padding: 0;
+    margin: var(--app-spacing-small) 0;
+    overflow: hidden;
+    color: transparent;
+    background: var(--app-widget-border);
+}
+.cc-qt[data-list="narrow"] .cc-qt-group:first-child { display: none; }

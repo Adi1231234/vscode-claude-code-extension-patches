@@ -52,7 +52,7 @@ jobs:
         run: node patches/starred-sessions/tests/host.test.js
 
       - name: Questions (the mod's tools, the host's files and watch)
-        run: node patches/question-threads/tests/mod.test.mjs && node patches/question-threads/tests/host.test.js
+        run: node patches/question-threads/tests/mod.test.mjs && node patches/question-threads/tests/host.test.js && node patches/question-threads/tests/list-width.test.js
 
       - name: Measure the patched panel against the published one
         run: node tools/perf/perf.mjs --json perf.json

@@ -25,8 +25,8 @@ function Read-QtFiles {
 }
 
 function Get-QtRuntime {
-    $libs = @('ccStore.js', 'ccDom.js', 'ccWatch.js', 'ccSession.js', 'ccHostLink.js') | ForEach-Object { Get-LibJsPath $_ }
-    $mine = @('icon.js', 'state.js', 'owed.js', 'deliver.js', 'parts.js', 'markdown.js', 'composer.js', 'list.js', 'chat.js', 'ask.js', 'view.js') |
+    $libs = @('ccStore.js', 'ccDom.js', 'ccWatch.js', 'ccSession.js', 'ccHostLink.js', 'ccPlace.js') | ForEach-Object { Get-LibJsPath $_ }
+    $mine = @('icon.js', 'glyphs.js', 'state.js', 'owed.js', 'deliver.js', 'parts.js', 'markdown.js', 'composer.js', 'list.js', 'nav.js', 'bubble.js', 'chat-head.js', 'chat.js', 'ask.js', 'head.js', 'selection.js', 'list-width.js', 'sash.js', 'side.js', 'view.js') |
         ForEach-Object { Join-Path $PSScriptRoot "runtime/$_" }
     Read-QtFiles (@($libs) + @($script:QtDerive) + @($mine))
 }
@@ -69,5 +69,10 @@ function Invoke-Patch {
     Write-Ok "Questions view in the panel header (host + mod $modDir)"
 
     Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'question-threads.css') '/* QUESTIONSCSS */' 'question-threads CSS'
+    Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'question-threads-buttons.css') '/* QUESTIONSBUTTONSCSS */' 'question-threads buttons CSS'
     Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'question-threads-chat.css') '/* QUESTIONSCHATCSS */' 'question-threads chat CSS'
+    Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'question-threads-list.css') '/* QUESTIONSLISTCSS */' 'question-threads list CSS'
+    Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'question-threads-side.css') '/* QUESTIONSSIDECSS */' 'question-threads side CSS'
+    Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'question-threads-compose.css') '/* QUESTIONSCOMPOSECSS */' 'question-threads compose CSS'
+    Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'question-threads-narrow.css') '/* QUESTIONSNARROWCSS */' 'question-threads narrow CSS'
 }

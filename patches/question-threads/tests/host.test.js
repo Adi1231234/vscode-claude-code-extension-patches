@@ -11,54 +11,23 @@
  * only one is handed each message to send - the one it was written in, the
  * other when that one is gone or its lease ran out (and then by itself, on a
  * timer); a panel that left the conversation gets nothing more of it; a
- * question the person opens is theirs; a write asked twice changes nothing;
+ * question the person opens is theirs; an answer saved for Send all is sent
+ * by no panel until a send event names it, then by the panel that sent it;
+ * a write asked twice changes nothing;
  * a failed write names itself; the host never writes the mod's files; a
  * session id that is not one is refused. */
-const fs = require('fs'), path = require('path'), vm = require('vm');
-const { tempDir } = require('../../../tools/temp-dir.cjs');
+const fs = require('fs'), path = require('path');
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log('  FAIL: ' + m)); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const base = tempDir('ccqt-');
-process.env.LOCALAPPDATA = base;
-const root = path.join(__dirname, '..');
-const order = JSON.parse(fs.readFileSync(path.join(root, 'host', 'load-order.json'), 'utf8'));
-const text = [path.join(root, 'mod', 'hooks', 'derive.js')].concat(order.map((f) => path.join(root, 'host', f)))
-    .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
-vm.runInThisContext('(function (require) {' + text + '\n})')(require);
+const { base, dir, panel, modWrites } = require('./host-panel.js');
 
-const SID = '11111111-2222-3333-4444-555555555555';
-const dir = path.join(base, 'claude-code-patches', 'question-threads', SID);
-function panel() {
-    const p = { posts: [], dispose: null, waits: [] };
-    p.view = {
-        webview: { postMessage: (m) => { p.posts.push(m); p.waits = p.waits.filter((w) => !w(m)); return Promise.resolve(true); } },
-        onDidDispose: (fn) => { p.dispose = fn; },
-    };
-    p.ask = (m) => globalThis.__ccQT.handle(Object.assign({ type: 'ccQT', sessionId: SID }, m), p.view);
-    p.last = () => p.posts.filter((x) => x.threads).pop();
-    p.send = () => (p.last() && p.last().send) || [];
-    p.thread = (id) => p.last().threads.find((t) => t.id === id);
-    /* The next post that passes test (or 3 s without one): no fixed sleeps. */
-    p.until = (test) => new Promise((resolve) => {
-        const timer = setTimeout(() => resolve(null), 3000);
-        p.waits.push((m) => { if (!test(m)) return false; clearTimeout(timer); resolve(m); return true; });
-    });
-    p.has = (pred) => p.until((m) => m.threads && pred(m));
-    return p;
-}
 const A = panel(), B = panel();
 const side = (s) => (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter((n) => n.startsWith(s + '.') && n.endsWith('.json'));
 const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 
-function modWrites(e) {
-    const file = path.join(dir, 'claude.' + e.id + '.json');
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(file + '.cc-new', JSON.stringify(e));
-    fs.renameSync(file + '.cc-new', file);
-}
 
 (async function () {
     /* Does act, then waits for p's next post that passes pred. */
@@ -116,6 +85,15 @@ function modWrites(e) {
     B.ask({ op: 'open', id: 'q3', title: ' ', text: 'x' });
     await sleep(100);
     ok(side('adi').length === count, 'an open with no title is not saved');
+
+    await write(B, { op: 'say', thread: 'o1', id: 'h1', text: 'held one', hold: true });
+    ok(B.thread('o1').state === 'unsent' && B.thread('o1').held === 1 && same(B.send(), []), 'an answer saved for Send all is sent by no panel');
+    await write(B, { op: 'say', thread: 'q2', id: 'h2', text: 'held two', hold: true });
+    got = await write(B, { op: 'send', id: 'snd1', ids: ['h1', 'h2'] });
+    ok(got && got.saved === 'snd1' && same(B.send(), ['h1', 'h2']) && B.thread('o1').held === 0, 'Send all: one send event hands both to the panel that sent it');
+    got = await write(B, { op: 'send', id: 'snd2', ids: ['../x'] });
+    ok(got && got.failed === 'snd2', 'a send naming an id that is not one is refused');
+    await write(B, { op: 'told', id: 'told-h', ids: ['h1', 'h2'] });
 
     await write(B, { op: 'status', thread: 'o1', id: 's1', status: 'done' });
     ok(B.thread('o1').state === 'done', 'marked done');

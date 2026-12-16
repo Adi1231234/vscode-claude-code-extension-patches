@@ -1,0 +1,80 @@
+/* QUESTIONSLISTCSS */
+/* question-threads: the list at the right side of the view (runtime/list.js)
+   - its groups, its rows, and each question's number in its state's colour
+   (also in the question's own head, chat.js) with the unread dot on it.
+   Three things stay apart, so one can be read without the others: the
+   state is the number's colour, a reply not read yet is the dot and a bold
+   title, the question shown is the row's background. A question that is
+   done steps back (its title in the quieter colour). */
+.cc-qt-group {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--app-spacing-medium);
+    padding: var(--app-spacing-xlarge) var(--app-spacing-medium) var(--app-spacing-small);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--app-secondary-foreground);
+}
+.cc-qt-group:first-child { padding-top: var(--app-spacing-medium); }
+.cc-qt-group-n { font-weight: 400; font-variant-numeric: tabular-nums; }
+.cc-qt-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2px var(--app-spacing-medium);
+    align-items: center;
+    margin-bottom: var(--app-list-gap);
+    padding: var(--app-spacing-medium);
+    font: inherit;
+    text-align: start;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: var(--corner-radius-medium);
+    cursor: pointer;
+    transition: background-color .1s ease-out;
+}
+.cc-qt-row:hover { background: var(--app-list-hover-background); }
+.cc-qt-row.cc-qt-row-on { background: var(--app-list-active-background); color: var(--app-list-active-foreground); }
+/* A title or preview in either direction starts at the number: one edge. */
+.cc-qt-row-title, .cc-qt-row-prev { text-align: left; }
+.cc-qt-row-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-qt-row-new .cc-qt-row-title { font-weight: 600; color: var(--app-list-active-foreground); }
+.cc-qt-row-done:not(.cc-qt-row-on) .cc-qt-row-title { color: var(--app-secondary-foreground); }
+.cc-qt-row-when { font-size: 11px; color: var(--app-secondary-foreground); font-variant-numeric: tabular-nums; }
+.cc-qt-row-draft { color: var(--app-claude-clay-button-orange); font-weight: 600; }
+.cc-qt-row-prev { grid-column: 2 / 4; font-size: 12px; color: var(--app-secondary-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* The number: a soft fill of its state's colour. */
+.cc-qt-num {
+    --cc-qt-tone: var(--app-secondary-foreground);
+    position: relative;
+    grid-row: span 2;
+    flex: none;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 var(--app-spacing-small);
+    box-sizing: border-box;
+    display: inline-grid;
+    place-items: center;
+    border-radius: var(--corner-radius-medium);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--cc-qt-tone);
+    background: color-mix(in srgb, var(--cc-qt-tone) 16%, transparent);
+}
+.cc-qt-s-adi { --cc-qt-tone: var(--app-warning-accent); }
+.cc-qt-s-unsent { --cc-qt-tone: var(--app-link-foreground); }
+.cc-qt-s-done { --cc-qt-tone: var(--app-success-foreground); }
+.cc-qt-dot {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--app-claude-clay-button-orange);
+    box-shadow: 0 0 0 2px var(--app-primary-background);
+}

@@ -1,0 +1,64 @@
+/* QUESTIONSCOMPOSECSS */
+/* question-threads: the box the person writes in (runtime/composer.js),
+   drawn as the app's own message box - one frame (its surface, 8px corners)
+   around the text and a row under it with a hint and the buttons; the frame
+   takes the focus colour while the caret is in it - and the new question
+   pane around it (runtime/ask.js). */
+.cc-qt-compose {
+    flex: none;
+    margin: 0 var(--app-spacing-large) var(--app-spacing-large);
+    background: var(--app-menu-background);
+    border: 1px solid var(--app-widget-border);
+    border-radius: var(--corner-radius-large);
+    cursor: text;
+    transition: border-color .1s ease-out;
+}
+.cc-qt-compose:focus-within { border-color: var(--vscode-focusBorder); }
+.cc-qt-compose-text {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    resize: none;
+    padding: var(--app-spacing-medium) var(--app-spacing-large) var(--app-spacing-small);
+    font: inherit;
+    line-height: 1.5;
+    color: var(--app-primary-foreground);
+    background: transparent;
+    border: 0;
+}
+.cc-qt .cc-qt-compose-text:focus-visible { outline: none; }
+.cc-qt-compose-text::placeholder { color: var(--app-secondary-foreground); }
+.cc-qt-compose-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--app-spacing-small) var(--app-spacing-medium);
+    padding: var(--app-spacing-small) var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-large);
+    cursor: default;
+}
+.cc-qt-compose-hint { font-size: 11px; color: var(--app-secondary-foreground); }
+.cc-qt-compose-btns { display: flex; gap: var(--app-spacing-medium); margin-left: auto; }
+
+/* What went wrong with the last write, over the box. */
+.cc-qt-note { padding: 0 var(--app-spacing-large) var(--app-spacing-small); font-size: 12px; color: var(--app-error-foreground); }
+.cc-qt-note:empty { display: none; }
+
+/* A new question of the person's: its title field over the box. */
+.cc-qt-ask .cc-qt-scroll { flex: none; gap: var(--app-spacing-small); }
+.cc-qt-ask .cc-qt-compose-text { min-height: 72px; }
+.cc-qt-ask .cc-qt-ask-label:not(:first-child) { margin-top: var(--app-spacing-large); }
+.cc-qt-ask-label { font-size: 12px; font-weight: 600; }
+.cc-qt-input {
+    flex: none;
+    padding: var(--app-spacing-small) var(--app-spacing-medium);
+    font: inherit;
+    line-height: 1.5;
+    color: var(--app-primary-foreground);
+    background: var(--app-menu-background);
+    border: 1px solid var(--app-widget-border);
+    border-radius: var(--corner-radius-medium);
+    transition: border-color .1s ease-out;
+}
+.cc-qt .cc-qt-input:focus-visible { outline: none; border-color: var(--vscode-focusBorder); }
+.cc-qt-ask-hint { font-size: 12px; color: var(--app-secondary-foreground); }

@@ -1,0 +1,25 @@
+/* QUESTIONSNARROWCSS */
+/* question-threads on a narrow panel: the view is a size container, so these
+   follow the view's own width, not the window's. Below 480px the head's text
+   buttons keep only their glyph (Send all its count too) - each keeps its
+   name for a screen reader (aria-label) - and below 360px the head's glyph
+   goes; the box's hint goes under its buttons by itself (it wraps). */
+.cc-qt { container: cc-qt / inline-size; }
+@container cc-qt (max-width: 479px) {
+    .cc-qt-head { gap: var(--app-spacing-small); }
+    .cc-qt-head .cc-qt-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    .cc-qt-head :is(.cc-qt-new, .cc-qt-all) { padding: 0 var(--app-spacing-small); }
+    .cc-qt-chat-head, .cc-qt-scroll { padding-left: var(--app-spacing-medium); padding-right: var(--app-spacing-medium); }
+    .cc-qt-compose { margin: 0 var(--app-spacing-medium) var(--app-spacing-medium); }
+    .cc-qt-compose-hint, .cc-qt-kbd { display: none; }
+}
+@container cc-qt (max-width: 359px) {
+    .cc-qt-head-glyph { display: none; }
+}

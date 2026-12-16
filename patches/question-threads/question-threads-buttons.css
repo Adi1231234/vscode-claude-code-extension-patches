@@ -1,0 +1,58 @@
+/* QUESTIONSBUTTONSCSS */
+/* question-threads: the view's buttons, and the focus ring of all it holds. */
+/* Buttons: a text one (outlined), the main one (the app's clay), and one
+   that is a glyph only, as the app's own header icons (28px, no frame). */
+.cc-qt-ghost, .cc-qt-main {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-spacing-small);
+    height: 24px;
+    padding: 0 var(--app-spacing-medium);
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--app-primary-foreground);
+    background: transparent;
+    border: 1px solid var(--app-widget-border);
+    border-radius: var(--corner-radius-small);
+    cursor: pointer;
+    transition: background-color .1s ease-out, color .1s ease-out;
+}
+.cc-qt-ghost:hover { background: var(--app-list-hover-background); }
+.cc-qt-main {
+    font-weight: 600;
+    color: var(--vscode-button-foreground, #fff);
+    background: var(--app-claude-clay-button-orange);
+    border-color: transparent;
+}
+.cc-qt-main:hover { background: color-mix(in srgb, var(--app-claude-clay-button-orange) 85%, #fff); }
+.cc-qt-main:disabled { opacity: .6; cursor: default; }
+.cc-qt-main[hidden] { display: none; }
+/* A key that does what the button does, shown in it. */
+.cc-qt-kbd {
+    padding: 0 var(--app-spacing-small);
+    border: 1px solid var(--app-widget-border);
+    border-radius: var(--corner-radius-small);
+    font: inherit;
+    font-size: 11px;
+    color: var(--app-secondary-foreground);
+}
+.cc-qt-ghost[hidden] { display: none; }
+.cc-qt-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--app-secondary-foreground);
+    background: transparent;
+    border: 0;
+    border-radius: var(--corner-radius-small);
+    cursor: pointer;
+    transition: background-color .1s ease-out, color .1s ease-out;
+}
+.cc-qt-icon:hover { color: var(--app-primary-foreground); background: var(--app-list-hover-background); }
+.cc-qt-icon[hidden] { display: none; }
+.cc-qt :is(button, textarea, input, [tabindex]):focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }

@@ -4,9 +4,10 @@
    more (leave), and gets that session's questions back, then again whenever
    an event of it lands (host/watch.js). The person's own writes come the
    same way, each with the id its event file is named by:
-     { op: "open", id, title, text }        a question of the person's
-     { op: "say", thread, id, text }        a message in a question
+     { op: "open", id, title, text, hold? } a question of the person's
+     { op: "say", thread, id, text, hold? } a message in a question
      { op: "status", thread, id, status }   marked done, or open again ("adi")
+     { op: "send", id, ids }                held ones the person sends now
      { op: "told", id, ids }                those reached Claude
    Every message is { type: "ccQT", sessionId, op, ... }; every answer is
    { type: "ccQTData", sessionId, threads, send }, and each write is answered
@@ -14,7 +15,7 @@
    { failed: id, error }. A write asked again with the same id changes
    nothing and is answered as saved, so a panel may ask until it hears.
 
-   What is not told yet is sent into the chat by one panel only (send, the
+   What is not told yet, and not held, is sent into the chat by one panel only (send, the
    ids that panel is to send: host/senders.js), so two panels on one
    conversation never send it twice; when a sender's lease runs out, one
    timer asks again then. Reads are async, so a slower read can
@@ -70,14 +71,23 @@ globalThis.__ccQT = (function () {
     /* An id names a file, so only one that looks like one does. */
     var ID = /^[0-9A-Za-z-]{1,80}$/;
 
+    function ids(list) {
+        return Array.isArray(list) && list.length > 0 && list.every(function (x) { return typeof x === "string" && ID.test(x); });
+    }
+
+    function held(msg, e) {
+        if (msg.hold === true) e.hold = true;
+        return e;
+    }
+
     /* The event a write asks for, or null when it is not one. */
     function wanted(msg) {
         var id = typeof msg.id === "string" && ID.test(msg.id) ? msg.id : "";
         if (!id) return null;
-        if (msg.op === "told") return Array.isArray(msg.ids) && msg.ids.length ? { id: id, kind: "told", ids: msg.ids } : null;
-        if (msg.op === "open") return text(msg.title) && text(msg.text) ? { id: id, kind: "open", title: msg.title.trim(), text: msg.text } : null;
+        if (msg.op === "told" || msg.op === "send") return ids(msg.ids) ? { id: id, kind: msg.op, ids: msg.ids } : null;
+        if (msg.op === "open") return text(msg.title) && text(msg.text) ? held(msg, { id: id, kind: "open", title: msg.title.trim(), text: msg.text }) : null;
         if (typeof msg.thread !== "string") return null;
-        if (msg.op === "say") return text(msg.text) ? { id: id, kind: "msg", thread: msg.thread, text: msg.text } : null;
+        if (msg.op === "say") return text(msg.text) ? held(msg, { id: id, kind: "msg", thread: msg.thread, text: msg.text }) : null;
         if (msg.op === "status") return STATUS[msg.status] ? { id: id, kind: "status", thread: msg.thread, status: msg.status } : null;
         return null;
     }
@@ -88,7 +98,8 @@ globalThis.__ccQT = (function () {
             if (typeof msg.id === "string") post(webview, { type: "ccQTData", sessionId: sid, failed: msg.id, error: "not saved: not a write the host knows" });
             return;
         }
-        if (e.kind === "open" || e.kind === "msg") senders.mine(e.id, webview);
+        (e.kind === "send" ? e.ids : e.kind === "open" || e.kind === "msg" ? [e.id] : [])
+            .forEach(function (x) { senders.mine(x, webview); });   // the panel that sends them
         F.add(sid, e).then(function () {
             return push(sid).catch(function () {}).then(function () {
                 post(webview, { type: "ccQTData", sessionId: sid, saved: e.id });

@@ -6,11 +6,16 @@
    changed and written back, so no two writers - two windows, two CLIs, a
    crash half way - can lose each other's events. A question's story is the
    events of both sides merged by time, every event with { id, at }:
-     { kind: "open", title, text }            a question opens (either side)
-     { kind: "msg", thread, text, status? }   a message; Claude's may say "done"
+     { kind: "open", title, text, hold? }     a question opens (either side)
+     { kind: "msg", thread, text, status?, hold? }
+                                              a message; Claude's may say "done"
      { kind: "status", thread, status }       "adi" (waits for the person) or "done"
+     { kind: "send", ids }                    the person sends those held ones
      { kind: "told", ids }                    the person's events Claude now has
-   `thread` is the id of the question's open event.
+   `thread` is the id of the question's open event. The person's open or
+   message with hold: true is kept back until a send event names it, so
+   answers can go to Claude together; one without hold (written before hold
+   existed) goes at once.
 
    A question's number is its place among the opens by time, so the two
    writers never hand out the same one, and since a later write has a later
@@ -36,17 +41,20 @@ globalThis.__ccQTDerive = globalThis.__ccQTDerive || (function () {
         return a.e.id < b.e.id ? -1 : a.e.id > b.e.id ? 1 : 0;
     }
 
-    function toldIds(adi) {
-        var told = new Set();
+    /* The ids every event of this kind of the person's names. */
+    function named(adi, kind) {
+        var ids = new Set();
         tagged(adi, "adi").forEach(function (x) {
-            if (x.e.kind === "told" && Array.isArray(x.e.ids)) x.e.ids.forEach(function (id) { told.add(id); });
+            if (x.e.kind === kind && Array.isArray(x.e.ids)) x.e.ids.forEach(function (id) { ids.add(id); });
         });
-        return told;
+        return ids;
     }
 
-    function make(told) {
+    function make(told, sent) {
         function message(e, from) {
-            return { id: e.id, from: from, at: e.at, text: String(e.text || ""), told: from !== "adi" || told.has(e.id) };
+            var m = { id: e.id, from: from, at: e.at, text: String(e.text || ""), told: from !== "adi" || told.has(e.id) };
+            m.held = !m.told && e.hold === true && !sent.has(e.id);   // kept back until the person sends it
+            return m;
         }
 
         function open(map, x) {
@@ -73,6 +81,7 @@ globalThis.__ccQTDerive = globalThis.__ccQTDerive || (function () {
 
     function finish(t) {
         t.unsent = t.messages.filter(function (m) { return m.from === "adi" && !m.told; }).length;
+        t.held = t.messages.filter(function (m) { return m.held; }).length;
         t.state = t.unsent ? "unsent" : t.status;
         var said = t.messages.filter(function (m) { return m.from !== "sys"; });
         t.last = said[said.length - 1] || null;
@@ -81,11 +90,12 @@ globalThis.__ccQTDerive = globalThis.__ccQTDerive || (function () {
 
     /* The questions, by number, each with its messages in order and its state:
        "adi" (waits for the person), "unsent" (something of the person's not
-       handed to Claude yet), "work" (Claude's turn) or "done". */
+       handed to Claude yet: held, or on its way), "work" (Claude's turn) or
+       "done". A message with held: true waits for the person's send. */
     function threads(claude, adi) {
         var all = tagged(claude, "claude").concat(tagged(adi, "adi"));
         all.sort(byTime);
-        var map = new Map(), apply = make(toldIds(adi));
+        var map = new Map(), apply = make(named(adi, "told"), named(adi, "send"));
         all.forEach(function (x) { apply(map, x); });
         return Array.from(map.values()).map(finish);
     }
@@ -99,9 +109,19 @@ globalThis.__ccQTDerive = globalThis.__ccQTDerive || (function () {
         return now > last ? now : new Date(Date.parse(last) + 1).toISOString();
     }
 
-    /* The text Claude reads for the person's message m in question t. */
-    function prompt(t, m) {
-        return "[Question " + t.n + ": " + t.title + "]\n" + m.text;
+    /* The one chat message Claude reads for the person's messages in items
+       ([{ t, m }]): each question's in turn, by number, under its own
+       "[Question n: title]" line. */
+    function prompt(items) {
+        var by = new Map();
+        items.forEach(function (x) {
+            if (!by.has(x.t.n)) by.set(x.t.n, { t: x.t, texts: [] });
+            by.get(x.t.n).texts.push(x.m.text);
+        });
+        return Array.from(by.keys()).sort(function (a, b) { return a - b; }).map(function (n) {
+            var g = by.get(n);
+            return "[Question " + n + ": " + g.t.title + "]\n" + g.texts.join("\n\n");
+        }).join("\n\n");
     }
 
     return { threads: threads, stamp: stamp, prompt: prompt };
