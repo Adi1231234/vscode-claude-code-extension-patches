@@ -7,13 +7,13 @@
 .cc-qt-compose {
     flex: none;
     margin: 0 var(--app-spacing-large) var(--app-spacing-large);
-    background: var(--app-menu-background);
-    border: 1px solid var(--app-widget-border);
+    background: var(--cc-qt-raised);
+    border: 1px solid var(--cc-qt-line);
     border-radius: var(--corner-radius-large);
     cursor: text;
     transition: border-color .1s ease-out;
 }
-.cc-qt-compose:focus-within { border-color: var(--vscode-focusBorder); }
+.cc-qt-compose:focus-within { border-color: color-mix(in srgb, var(--app-claude-clay-button-orange) 70%, transparent); }
 .cc-qt-compose-text {
     display: block;
     width: 100%;
@@ -22,12 +22,13 @@
     padding: var(--app-spacing-medium) var(--app-spacing-large) var(--app-spacing-small);
     font: inherit;
     line-height: 1.5;
-    color: var(--app-primary-foreground);
+    color: var(--cc-qt-text);
     background: transparent;
     border: 0;
+    overflow-y: hidden;   /* composer.js turns it on only past its tallest */
 }
 .cc-qt .cc-qt-compose-text:focus-visible { outline: none; }
-.cc-qt-compose-text::placeholder { color: var(--app-secondary-foreground); }
+.cc-qt-compose-text::placeholder { color: var(--cc-qt-quiet); }
 .cc-qt-compose-foot {
     display: flex;
     flex-wrap: wrap;
@@ -37,7 +38,7 @@
     padding: var(--app-spacing-small) var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-large);
     cursor: default;
 }
-.cc-qt-compose-hint { font-size: 11px; color: var(--app-secondary-foreground); }
+.cc-qt-compose-hint { font-size: 11px; color: var(--cc-qt-quiet); }
 .cc-qt-compose-btns { display: flex; gap: var(--app-spacing-medium); margin-left: auto; }
 
 /* What went wrong with the last write, over the box. */
@@ -54,11 +55,11 @@
     padding: var(--app-spacing-small) var(--app-spacing-medium);
     font: inherit;
     line-height: 1.5;
-    color: var(--app-primary-foreground);
-    background: var(--app-menu-background);
-    border: 1px solid var(--app-widget-border);
+    color: var(--cc-qt-text);
+    background: var(--cc-qt-raised);
+    border: 1px solid var(--cc-qt-line);
     border-radius: var(--corner-radius-medium);
     transition: border-color .1s ease-out;
 }
 .cc-qt .cc-qt-input:focus-visible { outline: none; border-color: var(--vscode-focusBorder); }
-.cc-qt-ask-hint { font-size: 12px; color: var(--app-secondary-foreground); }
+.cc-qt-ask-hint { font-size: 12px; color: var(--cc-qt-quiet); }

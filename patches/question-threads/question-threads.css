@@ -33,7 +33,8 @@
 
 /* The view covers the whole panel; the chat under it keeps running. Its
    frame is laid out left to right (the list at the right side); every text
-   in it takes its own direction (dir="auto"). */
+   in it takes its own direction (dir="auto"). Its colours are
+   question-threads-palette.css. */
 .cc-qt {
     direction: ltr;
     position: fixed;
@@ -41,22 +42,24 @@
     z-index: 1000;
     display: flex;
     flex-direction: column;
-    background: var(--app-primary-background);
-    color: var(--app-primary-foreground);
+    background: var(--cc-qt-chat);
+    color: var(--cc-qt-text);
     font-size: var(--vscode-chat-font-size, 13px);
 }
 .cc-qt[hidden] { display: none; }
+/* The head: the list's surface, warmed from its start by the app's clay. */
 .cc-qt-head {
     display: flex;
     align-items: center;
     gap: var(--app-spacing-medium);
     padding: var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-large);
-    border-bottom: 1px solid var(--app-widget-border);
+    border-bottom: 1px solid var(--cc-qt-line);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--app-claude-clay-button-orange) 16%, var(--cc-qt-side)), var(--cc-qt-side) 70%);
 }
-.cc-qt-head-glyph { color: var(--app-secondary-foreground); flex: none; }
+.cc-qt-head-glyph { color: var(--app-claude-clay-button-orange); flex: none; }
 .cc-qt-head-names { flex: 1 1 auto; min-width: 0; }
 .cc-qt-head-title { font-weight: 600; }
-.cc-qt-head-sub { font-size: 11px; color: var(--app-secondary-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-qt-head-sub { font-size: 11px; color: var(--cc-qt-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-qt-head-sub:empty { display: none; }
 
 /* Claude waits on the person in the chat under the view (a permission). */
@@ -67,7 +70,7 @@
     justify-content: space-between;
     gap: var(--app-spacing-small) var(--app-spacing-medium);
     padding: var(--app-spacing-small) var(--app-spacing-large);
-    border-bottom: 1px solid var(--app-widget-border);
+    border-bottom: 1px solid var(--cc-qt-line);
     background: color-mix(in srgb, var(--app-warning-accent) 10%, transparent);
     color: var(--app-warning-accent);
     font-size: 12px;
@@ -101,7 +104,7 @@
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    color: var(--app-secondary-foreground);
-    background: var(--app-list-hover-background);
+    color: var(--app-claude-clay-button-orange);
+    background: color-mix(in srgb, var(--app-claude-clay-button-orange) 16%, transparent);
 }
-.cc-qt-none-text { max-width: 320px; margin: 0; line-height: 1.5; color: var(--app-secondary-foreground); }
+.cc-qt-none-text { max-width: 320px; margin: 0; line-height: 1.5; color: var(--cc-qt-quiet); }

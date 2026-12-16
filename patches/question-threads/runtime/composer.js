@@ -37,7 +37,15 @@ window.__ccQTComposer = window.__ccQTComposer || (function () {
         wrap.appendChild(foot);
         wrap.addEventListener("click", function (ev) { if (ev.target === wrap || ev.target === foot) box.focus(); });
 
-        function fit() { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, MAX_PX) + "px"; }
+        /* Its height follows the text; it scrolls only past MAX_PX. scrollHeight
+           is whole pixels and a line 1.5 times the font is not, so a box that
+           scrolled always would show a scrollbar for half a pixel. */
+        function fit() {
+            box.style.height = "auto";
+            var h = box.scrollHeight;
+            box.style.height = Math.min(h, MAX_PX) + "px";
+            box.style.overflowY = h > MAX_PX ? "auto" : "";
+        }
 
         function keep() {
             if (!key) return;

@@ -2,8 +2,9 @@
 /* question-threads: one question's conversation beside the list (chat.js,
    bubble.js): its head, the bubbles and their markdown. Claude's bubbles sit
    at the start side, the person's at the end, as a messenger draws them;
-   Claude's take the surface of the app's own message box, the person's a
-   warm wash of the app's clay, the colour of their own buttons here. A
+   Claude's a blue bubble with a hairline of it, the person's one in the
+   app's clay, the colour of their own buttons here
+   (question-threads-palette.css has the colours). A
    short conversation sits at the bottom, by the box, as in a messenger. */
 .cc-qt-chat { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .cc-qt-chat-head {
@@ -12,7 +13,7 @@
     align-items: center;
     gap: var(--app-spacing-small) var(--app-spacing-medium);
     padding: var(--app-spacing-medium) var(--app-spacing-large);
-    border-bottom: 1px solid var(--app-widget-border);
+    border-bottom: 1px solid var(--cc-qt-line);
 }
 .cc-qt-chat-title { flex: 1 1 160px; min-width: 0; display: flex; align-items: center; gap: var(--app-spacing-medium); font-weight: 600; }
 .cc-qt-chat-title .cc-qt-num { grid-row: auto; }
@@ -21,7 +22,7 @@
 
 /* The state, as a word with a dot of its colour. */
 .cc-qt-pill {
-    --cc-qt-tone: var(--app-secondary-foreground);
+    --cc-qt-tone: var(--cc-qt-quiet);
     display: inline-flex;
     align-items: center;
     gap: var(--app-spacing-small);
@@ -51,10 +52,16 @@
     border-radius: var(--corner-radius-large);
     line-height: 1.5;
 }
-.cc-qt-msg-claude { align-self: flex-start; background: var(--app-menu-background); border-bottom-left-radius: 2px; }
+.cc-qt-msg-claude {
+    align-self: flex-start;
+    background: var(--cc-qt-claude);
+    color: var(--cc-qt-claude-text);
+    box-shadow: inset 0 0 0 1px var(--cc-qt-claude-edge);
+    border-bottom-left-radius: 2px;
+}
 .cc-qt-msg-adi {
     align-self: flex-end;
-    background: color-mix(in srgb, var(--app-claude-clay-button-orange) 22%, var(--app-menu-background));
+    background: var(--cc-qt-mine);
     color: var(--app-list-active-foreground);
     border-bottom-right-radius: 2px;
 }
@@ -68,7 +75,7 @@
     gap: var(--app-spacing-small);
     margin-top: 2px;
     font-size: 11px;
-    color: var(--app-secondary-foreground);
+    color: var(--cc-qt-quiet);
     font-variant-numeric: tabular-nums;
 }
 .cc-qt-msg-when svg { width: 12px; height: 12px; }
@@ -84,8 +91,8 @@
 
 /* Claude's turn: three dots where its answer will come, breathing in turn
    (still under prefers-reduced-motion), and the words. */
-.cc-qt-turn { display: flex; align-items: center; gap: var(--app-spacing-small); color: var(--app-secondary-foreground); font-size: 12px; }
-.cc-qt-turn-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .4; }
+.cc-qt-turn { display: flex; align-items: center; gap: var(--app-spacing-small); color: var(--cc-qt-quiet); font-size: 12px; }
+.cc-qt-turn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--app-claude-clay-button-orange); opacity: .4; }
 .cc-qt-turn-dot:nth-child(2) { animation-delay: .2s; }
 .cc-qt-turn-dot:nth-child(3) { animation-delay: .4s; }
 .cc-qt-turn-text { margin-left: var(--app-spacing-small); }
@@ -100,8 +107,8 @@
     padding: 2px var(--app-spacing-medium);
     border-radius: 999px;
     font-size: 11px;
-    color: var(--app-secondary-foreground);
-    background: var(--app-list-hover-background);
+    color: var(--app-link-foreground);
+    background: color-mix(in srgb, var(--app-link-foreground) 14%, transparent);
 }
 
 /* A change of state, between the messages. */
@@ -110,9 +117,9 @@
     align-items: center;
     gap: var(--app-spacing-medium);
     font-size: 11px;
-    color: var(--app-secondary-foreground);
+    color: var(--cc-qt-quiet);
 }
-.cc-qt-sys::before, .cc-qt-sys::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--app-widget-border); }
+.cc-qt-sys::before, .cc-qt-sys::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--cc-qt-line); }
 .cc-qt-sys svg { width: 12px; height: 12px; flex: none; }
 
 /* The little markdown of runtime/markdown.js. */

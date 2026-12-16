@@ -68,6 +68,7 @@ function Invoke-Patch {
     Write-Text $Ctx.Js ("/* QUESTIONSHOST */`n" + $stub + "`n" + $js)
     Write-Ok "Questions view in the panel header (host + mod $modDir)"
 
+    Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'question-threads-palette.css') '/* QUESTIONSPALETTECSS */' 'question-threads palette CSS'
     Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'question-threads.css') '/* QUESTIONSCSS */' 'question-threads CSS'
     Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'question-threads-buttons.css') '/* QUESTIONSBUTTONSCSS */' 'question-threads buttons CSS'
     Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'question-threads-chat.css') '/* QUESTIONSCHATCSS */' 'question-threads chat CSS'

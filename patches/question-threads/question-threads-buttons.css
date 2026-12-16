@@ -12,14 +12,14 @@
     font: inherit;
     font-size: 12px;
     white-space: nowrap;
-    color: var(--app-primary-foreground);
+    color: var(--cc-qt-text);
     background: transparent;
-    border: 1px solid var(--app-widget-border);
+    border: 1px solid var(--cc-qt-line);
     border-radius: var(--corner-radius-small);
     cursor: pointer;
     transition: background-color .1s ease-out, color .1s ease-out;
 }
-.cc-qt-ghost:hover { background: var(--app-list-hover-background); }
+.cc-qt-ghost:hover { background: var(--cc-qt-hover); }
 .cc-qt-main {
     font-weight: 600;
     color: var(--vscode-button-foreground, #fff);
@@ -32,11 +32,11 @@
 /* A key that does what the button does, shown in it. */
 .cc-qt-kbd {
     padding: 0 var(--app-spacing-small);
-    border: 1px solid var(--app-widget-border);
+    border: 1px solid var(--cc-qt-line);
     border-radius: var(--corner-radius-small);
     font: inherit;
     font-size: 11px;
-    color: var(--app-secondary-foreground);
+    color: var(--cc-qt-quiet);
 }
 .cc-qt-ghost[hidden] { display: none; }
 .cc-qt-icon {
@@ -46,13 +46,13 @@
     width: 28px;
     height: 28px;
     padding: 0;
-    color: var(--app-secondary-foreground);
+    color: var(--cc-qt-quiet);
     background: transparent;
     border: 0;
     border-radius: var(--corner-radius-small);
     cursor: pointer;
     transition: background-color .1s ease-out, color .1s ease-out;
 }
-.cc-qt-icon:hover { color: var(--app-primary-foreground); background: var(--app-list-hover-background); }
+.cc-qt-icon:hover { color: var(--cc-qt-text); background: var(--cc-qt-hover); }
 .cc-qt-icon[hidden] { display: none; }
 .cc-qt :is(button, textarea, input, [tabindex]):focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }

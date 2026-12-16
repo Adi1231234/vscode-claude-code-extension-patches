@@ -2,7 +2,7 @@
 
 **Type:** feature
 **Touches:** `webview/index.js`, `webview/index.css`, `extension.js`, plus a Claude Code mod copied beside them
-**Guard markers:** `/* QUESTIONS */` (panel), `/* QUESTIONSHOST */` (host), `/* QUESTIONSCSS */`, `/* QUESTIONSCHATCSS */`, `/* QUESTIONSBUTTONSCSS */`, `/* QUESTIONSLISTCSS */`, `/* QUESTIONSSIDECSS */`, `/* QUESTIONSCOMPOSECSS */`, `/* QUESTIONSNARROWCSS */`
+**Guard markers:** `/* QUESTIONS */` (panel), `/* QUESTIONSHOST */` (host), `/* QUESTIONSPALETTECSS */`, `/* QUESTIONSCSS */`, `/* QUESTIONSCHATCSS */`, `/* QUESTIONSBUTTONSCSS */`, `/* QUESTIONSLISTCSS */`, `/* QUESTIONSSIDECSS */`, `/* QUESTIONSCOMPOSECSS */`, `/* QUESTIONSNARROWCSS */`
 **Needs:** Claude Code **2.1.287** or later (mods); measured on **2.1.347-348**
 
 Open questions between Claude and the person, one thread per question, so that
@@ -182,9 +182,19 @@ research below:
   state is the number's colour (a soft fill), a reply not read yet is the dot
   and a bold title, the question shown is the row's background; a done
   question's title steps back. Up / Down / Home / End move through it.
-- Messages as a messenger draws them: Claude's at the start side on the
-  surface of the app's own message box, the person's at the end in a wash of
-  the app's clay; a side's messages in a row are one group (4px apart, 12
+- Colours in one file, `question-threads-palette.css`, laid out as a
+  messenger does (Discord, Slack): the list and the view's head are the
+  darker column, the conversation a step lighter, the box a step above it.
+  Any theme gets the app's own tokens; a dark theme (the webview's
+  `vscode-dark` body class) gets Radix Colors' Slate Dark, whose step 2 is
+  the app's own background, so the list sits one step down and nothing is
+  black (a pure black, tried first, read as a hole: Material's dark theme
+  starts at #121212 for that reason). Each state has a colour (waiting
+  amber, not sent blue, Claude's turn clay, done green) on its group, its
+  number and the shown row's wash and bar; the head is warmed by the clay.
+- Messages as a messenger draws them: Claude's at the start side in a blue
+  bubble with a hairline of it (Radix Blue Dark 3 / 6 / 12), the person's at the end in the
+  app's clay; a side's messages in a row are one group (4px apart, 12
   between groups); a short conversation sits by the box; an answer saved for
   Send all is drawn as a draft (dashed) until it goes; a new message eases
   in (180 ms, none under `prefers-reduced-motion`).
@@ -207,7 +217,9 @@ research below:
   "Draft:" with the text, so a question left half answered is not lost.
 - The messages carry a divider for each day: Today, Yesterday, then a date.
 
-Sources: NN/g and Laws of UX (proximity, recognition over recall); inbox
+Sources: Radix Colors (radix-ui.com/colors, the steps' roles); Material's
+dark theme (m2.material.io/design/color/dark-theme: #121212, lighter
+surfaces sit higher); NN/g and Laws of UX (proximity, recognition over recall); inbox
 patterns (saasui.design, "unread, selected and urgent states visually
 distinct"); chat bubbles (Visa design system, MUI X Chat, CometChat:
 alignment by sender, grouping, quiet timestamps); motion (web.dev, Smashing:
