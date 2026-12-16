@@ -47,14 +47,13 @@
     font-size: var(--vscode-chat-font-size, 13px);
 }
 .cc-qt[hidden] { display: none; }
-/* The head: the list's surface. */
+/* The head: on the panel's background, as the panel's own header. */
 .cc-qt-head {
     display: flex;
     align-items: center;
     gap: var(--app-spacing-medium);
     padding: var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-large);
     border-bottom: 1px solid var(--cc-qt-line);
-    background: var(--cc-qt-side);
 }
 .cc-qt-head-glyph { color: var(--cc-qt-quiet); flex: none; }
 .cc-qt-head-names { flex: 1 1 auto; min-width: 0; }

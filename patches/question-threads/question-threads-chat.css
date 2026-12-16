@@ -2,8 +2,7 @@
 /* question-threads: one question's conversation beside the list (chat.js,
    bubble.js): its head, the bubbles and their markdown. Claude's bubbles sit
    at the start side, the person's at the end, as a messenger draws them;
-   Claude's a grey bubble with a hairline, the person's one in a muted
-   clay, the colour of their own buttons here
+   each drawn as the same side's messages in the chat beside it
    (question-threads-palette.css has the colours). A
    short conversation sits at the bottom, by the box, as in a messenger. */
 .cc-qt-chat { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }

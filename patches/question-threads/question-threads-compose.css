@@ -13,7 +13,7 @@
     cursor: text;
     transition: border-color .1s ease-out;
 }
-.cc-qt-compose:focus-within { border-color: var(--vscode-focusBorder); }
+.cc-qt-compose:focus-within { border-color: var(--cc-qt-focus); }
 .cc-qt-compose-text {
     display: block;
     width: 100%;

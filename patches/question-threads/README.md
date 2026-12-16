@@ -182,21 +182,18 @@ research below:
   state is the number's colour (a soft fill), a reply not read yet is the dot
   and a bold title, the question shown is the row's background; a done
   question's title steps back. Up / Down / Home / End move through it.
-- Colours in one file, `question-threads-palette.css`, laid out as a
-  messenger does (Discord, Slack): the list and the view's head are the
-  darker column, the conversation a step lighter, the box a step above it.
-  Any theme gets the app's own tokens; a dark theme (the webview's
-  `vscode-dark` body class) gets Radix Colors' Slate Dark, whose step 2 is
-  the app's own background, so the list sits one step down and nothing is
-  black (a pure black, tried first, read as a hole: Material's dark theme
-  starts at #121212 for that reason). Colour is kept for what it says - a
-  state on its number (waiting amber, not sent blue, done green), a reply
-  not read (the dot), the actions and the person's own bubble (the clay) -
-  and everything else is the grey scale: a view that coloured its groups,
-  rows, head and Claude's bubbles too read as too much.
-- Messages as a messenger draws them: Claude's at the start side in a grey
-  bubble with a hairline, the person's at the end in the
-  app's clay; a side's messages in a row are one group (4px apart, 12
+- Colours in one file, `question-threads-palette.css`, and every one of
+  them is the Claude panel's own, measured off the live panel: the
+  conversation and the head on the panel's background (the editor's colour,
+  with patches/panel-background), the list on the side bar's, the person's
+  messages and Claude's drawn as theirs in the chat (patches/message-cards),
+  the box as the app's message box with its clay focus. So it follows any
+  theme. Colour beyond grey is kept for what it says: a state on its number
+  (waiting amber, not sent blue, done green), a reply not read (the dot) and
+  the actions (the clay). A palette of our own (Radix Slate) was tried
+  first and set aside: the view should look like the panel it opens over.
+- Messages as a messenger draws them: Claude's at the start side, the
+  person's at the end; a side's messages in a row are one group (4px apart, 12
   between groups); a short conversation sits by the box; an answer saved for
   Send all is drawn as a draft (dashed) until it goes; a new message eases
   in (180 ms, none under `prefers-reduced-motion`).
