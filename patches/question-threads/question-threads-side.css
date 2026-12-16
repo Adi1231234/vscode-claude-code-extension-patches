@@ -9,7 +9,8 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    border-left: 1px solid var(--app-widget-border);
+    border-left: 1px solid var(--cc-qt-line);
+    background: var(--cc-qt-side);
 }
 .cc-qt-list {
     flex: 1 1 auto;
@@ -63,6 +64,6 @@
     margin: var(--app-spacing-small) 0;
     overflow: hidden;
     color: transparent;
-    background: var(--app-widget-border);
+    background: var(--cc-qt-line);
 }
 .cc-qt[data-list="narrow"] .cc-qt-group:first-child { display: none; }
