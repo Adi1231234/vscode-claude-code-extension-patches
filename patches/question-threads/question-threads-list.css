@@ -71,10 +71,10 @@
     background: color-mix(in srgb, var(--cc-qt-tone) 22%, transparent);
 }
 /* Each state's colour, on its group, its rows and its number. */
-:is(.cc-qt-s-adi, .cc-qt-row-adi) { --cc-qt-tone: var(--app-warning-accent); }
-:is(.cc-qt-s-unsent, .cc-qt-row-unsent) { --cc-qt-tone: var(--app-link-foreground); }
-:is(.cc-qt-s-work, .cc-qt-row-work) { --cc-qt-tone: var(--app-claude-clay-button-orange); }
-:is(.cc-qt-s-done, .cc-qt-row-done) { --cc-qt-tone: var(--app-success-foreground); }
+.cc-qt-s-adi, .cc-qt-row-adi { --cc-qt-tone: var(--app-warning-accent); }
+.cc-qt-s-unsent, .cc-qt-row-unsent { --cc-qt-tone: var(--app-link-foreground); }
+.cc-qt-s-work, .cc-qt-row-work { --cc-qt-tone: var(--app-claude-clay-button-orange); }
+.cc-qt-s-done, .cc-qt-row-done { --cc-qt-tone: var(--app-success-foreground); }
 .cc-qt-dot {
     position: absolute;
     top: -3px;
