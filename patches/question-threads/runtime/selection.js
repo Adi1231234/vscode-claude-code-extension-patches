@@ -19,10 +19,16 @@ window.__ccQTSelection = window.__ccQTSelection || (function () {
         try { localStorage.setItem(LAST + S.get().sid, id); } catch (e) {}
     }
 
+    /* The first question the list shows, or with none shown the first of all. */
+    function first(s) {
+        var L = window.__ccQTList;
+        return L.order(s)[0] || L.order(s, true)[0] || null;
+    }
+
     /* The question to show in state s now. */
     function current(s) {
         var want = last(s);
-        var id = S.thread(want) ? want : S.thread(shown) ? shown : window.__ccQTList.order(s)[0] || null;
+        var id = S.thread(want) ? want : S.thread(shown) ? shown : first(s);
         var pending = want && want === shown && !S.thread(want);   // just opened, not listed yet
         if (id !== shown && !pending) { shown = id; read = false; }
         return id;

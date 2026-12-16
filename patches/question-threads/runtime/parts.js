@@ -3,6 +3,7 @@
    reply the person has not seen. */
 window.__ccQTParts = window.__ccQTParts || (function () {
     var LABEL = { adi: "Waiting for you", unsent: "Not sent yet", work: "Claude's turn", done: "Done" };
+    var STATES = ["adi", "unsent", "work", "done"];   // the list's order: waiting for the person first
     var SEEN = "cc-qt-seen:", DRAFT = "cc-qt-draft:";
 
     function el(tag, cls, text) {
@@ -87,5 +88,6 @@ window.__ccQTParts = window.__ccQTParts || (function () {
     }
 
     return { el: el, button: button, glyph: glyph, icon: icon, pill: pill,
-        time: time, when: when, day: day, draftKey: draftKey, draft: draft, unread: unread, markSeen: markSeen, LABEL: LABEL };
+        time: time, when: when, day: day, draftKey: draftKey, draft: draft, unread: unread, markSeen: markSeen,
+        LABEL: LABEL, STATES: STATES };
 })();

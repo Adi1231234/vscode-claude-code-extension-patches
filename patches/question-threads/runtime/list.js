@@ -3,14 +3,14 @@
    (in its state's colour, with a dot while Claude's reply there is unread),
    title, the newest word in it and when. A narrow panel shows the numbers
    only (question-threads.css). draw(box, state, current, open) rebuilds
-   it; a row's click is open(id). order(state) is the ids top to bottom,
-   empty(state) what the view says while there are none, keys(box) the
-   arrow keys in it.
+   it; a row's click is open(id). It shows the states the filter keeps
+   (filter.js), and says so when that leaves none. order(state, every) is
+   the ids top to bottom (every: those the filter hides too), empty(state)
+   what the view says while there are none, keys(box) the arrow keys in it.
    A row that had the focus has it again after the rebuild: Claude writing
    in any question must not throw a keyboard user back to the top. */
 window.__ccQTList = window.__ccQTList || (function () {
     var P = window.__ccQTParts, el = P.el;
-    var ORDER = ["adi", "unsent", "work", "done"];
 
     function preview(t) {
         var m = t.last;
@@ -56,7 +56,9 @@ window.__ccQTList = window.__ccQTList || (function () {
 
     function fill(box, s, current, open) {
         box.textContent = "";
-        groups(s).forEach(function (g) {
+        var shown = groups(s);
+        if (!shown.length && s.threads.length) box.appendChild(el("p", "cc-qt-list-none", "No questions in the states chosen above."));
+        shown.forEach(function (g) {
             var head = el("div", "cc-qt-group", P.LABEL[g.state]);
             head.appendChild(el("span", "cc-qt-group-n", String(g.list.length)));
             box.appendChild(head);
@@ -64,14 +66,14 @@ window.__ccQTList = window.__ccQTList || (function () {
         });
     }
 
-    function groups(s) {
-        return ORDER.map(function (state) {
+    function groups(s, every) {
+        return P.STATES.filter(function (state) { return every || window.__ccQTFilter.keeps(state); }).map(function (state) {
             return { state: state, list: s.threads.filter(function (t) { return t.state === state; }) };
         }).filter(function (g) { return g.list.length; });
     }
 
-    function order(s) {
-        return groups(s).reduce(function (ids, g) { return ids.concat(g.list.map(function (t) { return t.id; })); }, []);
+    function order(s, every) {
+        return groups(s, every).reduce(function (ids, g) { return ids.concat(g.list.map(function (t) { return t.id; })); }, []);
     }
 
     /* Up / Down move between the rows, Home / End to the first and last, as
