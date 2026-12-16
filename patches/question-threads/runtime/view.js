@@ -1,20 +1,22 @@
 /* The Questions view: it covers the whole panel while open, and the chat
    under it goes on as before - nothing of the app's is hidden or unmounted,
    only drawn over. The header button opens and closes it (toggle); its own
-   close button and Escape close it too, Escape first going from a question
-   back to the list. While Claude waits on the person in the chat under it
-   (a permission), a strip at its top says so, with a way back to the chat.
+   close button and Escape close it too, Escape first leaving a new question.
+   While Claude waits on the person in the chat under it (a permission), a
+   strip at its top says so, with a way back to the chat. "Send all" in its
+   head sends every answer saved and not sent yet.
 
-   Its panes: the list, one question (chat.js), a new question (ask.js). A
-   narrow panel shows one at a time, a wide one the list beside the other
-   (question-threads.css). Built on first open, kept after, redrawn on every
+   The list is always there, at the right side, as a sidebar the
+   person resizes or narrows to the numbers only (side.js); beside it one
+   question (chat.js) or a new question (ask.js). Which question, and
+   whether it counts as read, is selection.js. Built on first open, kept after, redrawn on every
    change while open. Every node is ours (__ccDom.own), so the shared
    observer never wakes for it. While it is open, the rest of the page is
    inert: covered, it must not take focus (Tab reached the chat's buttons
    under it) or be read out. */
 window.__ccQTView = window.__ccQTView || (function () {
-    var P = window.__ccQTParts, S = window.__ccQTState, el = P.el;
-    var root = null, listBox = null, chat = null, ask = null, sub = null, strip = null, opener = null;
+    var P = window.__ccQTParts, S = window.__ccQTState, Sel = window.__ccQTSelection, el = P.el;
+    var root = null, listBox = null, chat = null, ask = null, head = null, strip = null, opener = null, none = null, noneText = null;
     var sid = null;       // the conversation the panes were last drawn for
     var shielded = [];    // what open() made inert, given back by close()
 
@@ -29,37 +31,35 @@ window.__ccQTView = window.__ccQTView || (function () {
         }
     }
 
-    function counts(s) {
-        if (!s.threads.length) return "";
-        var open = s.threads.filter(function (t) { return t.state !== "done"; }).length;
-        var waiting = s.threads.filter(function (t) { return t.state === "adi"; }).length;
-        return open ? open + " open" + (waiting ? ", " + waiting + " waiting for you" : "") : "All answered";
-    }
-
     function pane(name) { root.setAttribute("data-pane", name); }
 
     function render() {
         if (!root || root.hidden) return;
-        var s = S.get(), id = chat.current(), name = root.getAttribute("data-pane");
+        var s = S.get();
         if (s.sid !== sid) { sid = s.sid; ask.reset(sid); }   // a new question's draft is per conversation
-        if (name === "chat" && !S.thread(id)) { chat.show(s, null); name = "list"; }
-        pane(name);
-        window.__ccQTList.draw(listBox, s, name === "chat" ? id : null, pick);
-        if (name === "chat") chat.show(s, id);
-        sub.textContent = counts(s);
+        var id = Sel.current(s);
+        chat.show(s, id, Sel.isRead(id));   // first: what it marks read, the list then shows so
+        window.__ccQTList.draw(listBox, s, id, pick);
+        root.setAttribute("data-empty", id ? "no" : "yes");
+        noneText.textContent = id ? "" : window.__ccQTList.empty(s);
+        head.update(s);
         strip.hidden = !s.asking;
     }
 
     function pick(id) {
-        chat.show(S.get(), id);
+        Sel.pick(id);
         pane("chat");
         render();
         chat.focus();
     }
 
+    /* The person acted in the question shown: its replies count as read. */
+    function engaged() {
+        if (Sel.engage()) render();
+    }
+
     function back() {
-        chat.show(S.get(), null);
-        pane("list");
+        pane("chat");
         render();
     }
 
@@ -70,22 +70,26 @@ window.__ccQTView = window.__ccQTView || (function () {
         ask.focus();
     }
 
+    /* Escape leaves a new question, else closes; Alt+Up / Alt+Down go to the
+       question above or below (nav.js), from wherever the focus is. */
     function onKey(ev) {
-        if (ev.key !== "Escape" || !root || root.hidden) return;
+        if (!root || root.hidden) return;
+        var by = ev.altKey && { ArrowUp: -1, ArrowDown: 1 }[ev.key];
+        if (ev.key !== "Escape" && !by) return;
         ev.preventDefault();
         ev.stopPropagation();
-        if (root.getAttribute("data-pane") !== "list") back(); else close();
+        if (by) { var to = window.__ccQTNav.step(S.get(), chat.current(), by); if (to) pick(to); }
+        else if (root.getAttribute("data-pane") === "new") back(); else close();
     }
 
-    function head() {
-        var h = el("div", "cc-qt-head"), glyph = el("span", "cc-qt-head-glyph"), names = el("div", "cc-qt-head-names");
-        glyph.innerHTML = window.__ccQTIcon();
-        names.appendChild(el("div", "cc-qt-head-title", "Questions"));
-        names.appendChild(sub = el("div", "cc-qt-head-sub"));
-        var x = P.button("cc-qt-close", "×", close);
-        x.setAttribute("aria-label", "Close questions");
-        [glyph, names, P.button("cc-qt-act cc-qt-new", "New question", newQuestion), x].forEach(function (c) { h.appendChild(c); });
-        return h;
+    /* No question to show: what the view says, and the way to ask one. */
+    function emptyState() {
+        var box = el("div", "cc-qt-none"), mark = el("div", "cc-qt-none-mark");
+        mark.innerHTML = window.__ccQTIcon();
+        noneText = el("p", "cc-qt-none-text");
+        [mark, noneText, P.glyph(P.button("cc-qt-ghost", null, newQuestion), "plus")].forEach(function (c) { box.appendChild(c); });
+        box.lastChild.appendChild(el("span", null, "New question"));
+        return box;
     }
 
     function build() {
@@ -95,15 +99,19 @@ window.__ccQTView = window.__ccQTView || (function () {
         root.setAttribute("aria-modal", "true");
         strip = el("div", "cc-qt-strip");
         strip.appendChild(el("span", null, "Claude is waiting for you in the chat."));
-        strip.appendChild(P.button("cc-qt-act", "Show the chat", close));
+        strip.appendChild(P.button("cc-qt-ghost", "Show the chat", close));
         var body = el("div", "cc-qt-body");
-        body.appendChild(listBox = el("div", "cc-qt-list"));
-        chat = window.__ccQTChat.make({ back: back });
+        listBox = el("nav", "cc-qt-list");
+        listBox.setAttribute("aria-label", "Questions list");
+        chat = window.__ccQTChat.make({ engaged: engaged, next: pick });
         ask = window.__ccQTAsk.make({ back: back, sent: pick });
-        body.appendChild(chat.el);
-        body.appendChild(ask.el);
-        [head(), strip, body].forEach(function (c) { root.appendChild(c); });
-        pane("list");
+        none = emptyState();
+        var side = window.__ccQTSide.make(body, listBox);
+        window.__ccQTList.keys(listBox);
+        [chat.el, ask.el, none, side.sash, side.side].forEach(function (c) { body.appendChild(c); });
+        head = window.__ccQTHead.make({ newQuestion: newQuestion, close: close, tools: [side.fold] });
+        [head.el, strip, body].forEach(function (c) { root.appendChild(c); });
+        pane("chat");
         if (window.__ccDom) window.__ccDom.own(root);
         document.addEventListener("keydown", onKey, true);
         document.body.appendChild(root);
@@ -116,8 +124,10 @@ window.__ccQTView = window.__ccQTView || (function () {
         if (!root) build();
         root.hidden = false;
         shield(true);
+        Sel.unchosen();   // shown again by itself, not chosen
+        pane("chat");
         render();
-        (root.querySelector(".cc-qt-row") || root.querySelector(".cc-qt-new")).focus();
+        (root.querySelector(".cc-qt-row-on") || root.querySelector(".cc-qt-new")).focus();
     }
 
     function close() {

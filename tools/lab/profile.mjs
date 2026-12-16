@@ -37,6 +37,11 @@ const EDITOR_SETTINGS = {
     'update.mode': 'none',
     'extensions.autoUpdate': false,
     'workbench.startupEditor': 'none',
+    /* The extension's second design, turned on by a server-side experiment,
+       loads newLook.css instead of index.css, so no stylesheet patch shows.
+       Users pin it off (README "Keep the extension's current look"); the lab
+       does the same, or it tests a panel nobody runs. */
+    'claudeCode.newLook': false,
 };
 
 const CLI_SETTINGS = { remoteControlAtStartup: false };

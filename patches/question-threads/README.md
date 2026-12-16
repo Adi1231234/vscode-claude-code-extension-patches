@@ -2,37 +2,54 @@
 
 **Type:** feature
 **Touches:** `webview/index.js`, `webview/index.css`, `extension.js`, plus a Claude Code mod copied beside them
-**Guard markers:** `/* QUESTIONS */` (panel), `/* QUESTIONSHOST */` (host), `/* QUESTIONSCSS */`, `/* QUESTIONSCHATCSS */`
-**Needs:** Claude Code **2.1.287** or later (mods); measured on **2.1.347**
+**Guard markers:** `/* QUESTIONS */` (panel), `/* QUESTIONSHOST */` (host), `/* QUESTIONSCSS */`, `/* QUESTIONSCHATCSS */`, `/* QUESTIONSBUTTONSCSS */`, `/* QUESTIONSLISTCSS */`, `/* QUESTIONSSIDECSS */`, `/* QUESTIONSCOMPOSECSS */`, `/* QUESTIONSNARROWCSS */`
+**Needs:** Claude Code **2.1.287** or later (mods); measured on **2.1.347-348**
 
 Open questions between Claude and the person, one thread per question, so that
 none gets lost in a long chat. A **Questions** button in the panel header (a speech
 bubble with a question mark, and the number of questions waiting for you)
-opens a view over the whole panel: the questions grouped by state, and each
-one as a conversation with a box to answer in. The chat under it goes on
-running; the button, the view's close button or Escape close it (Escape
-first goes from a question back to the list, and never reaches the app, where
-it would stop Claude). While the view is open the rest of the panel is
-`inert`: Tab stays in the view instead of reaching the chat's buttons under
-it.
+opens a view over the whole panel: the questions grouped by state in a list
+at its right side, and beside it one question as a conversation with a box
+to answer in. The list is always there, and you size it: drag the strip at
+its left edge, or use the keys on it, or the button at its top that shows
+only each question's number (in its state's colour, with the unread dot) and
+back. A panel too narrow for a wide list beside the question gets the
+numbers only by itself. See "Resizing the list" below. A question is always shown: the one you opened last (kept per
+conversation), else the first in the list, and while the view stays open it
+does not jump as the list re-sorts. Shown so is not read: Claude's replies
+there keep their dot until you pick the question or act in it (a click or
+the focus in its pane) - `runtime/selection.js`. The chat under the view
+goes on running; the button, the view's close button or Escape close it
+(Escape first leaves a new question, and never reaches the app, where it
+would stop Claude). While the view is open the rest of the panel is `inert`:
+Tab stays in the view instead of reaching the chat's buttons under it.
 
 - **Claude asks there.** The mod gives Claude three tools and a section of its
   system prompt that says when to use them: `QuestionAsk` (a title and the
   whole question), `QuestionReply` (in a thread; `done: true` closes it) and
   `QuestionList`. In the chat Claude writes one short line ("Question 3: ...").
-- **You answer there.** Enter sends, Shift+Enter is a new line. The answer goes
-  into the chat as an ordinary message, `[Question 3: <title>]` and your text,
-  through the session's own send: while Claude works it reaches Claude at its
-  next step, as anything typed then does. Claude answers back in the thread.
-- **You ask there too.** "New question" takes a title and the question; it goes
-  into the chat the same way, and Claude answers in its thread.
+- **You answer there, and send your answers together.** Enter (or Save) saves
+  the answer and keeps it back, "Not sent yet", so you can go through the
+  questions one by one; **Send all (n)** in the view's head sends every one
+  saved. **Send now** (Ctrl+Enter) sends that question's saved answers at
+  once, this one with them. Shift+Enter is a new line. Whatever goes at once
+  goes into the chat as ONE ordinary message - each question's text under its
+  own `[Question 3: <title>]` line, by number - through the session's own
+  send: while Claude works it reaches Claude at its next step, as anything
+  typed then does. Claude answers back in each thread. This is the original
+  "DocVoice chats" page's model: answer each, then one send.
+- **You ask there too.** "New question" takes a title and the question, saved
+  or sent the same way, and Claude answers in its thread.
 - **Messages are basic markdown:** paragraphs, `-` / `1.` lists, `#` headings,
   code blocks, `**bold**` and `` `code` `` (`runtime/markdown.js`, built as
   elements, never as HTML).
 - **While Claude waits on you in the chat** (a permission prompt, the store's
   `permissionRequests`), a strip at the top of the view says so, with a button
   back to the chat - the view covers that prompt.
-- **States:** waiting for you, not sent yet, Claude's turn, done. "Mark done"
+- **States:** waiting for you, not sent yet (saved, or on its way), Claude's
+  turn, done. A saved answer says "Not sent yet" under it, one on its way
+  "Sending". `QuestionList` does not show Claude an answer you saved and
+  have not sent: it is yours to send. "Mark done"
   and "Reopen" are yours too. A question with a reply you have not opened has
   a dot; panels share it (one localStorage).
 - A draft is kept per question, and for the new question, until it is sent -
@@ -62,7 +79,11 @@ stamped before its question would be dropped). An event file that does not
 parse is left out. A rename refused for a moment (an anti-virus scanning the
 new file) is tried again for about a second, by both writers.
 
-An answer is saved first, not yet told; once the send went through, a
+An answer (or a question of yours) is saved with `hold: true` and stays back
+until a `{ kind: "send", ids }` event names it - Send all, or Send now for
+one question; an open or a message without `hold` (written before it
+existed) goes at once, as it always did. Once released it is not yet told;
+once the send went through, a
 `{ kind: "told", ids }` event of its own says so, for the conversation the
 send was for. Until the host answers that the told is saved, the message is
 owed one (`runtime/owed.js`, in localStorage, which every panel shares and a
@@ -88,14 +109,18 @@ nothing more of the old one.
 - **Panel** (`runtime/`): `state.js` follows the session (`__ccSession`) and asks
   the host; `deliver.js` saves and sends what the person writes, `owed.js`
   sees each send's told saved; `view.js`
-  draws the frame and its panes, `list.js` the list, `chat.js` one question,
-  `ask.js` a new one, with `composer.js` (the box), `markdown.js` and
-  `parts.js` under them. Every node is ours (`__ccDom.own`), so the shared observer
+  draws the frame and its panes, `head.js` its head (Send all), `selection.js`
+  which question is shown and whether it counts as read, `list.js` the list,
+  `side.js` the list's column, with `sash.js` (the resizing strip) and
+  `list-width.js` (its width), `chat.js` one question (`chat-head.js` its
+  head, `bubble.js` its messages), `nav.js` the next and previous question,
+  `ask.js` a new one, with `composer.js` (the box), `markdown.js`,
+  `glyphs.js` (the small icons) and `parts.js` under them. Every node is ours (`__ccDom.own`), so the shared observer
   never wakes for it. The line to the host is `lib/js/ccHostLink.js`.
 - **Host** (`host/`, a host module: `patches/live-update` swaps it in place):
   `files.js` reads and writes, `watch.js` is one recursive `fs.watch` on the folder, so
   what the mod writes reaches the panel at once - a push, never a poll -
-  `bridge.js` answers `{ type: "ccQT", op: subscribe | leave | open | say | told | status }`
+  `bridge.js` answers `{ type: "ccQT", op: subscribe | leave | open | say | send | told | status }`
   and tells each panel which messages it sends (`senders.js`). Every write is
   answered to its panel by its id, after the list that has it: `saved`, or
   `failed` with why. A save waits for that answer, not for the list, so one
@@ -145,10 +170,78 @@ nothing more of the old one.
   Claude's tool answered with is then one too low until it lists them again.
 - Markdown is the basic set above; tables, links and images show as written.
 
+## How it looks, and why
+
+Measured off the live panel and kept to the app's own design line
+(`--app-*` tokens only, no shadow), then checked against polished
+references (shadcn/ui's Bubble, Vercel AI Elements' Message) and the
+research below:
+- One spacing scale, 2 / 4 / 8 / 12 / 16, and three type sizes, 13 / 12 /
+  11 - read back off the rendered view, not assumed.
+- The list keeps three signals apart, so one never stands for another: the
+  state is the number's colour (a soft fill), a reply not read yet is the dot
+  and a bold title, the question shown is the row's background; a done
+  question's title steps back. Up / Down / Home / End move through it.
+- Messages as a messenger draws them: Claude's at the start side on the
+  surface of the app's own message box, the person's at the end in a wash of
+  the app's clay; a side's messages in a row are one group (4px apart, 12
+  between groups); a short conversation sits by the box; an answer saved for
+  Send all is drawn as a draft (dashed) until it goes; a new message eases
+  in (180 ms, none under `prefers-reduced-motion`).
+- The box is the app's own: one frame, its row of hint and buttons inside,
+  the focus colour on the frame. A new question's box follows its title.
+- Each action is a glyph and a word (Send all, New question, Mark done), and
+  the view is a size container: below 480px the head keeps the glyphs (and
+  Send all its count), below 360px it drops its own glyph.
+- After Send all the head says "Sent n answers to Claude" for 2.5 s: the
+  button goes away, so that line is the sign the click worked.
+- An empty view says why it is empty and offers New question.
+- Answering several in a row: "Next waiting (n)" in a question's head goes to
+  the next question that waits for the person (hidden when none other does),
+  and Alt+Down / Alt+Up move to the next / previous question from anywhere
+  in the view (the button shows the keys; below 480px the keys go).
+- While it is Claude's turn, three dots and "Claude's turn" stand where its
+  answer will come (`role="status"`; the dots stay still under reduced
+  motion).
+- An answer started and not saved is kept per question, and its row says
+  "Draft:" with the text, so a question left half answered is not lost.
+- The messages carry a divider for each day: Today, Yesterday, then a date.
+
+Sources: NN/g and Laws of UX (proximity, recognition over recall); inbox
+patterns (saasui.design, "unread, selected and urgent states visually
+distinct"); chat bubbles (Visa design system, MUI X Chat, CometChat:
+alignment by sender, grouping, quiet timestamps); motion (web.dev, Smashing:
+short ease-out, respect reduced motion); WCAG 2.2 (contrast, a name for
+every icon button).
+
+## Resizing the list
+
+Built to the W3C window-splitter pattern and the editor's own sashes:
+- The strip is 4px over the list's border and takes no room. It lights up
+  after 300 ms of hover, at once while dragged or focused (the editor's
+  `workbench.sash.size` 4 and `workbench.sash.hoverDelay` 300, in its
+  `--vscode-sash-hoverBorder`). Its cursor says which way it can still go.
+- `role="separator"`, its value the list's width in pixels; Tab reaches it.
+  Left / Right move it 16px (64 with Shift), Home gives the numbers only, End
+  the widest, Enter the numbers only and back. A double-click gives 240 back.
+- Wide is 160-520px, and the question beside it always keeps 260px. A drag
+  below halfway to 160 snaps to the numbers only (48px); opening it again
+  gives the width it had before that drag.
+- WCAG 2.2 2.5.7 asks for a way without dragging that a single pointer can
+  use; the keys do not count. That is the button at the top of the list.
+- Kept in localStorage (`cc-qt-list`), so every panel and conversation share
+  it and a reload keeps it. The panel's own size is pushed by a
+  `ResizeObserver`; a drag works in rect pixels and turns them into the
+  body's (`__ccPlace.css`), so the zoom patch does not throw it off.
+
 ## Tests
 
-    node patches/question-threads/tests/mod.test.mjs    # the tools over an in-memory folder, a question of the person's included
-    node patches/question-threads/tests/host.test.js    # the host over a real folder: the watch, two panels, one sender
+    node patches/question-threads/tests/mod.test.mjs    # the tools over an in-memory folder, a question of the person's included, a held answer
+    node patches/question-threads/tests/host.test.js    # the host over a real folder: the watch, two panels, one sender, Send all
+    node patches/question-threads/tests/list-width.test.js  # the list's width: limits, the snap, the keys, no room, a reload
+
+In the lab, close the view before `lab.mjs prompt`: while it is open the
+rest of the panel is inert, and the prompt is silently not sent.
 
 Checked for real in `tools/lab` on 2.1.347 with real turns, and real key
 presses (CDP `Input`) where keys matter:
@@ -169,6 +262,19 @@ presses (CDP `Input`) where keys matter:
   and Claude's closing reply each landed as a file of their own, and the panel
   showed each within the watch's settle time. A Hebrew question with an
   English word showed right to left in the title, the list and the messages.
+- On 2.1.348 (2026-12-16): two answers saved in two questions waited as "Not
+  sent yet" with "Send all (2)" in the head; Send all handed both to Claude in
+  one chat message and Claude answered in each thread. Send now (Ctrl+Enter)
+  sent that question's two saved answers together. With no question opened
+  yet the first in the list was shown with its dot kept; the focus in its box
+  cleared the dot; saving moved the question to "Not sent yet" and the view
+  stayed on it. At a 350px panel the list was the numbers only, at the right.
+  Real mouse input (CDP `Input`) dragged the list from 240 to 390px; the
+  strip lit after 300 ms of hover, not at 100 ms; the keys, End and Home, the
+  double-click and the button each did as above; a drag to the edge snapped
+  to the numbers only and the button gave 240 back. With the view 400px wide
+  the list was the numbers only and the strip and button were gone; at 490 it
+  was 230 wide; back at 790 it was 240 again. A window reload kept the width.
 - 202 questions: the view opened in about 30 ms, a question in about 35 ms,
   and while closed it draws nothing. A light theme takes the app's colours
   (every colour is an `--app-*` token).

@@ -1,8 +1,11 @@
 /* QUESTIONSCSS */
 /* question-threads: the header button's count, and the Questions view's
-   frame and list (its conversation pane is question-threads-chat.css).
+   frame, head and empty state (its buttons are question-threads-buttons.css,
+   the list -list.css and -side.css, a question's conversation -chat.css,
+   the box -compose.css, a narrow panel -narrow.css).
    Colours and sizes are the app's own custom properties, never literals, so
-   it follows the theme; a border and no shadow, as the app's own surfaces. */
+   it follows the theme; a border and no shadow, as the app's own surfaces.
+   Spacing is the app's scale only: 4 / 8 / 12 / 16 (--app-spacing-*). */
 
 /* The wrapper sits in the header row like any other icon button; the count
    is out of flow, so it never changes the row's width (patches/header-fit). */
@@ -28,8 +31,11 @@
 }
 .cc-qt-count.cc-qt-count-none { display: none; }
 
-/* The view covers the whole panel; the chat under it keeps running. */
+/* The view covers the whole panel; the chat under it keeps running. Its
+   frame is laid out left to right (the list at the right side); every text
+   in it takes its own direction (dir="auto"). */
 .cc-qt {
+    direction: ltr;
     position: fixed;
     inset: 0;
     z-index: 1000;
@@ -44,25 +50,14 @@
     display: flex;
     align-items: center;
     gap: var(--app-spacing-medium);
-    padding: var(--app-spacing-medium) var(--app-spacing-large);
+    padding: var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-large);
     border-bottom: 1px solid var(--app-widget-border);
 }
 .cc-qt-head-glyph { color: var(--app-secondary-foreground); flex: none; }
 .cc-qt-head-names { flex: 1 1 auto; min-width: 0; }
 .cc-qt-head-title { font-weight: 600; }
-.cc-qt-head-sub { font-size: 11.5px; color: var(--app-secondary-foreground); }
+.cc-qt-head-sub { font-size: 11px; color: var(--app-secondary-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-qt-head-sub:empty { display: none; }
-.cc-qt-close, .cc-qt-back, .cc-qt-act, .cc-qt-send {
-    font: inherit;
-    color: var(--app-primary-foreground);
-    background: transparent;
-    border: 1px solid var(--app-widget-border);
-    border-radius: var(--corner-radius-medium);
-    cursor: pointer;
-}
-.cc-qt-new { flex: none; padding: 2px var(--app-spacing-medium); font-size: 12px; }
-.cc-qt-close { flex: none; width: 26px; height: 26px; padding: 0; border-color: transparent; font-size: 18px; line-height: 1; }
-.cc-qt-close:hover, .cc-qt-back:hover, .cc-qt-act:hover { background: var(--app-list-hover-background); }
 
 /* Claude waits on the person in the chat under the view (a permission). */
 .cc-qt-strip {
@@ -73,62 +68,40 @@
     gap: var(--app-spacing-small) var(--app-spacing-medium);
     padding: var(--app-spacing-small) var(--app-spacing-large);
     border-bottom: 1px solid var(--app-widget-border);
+    background: color-mix(in srgb, var(--app-warning-accent) 10%, transparent);
     color: var(--app-warning-accent);
     font-size: 12px;
 }
 .cc-qt-strip[hidden] { display: none; }
 
-/* The panes (view.js data-pane): the list, one question (chat), a new
-   question (new). One at a time; the list beside the other when wide. */
+/* The list is always there, at the right (question-threads-side.css);
+   beside it one question (view.js data-pane "chat"), a new question
+   ("new"), or while there is no question what the view says instead
+   (data-empty). */
 .cc-qt-body { flex: 1 1 auto; min-height: 0; display: flex; }
-.cc-qt-list { flex: 1 1 auto; min-width: 0; overflow-y: auto; padding: var(--app-spacing-small) var(--app-spacing-medium); }
-.cc-qt:not([data-pane="list"]) .cc-qt-list,
 .cc-qt:not([data-pane="chat"]) .cc-qt-talk,
-.cc-qt:not([data-pane="new"]) .cc-qt-ask { display: none; }
-@media (min-width: 640px) {
-    .cc-qt:not([data-pane="list"]) .cc-qt-list { display: block; }
-    .cc-qt-list { flex: 0 0 280px; border-inline-end: 1px solid var(--app-widget-border); }
-    .cc-qt[data-pane="list"] .cc-qt-list { flex: 1 1 auto; border-inline-end: 0; }
-    .cc-qt-back { display: none; }
-}
-
-.cc-qt-group {
-    padding: var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-small);
-    font-size: 11.7px;
-    font-weight: 600;
-    color: var(--app-secondary-foreground);
-}
-.cc-qt-row {
-    width: 100%;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 2px var(--app-spacing-medium);
+.cc-qt[data-empty="yes"] .cc-qt-talk,
+.cc-qt:not([data-pane="new"]) .cc-qt-ask,
+.cc-qt:not([data-pane="chat"]) .cc-qt-none,
+.cc-qt:not([data-empty="yes"]) .cc-qt-none { display: none; }
+.cc-qt-none {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    margin-bottom: var(--app-list-gap);
-    padding: 6px var(--app-spacing-medium);
-    font: inherit;
-    text-align: start;
-    color: inherit;
-    background: transparent;
-    border: 0;
-    border-radius: var(--app-list-border-radius);
-    cursor: pointer;
+    justify-content: center;
+    gap: var(--app-spacing-large);
+    padding: var(--app-spacing-xlarge);
+    text-align: center;
 }
-.cc-qt-row:hover { background: var(--app-list-hover-background); }
-.cc-qt-row.cc-qt-row-on { background: var(--app-list-active-background); color: var(--app-list-active-foreground); }
-.cc-qt-num {
-    grid-row: span 2;
-    min-width: 24px;
-    height: 24px;
+.cc-qt-none-mark {
     display: grid;
     place-items: center;
-    border: 1px solid var(--app-widget-border);
-    border-radius: var(--corner-radius-medium);
-    font-size: 11.5px;
-    font-variant-numeric: tabular-nums;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    color: var(--app-secondary-foreground);
+    background: var(--app-list-hover-background);
 }
-.cc-qt-row-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cc-qt-row-when { font-size: 11px; color: var(--app-secondary-foreground); display: flex; align-items: center; gap: 4px; }
-.cc-qt-row-prev { grid-column: 2 / 4; font-size: 12px; color: var(--app-secondary-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cc-qt-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--app-claude-clay-button-orange); }
-.cc-qt-empty { padding: var(--app-spacing-xlarge); color: var(--app-secondary-foreground); text-align: center; line-height: 1.5; }
+.cc-qt-none-text { max-width: 320px; margin: 0; line-height: 1.5; color: var(--app-secondary-foreground); }

@@ -6,7 +6,9 @@
  * is a file of its own, put in place through a ".cc-new" beside it; a reply
  * moves the question to the person, done: true closes it; the person's
  * answer, once told, makes it Claude's turn; a question the person opened
- * takes the next number and Claude answers in it; one writer's events are
+ * takes the next number and Claude answers in it; an answer held for "Send
+ * all" is not shown to Claude until a send event names it, and answers sent
+ * together are one message; one writer's events are
  * stamped after every event read, even within one millisecond or with the
  * clock set back; a rename refused for a moment is tried again; an event file that does not
  * parse is left out, while a read or a listing that fails fails the call and
@@ -93,6 +95,15 @@ adi({ id: 'o10', at: later(5000), kind: 'open', title: 'Skew', text: 'The clock 
 adi({ id: 't3', at: later(5001), kind: 'told', ids: ['o10'] })
 ok(/Written in question 4/.test((await run(io, 'QuestionReply', { question: 4, text: 'Yes.' })).result) && /4\. Skew .* - waits for the user/.test(await list()),
   'a reply written after the clock was set back still comes after the question it answers')
+
+adi({ id: 'h9', at: later(6000), kind: 'msg', thread: 'o9', text: 'a draft answer', hold: true })
+ok(!/a draft answer/.test(await list(3)) && /3\. Logs .* - the user wrote, not sent yet/.test(await list()),
+  'an answer saved and not sent yet is not shown to Claude: ' + await list(3))
+adi({ id: 's9', at: later(6001), kind: 'send', ids: ['h9'] })
+ok(/a draft answer/.test(await list(3)), 'once the user sends it, Claude sees it')
+const D = globalThis.__ccQTDerive
+ok(D.prompt([{ t: { n: 3, title: 'B' }, m: { text: 'x' } }, { t: { n: 1, title: 'A' }, m: { text: 'y' } }, { t: { n: 3, title: 'B' }, m: { text: 'z' } }]) ===
+  '[Question 1: A]\ny\n\n[Question 3: B]\nx\n\nz', 'answers sent together are one message, by question number')
 
 busy = 2
 ok(/Opened question 5/.test((await run(io, 'QuestionAsk', { title: 'Held', text: 'x' })).result) && busy === 0, 'a rename refused for a moment (a scan holding the new file) is tried again')

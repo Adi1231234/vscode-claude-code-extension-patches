@@ -1,8 +1,9 @@
-/* The view's small building blocks: an element, a button, a message's time,
-   a state's words, and which questions have a reply the person has not seen. */
+/* The view's small building blocks: an element, a button, a message's time
+   and day, a state's words, the drafts not saved, and which questions have a
+   reply the person has not seen. */
 window.__ccQTParts = window.__ccQTParts || (function () {
     var LABEL = { adi: "Waiting for you", unsent: "Not sent yet", work: "Claude's turn", done: "Done" };
-    var SEEN = "cc-qt-seen:";
+    var SEEN = "cc-qt-seen:", DRAFT = "cc-qt-draft:";
 
     function el(tag, cls, text) {
         var x = document.createElement(tag);
@@ -18,16 +19,53 @@ window.__ccQTParts = window.__ccQTParts || (function () {
         return b;
     }
 
+    /* A glyph of glyphs.js at the start of a button (or any element). */
+    function glyph(node, name) {
+        node.insertAdjacentHTML("afterbegin", window.__ccQTGlyph(name));
+        return node;
+    }
+
+    /* A button that is only a glyph: its name is its aria-label. */
+    function icon(cls, name, label, onClick) {
+        var b = glyph(button("cc-qt-icon " + cls, null, onClick), name);
+        b.setAttribute("aria-label", label);
+        return b;
+    }
+
     function pill(state) { return el("span", "cc-qt-pill cc-qt-s-" + state, LABEL[state] || state); }
 
     function two(n) { return (n < 10 ? "0" : "") + n; }
+
+    function time(at) {
+        var d = new Date(at);
+        return isNaN(d) ? "" : two(d.getHours()) + ":" + two(d.getMinutes());
+    }
 
     /* Today: the time; before: the day and month too. */
     function when(at) {
         var d = new Date(at);
         if (isNaN(d)) return "";
-        var t = two(d.getHours()) + ":" + two(d.getMinutes());
-        return d.toDateString() === new Date().toDateString() ? t : d.getDate() + "/" + (d.getMonth() + 1) + " " + t;
+        return d.toDateString() === new Date().toDateString() ? time(at) : d.getDate() + "/" + (d.getMonth() + 1) + " " + time(at);
+    }
+
+    /* The day a message was written, as a conversation's divider says it. */
+    function day(at) {
+        var d = new Date(at), y = new Date();
+        if (isNaN(d)) return "";
+        if (d.toDateString() === y.toDateString()) return "Today";
+        y.setDate(y.getDate() - 1);
+        if (d.toDateString() === y.toDateString()) return "Yesterday";
+        return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    }
+
+    /* What is typed and not saved in a box (composer.js), per conversation
+       and question ("new" for a new question's): kept so a restart keeps it,
+       and shown in the list. */
+    function draftKey(sid, name) { return sid && name != null ? DRAFT + sid + ":" + name : null; }
+
+    function draft(sid, name) {
+        var k = draftKey(sid, name);
+        try { return ((k && localStorage.getItem(k)) || "").trim(); } catch (e) { return ""; }
     }
 
     /* Claude's newest word in question t, by time; "" when it has none. */
@@ -48,5 +86,6 @@ window.__ccQTParts = window.__ccQTParts || (function () {
         try { if (at && localStorage.getItem(key(sid, t)) !== at) localStorage.setItem(key(sid, t), at); } catch (e) {}
     }
 
-    return { el: el, button: button, pill: pill, when: when, unread: unread, markSeen: markSeen, LABEL: LABEL };
+    return { el: el, button: button, glyph: glyph, icon: icon, pill: pill,
+        time: time, when: when, day: day, draftKey: draftKey, draft: draft, unread: unread, markSeen: markSeen, LABEL: LABEL };
 })();

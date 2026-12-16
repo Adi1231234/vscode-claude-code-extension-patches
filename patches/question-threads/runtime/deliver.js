@@ -1,8 +1,11 @@
 /* question-threads: what the person writes, saved and handed to Claude.
 
-   A question or a message is saved first (the host writes it as an event,
-   not yet told), then sent into the chat as an ordinary message from the
-   person, "[Question n: title]" and the text, through the session's own
+   A question or a message is saved held (the host writes it as an event,
+   hold: true, not yet told): it waits until the person sends it - "Send
+   all" sends every held one, "Send now" that question's (send/sendAll, one
+   send event). Then everything this panel is to send goes into the chat as
+   ONE ordinary message from the person, each question's text under its
+   "[Question n: title]" line (derive.js prompt), through the session's own
    send - the one the app's message box and the prompt queue use. Sent while
    Claude works, it reaches Claude at its next step, as a message typed then
    does. It never cancels a question of Claude's waiting in the chat
@@ -28,29 +31,35 @@ window.__ccQTDeliver = window.__ccQTDeliver || (function () {
         return s && typeof s.send === "function" && s.connection && s.connection.value ? s : null;
     }
 
-    async function hand(t, m) {
+    /* items: [{ t, m }], handed to Claude in one chat message. */
+    async function hand(items) {
         var s = session(), sid = S.get().sid;
-        if (!s || tried.has(m.id) || O.has(m.id)) return;
-        tried.add(m.id);
+        items = items.filter(function (x) { return !tried.has(x.m.id) && !O.has(x.m.id); });
+        if (!s || !items.length) return;
+        items.forEach(function (x) { tried.add(x.m.id); });
         try {
-            await s.send(D.prompt(t, m), [], false, undefined, { cancelParkedDialogs: false });
+            await s.send(D.prompt(items), [], false, undefined, { cancelParkedDialogs: false });
             problem = "";
-            O.owe(m.id, sid);
+            items.forEach(function (x) { O.owe(x.m.id, sid); });
         } catch (e) {
-            tried.delete(m.id);
+            items.forEach(function (x) { tried.delete(x.m.id); });
             problem = "Not sent to Claude: " + (e && e.message || e);
         }
     }
 
-    /* Every message of the person's this panel is to send now. */
+    /* The person's messages in state that pass test, as [{ t, m }]. */
+    function theirs(state, test) {
+        var out = [];
+        state.threads.forEach(function (t) {
+            t.messages.forEach(function (m) { if (m.from === "adi" && !m.told && test(m, t)) out.push({ t: t, m: m }); });
+        });
+        return out;
+    }
+
+    /* Everything this panel is to send now (host/senders.js), together. */
     function pending(state) {
         var mine = state.toSend;
-        if (!mine || !mine.length) return;
-        state.threads.forEach(function (t) {
-            t.messages.forEach(function (m) {
-                if (m.from === "adi" && !m.told && mine.indexOf(m.id) >= 0) hand(t, m);
-            });
-        });
+        if (mine && mine.length) hand(theirs(state, function (m) { return !m.held && mine.indexOf(m.id) >= 0; }));
     }
 
     function settle(id, error) {
@@ -72,9 +81,32 @@ window.__ccQTDeliver = window.__ccQTDeliver || (function () {
 
     function filled(v) { return String(v || "").trim(); }
 
-    function say(thread, text) { return save({ op: "say", thread: thread, text: filled(text) }); }
+    /* Sends the held messages with these ids. */
+    function release(ids) {
+        return ids.length ? save({ op: "send", ids: ids }) : Promise.resolve(null);
+    }
 
-    function open(title, text) { return save({ op: "open", title: filled(title), text: filled(text) }); }
+    function heldIds(test) {
+        return theirs(S.get(), function (m, t) { return m.held && test(t); }).map(function (x) { return x.m.id; });
+    }
+
+    /* Every held message, of every question. */
+    function sendAll() { return release(heldIds(function () { return true; })); }
+
+    /* Every held message of question thread, with saved (an id just saved,
+       which the list may not have yet). */
+    function sendQuestion(thread, saved) {
+        var ids = heldIds(function (t) { return t.id === thread; });
+        if (saved && ids.indexOf(saved) < 0) ids.push(saved);
+        return release(ids);
+    }
+
+    /* A message or a question of the person's, saved held; resolve with its id. */
+    function say(thread, text) { return save({ op: "say", thread: thread, text: filled(text), hold: true }); }
+
+    function open(title, text) { return save({ op: "open", title: filled(title), text: filled(text), hold: true }); }
+
+    function held() { return heldIds(function () { return true; }).length; }
 
     function status(thread, value) { return save({ op: "status", thread: thread, status: value }); }
 
@@ -82,5 +114,5 @@ window.__ccQTDeliver = window.__ccQTDeliver || (function () {
     S.onResult(function (id, error) { settle(id, error && "Not saved: " + error.replace(/^not saved: /, "")); });
     if (window.__ccSession) window.__ccSession.on("connection", function () { pending(S.get()); });
 
-    return { say: say, open: open, status: status, problem: function () { return problem; } };
+    return { say: say, open: open, status: status, sendAll: sendAll, sendQuestion: sendQuestion, held: held, problem: function () { return problem; } };
 })();

@@ -19,9 +19,10 @@ export const GUIDE = {
       'it and your recommendation. In the chat, refer to it in one short line ("Question 3: <title>") instead of ' +
       'writing the question again - also where your reply style asks you to list decisions in the chat. ' +
       'Prefer QuestionAsk to a question in plain text. Go on with whatever does not depend on the answer.',
-    'A user message that starts with "[Question N: <title>]" is the user writing in thread N: an answer to your ' +
-      'question, or a question they opened there themselves. Answer them in that thread with QuestionReply, and ' +
-      'pass done: true once the question is settled. Work that follows from it happens in the chat as usual.',
+    'A user message made of "[Question N: <title>]" lines, each with text under it, is the user writing in those ' +
+      'threads: often several answers sent together. The text under each line is for thread N: an answer to your ' +
+      'question, or a question they opened there themselves. Answer each in its own thread with QuestionReply, and ' +
+      'pass done: true once a question is settled. Work that follows from them happens in the chat as usual.',
     'Before asking something again, look at QuestionList: it may be asked, or answered, already.',
   ].join('\n\n'),
 }

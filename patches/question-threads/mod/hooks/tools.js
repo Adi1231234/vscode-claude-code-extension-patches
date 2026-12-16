@@ -81,8 +81,9 @@ function line(t) {
   return `${t.n}. ${t.title}${by} - ${STATE[t.state] || t.state}${who ? `, last word: ${who}` : ''}`
 }
 
+// An answer the user saved and has not sent yet is theirs to send: not shown.
 function thread(t) {
-  const rows = t.messages.map((m) => m.from === 'sys'
+  const rows = t.messages.filter((m) => !m.held).map((m) => m.from === 'sys'
     ? `(${m.by === 'adi' ? 'the user' : 'you'} marked it ${m.status === 'done' ? 'done' : 'open'})`
     : `${m.from === 'adi' ? 'User' : 'You'}: ${m.text}`)
   return [`Question ${t.n}: ${t.title} (${STATE[t.state] || t.state})`, ...rows].join('\n\n')

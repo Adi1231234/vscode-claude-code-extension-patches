@@ -38,7 +38,7 @@ globalThis.__ccQTSenders = (function () {
         var send = new Map(), now = Date.now(), due = 0;
         threads.forEach(function (t) {
             t.messages.forEach(function (m) {
-                if (m.from !== "adi") return;
+                if (m.from !== "adi" || m.held) return;   // held: kept back until the person sends it
                 if (m.told) { owners.delete(m.id); return; }
                 var o = owners.get(m.id);
                 if (!o || shown.indexOf(o.webview) < 0) o = give(m.id, (o && fresh(shown, o)) || shown[0], o && o.had);

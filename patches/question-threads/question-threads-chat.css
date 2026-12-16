@@ -1,9 +1,10 @@
 /* QUESTIONSCHATCSS */
-/* question-threads: the panes beside the list - one question's
-   conversation (chat.js) and a new question (ask.js): their head, the
-   bubbles and their markdown, and the box to write in. Claude's bubbles sit
-   at the start side, the person's at the end (the left in a right-to-left
-   panel, as a messenger draws them). */
+/* question-threads: one question's conversation beside the list (chat.js,
+   bubble.js): its head, the bubbles and their markdown. Claude's bubbles sit
+   at the start side, the person's at the end, as a messenger draws them;
+   Claude's take the surface of the app's own message box, the person's a
+   warm wash of the app's clay, the colour of their own buttons here. A
+   short conversation sits at the bottom, by the box, as in a messenger. */
 .cc-qt-chat { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .cc-qt-chat-head {
     display: flex;
@@ -13,21 +14,26 @@
     padding: var(--app-spacing-medium) var(--app-spacing-large);
     border-bottom: 1px solid var(--app-widget-border);
 }
-.cc-qt-back, .cc-qt-act { padding: 2px var(--app-spacing-medium); font-size: 12px; }
-.cc-qt-chat-title { flex: 1 1 160px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.cc-qt-chat-tools { display: flex; align-items: center; gap: var(--app-spacing-medium); }
+.cc-qt-chat-title { flex: 1 1 160px; min-width: 0; display: flex; align-items: center; gap: var(--app-spacing-medium); font-weight: 600; }
+.cc-qt-chat-title .cc-qt-num { grid-row: auto; }
+.cc-qt-chat-name { min-width: 0; overflow-wrap: anywhere; }
+.cc-qt-chat-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--app-spacing-small) var(--app-spacing-medium); }
 
+/* The state, as a word with a dot of its colour. */
 .cc-qt-pill {
-    font-size: 11px;
-    padding: 1px var(--app-spacing-medium);
+    --cc-qt-tone: var(--app-secondary-foreground);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-spacing-small);
+    height: 20px;
+    padding: 0 var(--app-spacing-medium);
     border-radius: 999px;
-    border: 1px solid var(--app-widget-border);
-    color: var(--app-secondary-foreground);
+    font-size: 11px;
     white-space: nowrap;
+    color: var(--cc-qt-tone);
+    background: color-mix(in srgb, var(--cc-qt-tone) 14%, transparent);
 }
-.cc-qt-pill.cc-qt-s-adi { color: var(--app-warning-accent); border-color: currentColor; }
-.cc-qt-pill.cc-qt-s-unsent { color: var(--app-error-foreground); border-color: currentColor; }
-.cc-qt-pill.cc-qt-s-done { color: var(--app-success-foreground); border-color: currentColor; }
+.cc-qt-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
 .cc-qt-scroll {
     flex: 1 1 auto;
@@ -35,21 +41,80 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: var(--app-spacing-medium);
-    padding: var(--app-spacing-large);
-    background: var(--app-secondary-background);
+    gap: var(--app-spacing-large);
+    padding: var(--app-spacing-xlarge) var(--app-spacing-large);
 }
+.cc-qt-talk .cc-qt-scroll > :first-child { margin-top: auto; }
 .cc-qt-msg {
     max-width: min(85%, 640px);
     padding: var(--app-spacing-medium) var(--app-spacing-large) var(--app-spacing-small);
     border-radius: var(--corner-radius-large);
-    border: 1px solid var(--app-widget-border);
-    background: var(--app-primary-background);
     line-height: 1.5;
 }
-.cc-qt-msg-claude { align-self: flex-start; }
-.cc-qt-msg-adi { align-self: flex-end; background: var(--app-list-active-background); }
+.cc-qt-msg-claude { align-self: flex-start; background: var(--app-menu-background); border-bottom-left-radius: 2px; }
+.cc-qt-msg-adi {
+    align-self: flex-end;
+    background: color-mix(in srgb, var(--app-claude-clay-button-orange) 22%, var(--app-menu-background));
+    color: var(--app-list-active-foreground);
+    border-bottom-right-radius: 2px;
+}
+/* One side's messages in a row are one group: 4px apart, not 12. */
+.cc-qt-msg-more { margin-top: calc(var(--app-spacing-small) - var(--app-spacing-large)); }
 .cc-qt-msg-text { overflow-wrap: anywhere; }
+.cc-qt-msg-when {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--app-spacing-small);
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--app-secondary-foreground);
+    font-variant-numeric: tabular-nums;
+}
+.cc-qt-msg-when svg { width: 12px; height: 12px; }
+/* Saved for Send all and not sent: drawn as a draft, dashed. */
+.cc-qt-msg-adi.cc-qt-msg-draft {
+    background: color-mix(in srgb, var(--app-claude-clay-button-orange) 8%, transparent);
+    outline: 1px dashed color-mix(in srgb, var(--app-claude-clay-button-orange) 60%, transparent);
+    outline-offset: -1px;
+}
+.cc-qt-msg-in { animation: cc-qt-in .18s ease-out; }
+@keyframes cc-qt-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .cc-qt-msg-in { animation: none; } }
+
+/* Claude's turn: three dots where its answer will come, breathing in turn
+   (still under prefers-reduced-motion), and the words. */
+.cc-qt-turn { display: flex; align-items: center; gap: var(--app-spacing-small); color: var(--app-secondary-foreground); font-size: 12px; }
+.cc-qt-turn-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .4; }
+.cc-qt-turn-dot:nth-child(2) { animation-delay: .2s; }
+.cc-qt-turn-dot:nth-child(3) { animation-delay: .4s; }
+.cc-qt-turn-text { margin-left: var(--app-spacing-small); }
+@media (prefers-reduced-motion: no-preference) {
+    .cc-qt-turn-dot { animation: cc-qt-breathe 1.2s ease-in-out infinite; }
+}
+@keyframes cc-qt-breathe { 50% { opacity: 1; } }
+
+/* Each day's messages under its name, in a pill on the line. */
+.cc-qt-day {
+    align-self: center;
+    padding: 2px var(--app-spacing-medium);
+    border-radius: 999px;
+    font-size: 11px;
+    color: var(--app-secondary-foreground);
+    background: var(--app-list-hover-background);
+}
+
+/* A change of state, between the messages. */
+.cc-qt-sys {
+    display: flex;
+    align-items: center;
+    gap: var(--app-spacing-medium);
+    font-size: 11px;
+    color: var(--app-secondary-foreground);
+}
+.cc-qt-sys::before, .cc-qt-sys::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--app-widget-border); }
+.cc-qt-sys svg { width: 12px; height: 12px; flex: none; }
+
 /* The little markdown of runtime/markdown.js. */
 .cc-qt-md-p, .cc-qt-md-l, .cc-qt-md-pre { margin: 0 0 var(--app-spacing-medium); }
 .cc-qt-md-p:last-child, .cc-qt-md-l:last-child, .cc-qt-md-pre:last-child, .cc-qt-md-h:last-child { margin-bottom: 0; }
@@ -63,35 +128,3 @@
 }
 .cc-qt-md-code { padding: 0 3px; }
 .cc-qt-md-pre { padding: var(--app-spacing-medium); white-space: pre-wrap; direction: ltr; text-align: left; }
-.cc-qt-msg-when { margin-top: 2px; font-size: 10.5px; color: var(--app-secondary-foreground); text-align: end; }
-.cc-qt-sys { align-self: center; font-size: 11px; color: var(--app-secondary-foreground); }
-
-.cc-qt-note { padding: 0 var(--app-spacing-large); font-size: 11.5px; color: var(--app-error-foreground); }
-.cc-qt-note:empty { display: none; }
-.cc-qt-compose {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--app-spacing-medium);
-    padding: var(--app-spacing-medium) var(--app-spacing-large) var(--app-spacing-large);
-}
-.cc-qt-input {
-    flex: 1 1 auto;
-    min-width: 0;
-    resize: none;
-    padding: 6px var(--app-spacing-medium);
-    font: inherit;
-    line-height: 1.4;
-    color: var(--app-primary-foreground);
-    background: var(--app-input-background);
-    border: 1px solid var(--app-widget-border);
-    border-radius: var(--corner-radius-medium);
-}
-.cc-qt-input:focus { outline: 1px solid var(--app-accent-color); outline-offset: -1px; }
-.cc-qt-send { flex: none; padding: 6px var(--app-spacing-large); background: var(--app-claude-clay-button-orange); border-color: transparent; color: var(--app-primary-background); font-weight: 600; }
-.cc-qt-send:hover { background: var(--app-accent-color); }
-
-/* A new question of the person's (runtime/ask.js). */
-.cc-qt-ask-body { gap: var(--app-spacing-small); }
-.cc-qt-ask-label { font-size: 12px; font-weight: 600; }
-.cc-qt-ask-title { flex: none; }
-.cc-qt-ask-hint { font-size: 11.5px; color: var(--app-secondary-foreground); }
