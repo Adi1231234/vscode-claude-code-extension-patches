@@ -3,10 +3,10 @@
  * a folder of its own. */
 const { execFileSync } = require('child_process');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
+const { tempDir } = require('../../../tools/temp-dir.cjs');
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-host-'));
+const root = tempDir('cf-host-');
 process.env.USERPROFILE = path.join(root, 'home');
 process.env.LOCALAPPDATA = path.join(root, 'local');
 process.env.TEMP = process.env.TMP = path.join(root, 'temp');
@@ -90,7 +90,6 @@ async function run(tests) {
     }
   }
   clearTimeout(alive);
-  try { fs.rmSync(root, { recursive: true, force: true }); } catch (e) {}
   console.log(failed ? failed + ' failed' : 'all passed');
   process.exit(failed ? 1 : 0);
 }

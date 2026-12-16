@@ -14,13 +14,14 @@
  * question the person opens is theirs; a write asked twice changes nothing;
  * a failed write names itself; the host never writes the mod's files; a
  * session id that is not one is refused. */
-const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm');
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const { tempDir } = require('../../../tools/temp-dir.cjs');
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log('  FAIL: ' + m)); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ccqt-'));
+const base = tempDir('ccqt-');
 process.env.LOCALAPPDATA = base;
 const root = path.join(__dirname, '..');
 const order = JSON.parse(fs.readFileSync(path.join(root, 'host', 'load-order.json'), 'utf8'));
@@ -140,7 +141,6 @@ function modWrites(e) {
 
     globalThis.__ccQTWatch.dispose();
     globalThis.__ccQT.dispose();
-    fs.rmSync(base, { recursive: true, force: true });
     console.log(pass + ' passed' + (fail ? ', ' + fail + ' failed' : ''));
     process.exitCode = fail ? 1 : 0;
 })();

@@ -17,7 +17,10 @@ Needs Chrome (`CHROME_PATH` to point elsewhere) and Windows PowerShell for
 `apply.ps1`. Nothing outside a temp folder is touched. Of the published VSIX
 only the files a panel loads are fetched (`vsix.mjs`: ~4 MB of 120 MB, the
 rest is the CLI binary) and kept in `CC_PERF_CACHE` (default
-`%TEMP%\cc-perf\cache`).
+`%TEMP%\cc-perf\cache`). The patched copy and Chrome's profile are removed when
+the run ends (`tools/temp-dir.cjs`); a profile Chrome's crash handler still
+holds then (it outlives the browser for a few seconds) is removed by the next
+run, from `%TEMP%\cc-perf\chrome`.
 
 ## What runs
 

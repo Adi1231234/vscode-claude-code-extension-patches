@@ -148,6 +148,12 @@ in place. Read this before changing anything so the structure stays clean.
     the way `install.ps1` does, never `-File` (under `-File` the lib/ functions are
     global and a closure bug that broke seven patches for users passes). The lab,
     its self-test and the perf check all go through it.
+  - `tools/temp-dir.cjs` - **the one way a test or tool makes a folder in
+    %TEMP%**: `tempDir(prefix)` is removed when the process ends, however it
+    ends (`removeTemp(dir)` for sooner). Hand-made ones were left behind: the
+    perf check left a 25 MB copy of the extension on every run.
+    `tools/check-temp-dirs.mjs` (on every pull request) fails on any other
+    `mkdtemp`.
 
 ## The `$Ctx` contract
 

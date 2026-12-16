@@ -7,10 +7,10 @@
  *   node patches/worktree-resume-origin/tests/origin.test.js
  */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
+const { tempDir } = require('../../../tools/temp-dir.cjs');
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-resume-origin-'));
+const tmp = tempDir('cc-resume-origin-');
 process.env.CLAUDE_CONFIG_DIR = path.join(tmp, 'config');
 const repo = path.join(tmp, 'repo');
 const wt = path.join(repo, '.claude', 'worktrees', 'feature');
@@ -93,7 +93,6 @@ const ok = (c, m) => { c ? pass++ : (fail++, console.log('  FAIL: ' + m)); };
        'bad input must come back unchanged');
     ok(logged.some((t) => t.includes('entered ' + wt + ' itself')), 'the decision must be logged');
 
-    fs.rmSync(tmp, { recursive: true, force: true });
     console.log((fail ? 'FAILED' : 'ok') + ' - ' + pass + ' passed, ' + fail + ' failed');
     process.exit(fail ? 1 : 0);
 })();

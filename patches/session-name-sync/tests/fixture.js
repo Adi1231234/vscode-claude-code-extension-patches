@@ -3,10 +3,10 @@
  * shaped like the CLI's into, and a fake channel whose query records the
  * renames it is asked for. */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
+const { tempDir } = require('../../../tools/temp-dir.cjs');
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-session-name-'));
+const tmp = tempDir('cc-session-name-');
 process.env.CLAUDE_CONFIG_DIR = path.join(tmp, 'config');
 
 const lib = (f) => path.resolve(__dirname, '..', '..', '..', 'lib', 'js', f);
@@ -47,6 +47,4 @@ function arrive(ch, sid) {
     return p;
 }
 
-const cleanup = () => fs.rmSync(tmp, { recursive: true, force: true });
-
-module.exports = { arrived, host, logged, line, title, chatter, transcript, sizeOf, channel, arrive, cleanup };
+module.exports = { arrived, host, logged, line, title, chatter, transcript, sizeOf, channel, arrive };

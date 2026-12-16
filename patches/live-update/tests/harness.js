@@ -1,8 +1,8 @@
 /* The host half of live-update, loaded with vscode stubbed against a made-up
  * extension folder, on a clock the tests move by hand. */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
+const { tempDir } = require('../../../tools/temp-dir.cjs');
 
 const HOST = path.join(__dirname, '..', 'host');
 const LIB = path.join(__dirname, '..', '..', '..', 'lib', 'js');
@@ -10,7 +10,7 @@ const TICK = '`';
 const RESTART = 'workbench.action.restartExtensionHost';
 
 /* Where remote.js notes a chat's Remote Control, away from the real one. */
-process.env.LOCALAPPDATA = fs.mkdtempSync(path.join(os.tmpdir(), 'live-app-'));
+process.env.LOCALAPPDATA = tempDir('live-app-');
 const MARKS = path.join(process.env.LOCALAPPDATA, 'claude-code-patches', 'live-update', 'remote-control');
 
 /* setTimeout / clearTimeout that only move when the test says so. */
@@ -74,7 +74,7 @@ function fresh(host = 'var a=1;', run = script('/* A */1')) {
   Object.keys(globalThis).filter((k) => k.startsWith('__cc')).forEach((k) => delete globalThis[k]);
   Object.assign(vs, { logs: [], shown: [], ran: [], debugEnd: null, pick: null, veto: false });
   vs.debug.activeDebugSession = undefined;
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'live-'));
+  const dir = tempDir('live-');
   fs.mkdirSync(path.join(dir, 'webview'));
   fs.mkdirSync(path.join(dir, 'cc-host'));
   write(dir, host, run);

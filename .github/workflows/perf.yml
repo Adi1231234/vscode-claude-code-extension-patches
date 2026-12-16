@@ -39,6 +39,9 @@ jobs:
       - name: Static rules (no timers, one observer, exact classes)
         run: node tools/check-webview-runtime.mjs
 
+      - name: Temp folders (every one removed when its process ends)
+        run: node tools/check-temp-dirs.mjs
+
       - name: File writes (a brief lock waited out, each bundle written once)
         run: powershell -NoProfile -ExecutionPolicy Bypass -File lib/tests/run.ps1
 

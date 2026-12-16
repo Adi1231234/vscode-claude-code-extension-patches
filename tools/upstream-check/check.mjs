@@ -37,7 +37,7 @@ const broken = [];
 for (const version of versions) {
   const label = form ? `${version} (${form})` : version;
   try {
-    await prepareExtension({ repo, version, reshape, log });
+    (await prepareExtension({ repo, version, reshape, log })).remove();
     log(`${label}: every patch applied`);
   } catch (e) {
     log(String(e.message));

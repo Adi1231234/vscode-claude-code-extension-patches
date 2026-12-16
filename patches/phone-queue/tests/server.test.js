@@ -10,12 +10,13 @@
  * with no claim needed first (a new conversation's first /queue); a CLI from
  * before the patch, a closed panel and a silent one are answers, not hangs; and
  * nothing but a POST to the keyed path is served. */
-const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), http = require('http');
+const fs = require('fs'), path = require('path'), vm = require('vm'), http = require('http');
+const { tempDir } = require('../../../tools/temp-dir.cjs');
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log('  FAIL: ' + m)); };
 
-const extDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccphone-'));
+const extDir = tempDir('ccphone-');
 const host = (name) => fs.readFileSync(path.join(__dirname, '..', 'host', name), 'utf8');
 const src = [host('listen.js'), host('panels.js'), host('server.js')].join(String.fromCharCode(10))
   .replace('var REPLY_MS = 5000;', 'var REPLY_MS = 300;');

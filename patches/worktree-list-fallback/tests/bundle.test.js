@@ -9,11 +9,11 @@
  * also proves the unpatched bundle fails (expect 1 on extension.js.pristine).
  */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const util = require('util');
 const cp = require('child_process');
 const Module = require('module');
+const { tempDir } = require('../../../tools/temp-dir.cjs');
 
 const [bundle, repo = process.cwd()] = process.argv.slice(2);
 const real = fs.readFileSync(bundle, 'utf8');
@@ -37,7 +37,7 @@ Module._load = function (request, ...rest) {
     return request === 'vscode' ? Object.create(anything()) : load.call(this, request, ...rest);
 };
 
-const copy = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cc-wtlist-bundle-')), 'extension.cjs');
+const copy = path.join(tempDir('cc-wtlist-bundle-'), 'extension.cjs');
 
 const git = cp.execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: repo, encoding: 'utf8' })
     .split('\n').filter((l) => l.startsWith('worktree ')).map((l) => l.slice(9));
@@ -91,6 +91,5 @@ function initsOf(t, fn) {
         console.log((same ? 'ok  ' : 'FAIL') + ' ' + names[i] + ': ' + got.length + ' of ' + git.length + ' worktrees with git timed out');
         if (logged) console.log('     log: ' + logged);
     }
-    fs.rmSync(path.dirname(copy), { recursive: true, force: true });
     process.exit(fail ? 1 : 0);
 })();
