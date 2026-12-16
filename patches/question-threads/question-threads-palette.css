@@ -1,46 +1,36 @@
 /* QUESTIONSPALETTECSS */
 /* question-threads: the view's colours, in one place. Every other sheet of
-   the view names only these.
+   the view names only these, and these name only the app's own: the view
+   wears the Claude panel's colours, measured off the live panel, so it
+   follows any theme.
 
-   Surfaces as a messenger lays them out (Discord, Slack): the list and the
-   view's head are the darker column, the conversation a step lighter, the
-   box a step above that. Colour is kept for what it says: a question's
-   state (its number), a reply not read (the dot), the actions (the app's
-   clay) and the person's own bubble (a muted clay); the rest is the grey
-   scale, Claude's bubbles too.
-
-   Any theme: the app's own tokens. A dark theme (the webview's body class
-   vscode-dark) gets Radix Colors' Slate Dark scale - a grey with a trace of
-   blue, made for app interfaces, each step with a role: 1 the app's
-   background, 2 a subtle one, 3 a control, 4 its hover, 6 a quiet border,
-   11 quiet text, 12 text. The app's own background (#191a1b) is Slate 2
-   (#18191b) give or take one, so the conversation stays the panel's colour
-   and the list goes one step down, not to black: dark themes keep away from
-   pure black (Material's dark theme starts at #121212), which flattens depth
-   and glares under light text. */
+   - The conversation and the head: the panel's own background. With
+     patches/panel-background every panel is on the editor's colour,
+     --app-secondary-background (the app's root carries it as
+     --app-root-background, which the view, appended to the body, does not
+     inherit).
+   - The list: the side bar's colour, --app-primary-background, so the column
+     reads apart from the conversation with no colour of ours.
+   - The person's messages: as their message in the chat (a plain
+     --app-menu-background block, patches/message-cards rows.css).
+   - Claude's: as Claude's replies in the chat (a 6% wash of the text colour
+     with a hairline, patches/message-cards cards.css).
+   - The box: the app's message box (--app-input-secondary-background, its
+     border, the clay focus).
+   Colour beyond grey stays where it says something: a question's state on
+   its number, a reply not read (the dot), the actions (the clay). */
 .cc-qt {
+    --cc-qt-chat: var(--app-secondary-background);
     --cc-qt-side: var(--app-primary-background);
-    --cc-qt-chat: var(--app-primary-background);
-    --cc-qt-raised: var(--app-menu-background);
+    --cc-qt-raised: var(--app-input-secondary-background);
     --cc-qt-hover: var(--app-list-hover-background);
     --cc-qt-active: var(--app-list-active-background);
     --cc-qt-line: var(--app-widget-border);
     --cc-qt-quiet: var(--app-secondary-foreground);
     --cc-qt-text: var(--app-primary-foreground);
-    --cc-qt-claude: var(--cc-qt-raised);
-    --cc-qt-claude-edge: var(--cc-qt-line);
-    --cc-qt-claude-text: var(--cc-qt-text);
-    --cc-qt-mine: color-mix(in srgb, var(--app-claude-clay-button-orange) 22%, var(--cc-qt-raised));
-}
-.vscode-dark .cc-qt {
-    --cc-qt-side: #111113;            /* slate 1 */
-    --cc-qt-chat: #18191b;            /* slate 2 */
-    --cc-qt-raised: #212225;          /* slate 3 */
-    --cc-qt-hover: #272a2d;           /* slate 4 */
-    --cc-qt-active: #2e3135;          /* slate 5 */
-    --cc-qt-line: #363a3f;            /* slate 6 */
-    --cc-qt-quiet: #b0b4ba;           /* slate 11 */
-    --cc-qt-text: #edeef0;            /* slate 12 */
-    --cc-qt-claude: #272a2d;          /* slate 4 */
-    --cc-qt-mine: color-mix(in srgb, var(--app-claude-clay-button-orange) 24%, #212225);
+    --cc-qt-claude: color-mix(in srgb, var(--app-primary-foreground) 6%, transparent);
+    --cc-qt-claude-edge: var(--app-widget-border);
+    --cc-qt-claude-text: var(--app-primary-foreground);
+    --cc-qt-mine: var(--app-menu-background);
+    --cc-qt-focus: var(--app-claude-orange);
 }
