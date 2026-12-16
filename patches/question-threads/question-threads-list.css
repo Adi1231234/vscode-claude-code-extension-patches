@@ -14,7 +14,7 @@
     padding: var(--app-spacing-xlarge) var(--app-spacing-medium) var(--app-spacing-small);
     font-size: 11px;
     font-weight: 600;
-    color: var(--cc-qt-tone, var(--cc-qt-quiet));
+    color: var(--cc-qt-quiet);
 }
 .cc-qt-group:first-child { padding-top: var(--app-spacing-medium); }
 .cc-qt-group-n { font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -35,13 +35,8 @@
     cursor: pointer;
     transition: background-color .1s ease-out;
 }
-.cc-qt-row:hover { background: color-mix(in srgb, var(--cc-qt-tone, var(--cc-qt-text)) 8%, transparent); }
-/* The question shown: a wash of its state's colour and a bar of it at the start. */
-.cc-qt-row.cc-qt-row-on {
-    background: color-mix(in srgb, var(--cc-qt-tone, var(--cc-qt-text)) 18%, transparent);
-    box-shadow: inset 3px 0 0 var(--cc-qt-tone, var(--cc-qt-text));
-    color: var(--app-list-active-foreground);
-}
+.cc-qt-row:hover { background: var(--cc-qt-hover); }
+.cc-qt-row.cc-qt-row-on { background: var(--cc-qt-active); color: var(--app-list-active-foreground); }
 /* A title or preview in either direction starts at the number: one edge. */
 .cc-qt-row-title, .cc-qt-row-prev { text-align: left; }
 .cc-qt-row-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -70,11 +65,10 @@
     color: var(--cc-qt-tone);
     background: color-mix(in srgb, var(--cc-qt-tone) 22%, transparent);
 }
-/* Each state's colour, on its group, its rows and its number. */
-.cc-qt-s-adi, .cc-qt-row-adi { --cc-qt-tone: var(--app-warning-accent); }
-.cc-qt-s-unsent, .cc-qt-row-unsent { --cc-qt-tone: var(--app-link-foreground); }
-.cc-qt-s-work, .cc-qt-row-work { --cc-qt-tone: var(--app-claude-clay-button-orange); }
-.cc-qt-s-done, .cc-qt-row-done { --cc-qt-tone: var(--app-success-foreground); }
+/* Each state's colour, on its number (and the pill in a question's head). */
+.cc-qt-s-adi { --cc-qt-tone: var(--app-warning-accent); }
+.cc-qt-s-unsent { --cc-qt-tone: var(--app-link-foreground); }
+.cc-qt-s-done { --cc-qt-tone: var(--app-success-foreground); }
 .cc-qt-dot {
     position: absolute;
     top: -3px;

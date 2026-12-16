@@ -47,16 +47,16 @@
     font-size: var(--vscode-chat-font-size, 13px);
 }
 .cc-qt[hidden] { display: none; }
-/* The head: the list's surface, warmed from its start by the app's clay. */
+/* The head: the list's surface. */
 .cc-qt-head {
     display: flex;
     align-items: center;
     gap: var(--app-spacing-medium);
     padding: var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-large);
     border-bottom: 1px solid var(--cc-qt-line);
-    background: linear-gradient(90deg, color-mix(in srgb, var(--app-claude-clay-button-orange) 16%, var(--cc-qt-side)), var(--cc-qt-side) 70%);
+    background: var(--cc-qt-side);
 }
-.cc-qt-head-glyph { color: var(--app-claude-clay-button-orange); flex: none; }
+.cc-qt-head-glyph { color: var(--cc-qt-quiet); flex: none; }
 .cc-qt-head-names { flex: 1 1 auto; min-width: 0; }
 .cc-qt-head-title { font-weight: 600; }
 .cc-qt-head-sub { font-size: 11px; color: var(--cc-qt-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -104,7 +104,7 @@
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    color: var(--app-claude-clay-button-orange);
-    background: color-mix(in srgb, var(--app-claude-clay-button-orange) 16%, transparent);
+    color: var(--cc-qt-quiet);
+    background: var(--cc-qt-hover);
 }
 .cc-qt-none-text { max-width: 320px; margin: 0; line-height: 1.5; color: var(--cc-qt-quiet); }
