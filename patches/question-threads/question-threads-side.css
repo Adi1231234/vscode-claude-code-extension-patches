@@ -67,3 +67,57 @@
     background: var(--cc-qt-line);
 }
 .cc-qt[data-list="narrow"] .cc-qt-group:first-child { display: none; }
+
+/* The filter over the list (runtime/filter.js), as filter chips: each a
+   pill with its state's dot, its name and its count in a counter badge
+   (Primer's CounterLabel); on, it takes the selected row's surface and a
+   check in place of the dot (Material's filter chip); with nothing in it,
+   faded. Set apart from the list by a hairline. The numbers-only list has
+   no room for it (the choice still holds). */
+.cc-qt-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-spacing-small);
+    padding: var(--app-spacing-medium);
+    border-bottom: 1px solid var(--cc-qt-line);
+}
+.cc-qt[data-list="narrow"] .cc-qt-filter { display: none; }
+.cc-qt-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-spacing-small);
+    height: 24px;
+    padding: 0 var(--app-spacing-small) 0 var(--app-spacing-medium);
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--cc-qt-quiet);
+    background: transparent;
+    border: 1px solid var(--cc-qt-line);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color .1s ease-out, color .1s ease-out, border-color .1s ease-out;
+}
+.cc-qt-chip-all { padding-right: var(--app-spacing-medium); }
+.cc-qt-chip:hover:not(:disabled) { background: var(--cc-qt-hover); color: var(--cc-qt-text); }
+.cc-qt-chip[aria-pressed="true"] { background: var(--cc-qt-active); color: var(--cc-qt-text); border-color: var(--cc-qt-active); }
+.cc-qt-chip:disabled { opacity: .45; cursor: default; }
+.cc-qt-chip-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cc-qt-tone, var(--cc-qt-quiet)); }
+.cc-qt-chip-check { display: none; color: var(--cc-qt-tone, var(--cc-qt-text)); }
+.cc-qt-chip-check svg { display: block; width: 12px; height: 12px; }
+.cc-qt-chip[aria-pressed="true"] .cc-qt-chip-dot { display: none; }
+.cc-qt-chip[aria-pressed="true"] .cc-qt-chip-check { display: block; }
+.cc-qt-chip-n {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 var(--app-spacing-small);
+    box-sizing: border-box;
+    border-radius: 999px;
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    background: var(--cc-qt-hover);
+}
+.cc-qt-chip[aria-pressed="true"] .cc-qt-chip-n { background: var(--cc-qt-chat); }
+.cc-qt-list-none { margin: var(--app-spacing-large) var(--app-spacing-medium); font-size: 12px; color: var(--cc-qt-quiet); }

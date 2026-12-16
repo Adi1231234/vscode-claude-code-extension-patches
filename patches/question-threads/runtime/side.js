@@ -8,18 +8,20 @@
    panel can leave no room for a wide list: list-width.js) - pushed by a
    ResizeObserver, never polled - and after each thing the person does.
 
-   make(body, list) wraps the list element; answers { side, sash, fold }:
-   the first two go in `body`, the button in the head. */
+   Over the list, the filter by state (filter.js); changed() redraws.
+   make(body, list, changed) wraps the list element; answers
+   { side, sash, fold }: the first two go in `body`, the button in the head. */
 window.__ccQTSide = window.__ccQTSide || (function () {
     var W = window.__ccQTWidth, P = window.__ccQTParts;
 
-    function make(body, list) {
+    function make(body, list, changed) {
         var side = P.el("aside", "cc-qt-side"), dom = window.__ccDom, root = null;
         var fold = P.button("cc-qt-icon cc-qt-fold", null, function () { W.toggle(); fit(); });
         side.id = "cc-qt-side";
         fold.appendChild(P.glyph(P.el("span", "cc-qt-fold-wide"), "sidebar"));
         fold.appendChild(P.glyph(P.el("span", "cc-qt-fold-narrow"), "sidebarOff"));
         fold.setAttribute("aria-controls", side.id);
+        side.appendChild(window.__ccQTFilter.make(changed));
         side.appendChild(list);
         var sash = window.__ccQTSash.make(side, fit);
 

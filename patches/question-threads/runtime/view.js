@@ -106,7 +106,7 @@ window.__ccQTView = window.__ccQTView || (function () {
         chat = window.__ccQTChat.make({ engaged: engaged, next: pick });
         ask = window.__ccQTAsk.make({ back: back, sent: pick });
         none = emptyState();
-        var side = window.__ccQTSide.make(body, listBox);
+        var side = window.__ccQTSide.make(body, listBox, render);
         window.__ccQTList.keys(listBox);
         [chat.el, ask.el, none, side.sash, side.side].forEach(function (c) { body.appendChild(c); });
         head = window.__ccQTHead.make({ newQuestion: newQuestion, close: close, tools: [side.fold] });

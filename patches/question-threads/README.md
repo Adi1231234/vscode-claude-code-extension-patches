@@ -113,7 +113,7 @@ nothing more of the old one.
   which question is shown and whether it counts as read, `list.js` the list,
   `side.js` the list's column, with `sash.js` (the resizing strip) and
   `list-width.js` (its width), `chat.js` one question (`chat-head.js` its
-  head, `bubble.js` its messages), `nav.js` the next and previous question,
+  head, `bubble.js` its messages), `filter.js` which states the list shows, `nav.js` the next and previous question,
   `ask.js` a new one, with `composer.js` (the box), `markdown.js`,
   `glyphs.js` (the small icons) and `parts.js` under them. Every node is ours (`__ccDom.own`), so the shared observer
   never wakes for it. The line to the host is `lib/js/ccHostLink.js`.
@@ -227,6 +227,17 @@ distinct"); chat bubbles (Visa design system, MUI X Chat, CometChat:
 alignment by sender, grouping, quiet timestamps); motion (web.dev, Smashing:
 short ease-out, respect reduced motion); WCAG 2.2 (contrast, a name for
 every icon button).
+
+## Filtering the list
+
+Over the list, a toggle per state with its count (All, Waiting, Not sent,
+Claude's turn, Done). Any number can be on together; All, every state or
+none on is all of them. The choice is kept in localStorage (`cc-qt-filter`),
+so the view opens on the last one chosen, in every panel and conversation;
+with none kept it is All. Up / Down and Alt+Up / Alt+Down go through what the
+list shows; "Next waiting" looks at every question, shown or not, so a filter
+never hides one that waits for you. The numbers-only list has no room for the
+toggles, and the choice still holds there.
 
 ## Resizing the list
 
