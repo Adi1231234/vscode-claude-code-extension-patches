@@ -189,11 +189,13 @@ research below:
   `vscode-dark` body class) gets Radix Colors' Slate Dark, whose step 2 is
   the app's own background, so the list sits one step down and nothing is
   black (a pure black, tried first, read as a hole: Material's dark theme
-  starts at #121212 for that reason). Each state has a colour (waiting
-  amber, not sent blue, Claude's turn clay, done green) on its group, its
-  number and the shown row's wash and bar; the head is warmed by the clay.
-- Messages as a messenger draws them: Claude's at the start side in a blue
-  bubble with a hairline of it (Radix Blue Dark 3 / 6 / 12), the person's at the end in the
+  starts at #121212 for that reason). Colour is kept for what it says - a
+  state on its number (waiting amber, not sent blue, done green), a reply
+  not read (the dot), the actions and the person's own bubble (the clay) -
+  and everything else is the grey scale: a view that coloured its groups,
+  rows, head and Claude's bubbles too read as too much.
+- Messages as a messenger draws them: Claude's at the start side in a grey
+  bubble with a hairline, the person's at the end in the
   app's clay; a side's messages in a row are one group (4px apart, 12
   between groups); a short conversation sits by the box; an answer saved for
   Send all is drawn as a draft (dashed) until it goes; a new message eases

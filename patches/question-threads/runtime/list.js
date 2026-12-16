@@ -57,7 +57,7 @@ window.__ccQTList = window.__ccQTList || (function () {
     function fill(box, s, current, open) {
         box.textContent = "";
         groups(s).forEach(function (g) {
-            var head = el("div", "cc-qt-group cc-qt-s-" + g.state, P.LABEL[g.state]);
+            var head = el("div", "cc-qt-group", P.LABEL[g.state]);
             head.appendChild(el("span", "cc-qt-group-n", String(g.list.length)));
             box.appendChild(head);
             g.list.forEach(function (t) { box.appendChild(row(s.sid, t, current, open)); });

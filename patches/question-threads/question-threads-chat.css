@@ -2,8 +2,8 @@
 /* question-threads: one question's conversation beside the list (chat.js,
    bubble.js): its head, the bubbles and their markdown. Claude's bubbles sit
    at the start side, the person's at the end, as a messenger draws them;
-   Claude's a blue bubble with a hairline of it, the person's one in the
-   app's clay, the colour of their own buttons here
+   Claude's a grey bubble with a hairline, the person's one in a muted
+   clay, the colour of their own buttons here
    (question-threads-palette.css has the colours). A
    short conversation sits at the bottom, by the box, as in a messenger. */
 .cc-qt-chat { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
@@ -92,7 +92,7 @@
 /* Claude's turn: three dots where its answer will come, breathing in turn
    (still under prefers-reduced-motion), and the words. */
 .cc-qt-turn { display: flex; align-items: center; gap: var(--app-spacing-small); color: var(--cc-qt-quiet); font-size: 12px; }
-.cc-qt-turn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--app-claude-clay-button-orange); opacity: .4; }
+.cc-qt-turn-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .4; }
 .cc-qt-turn-dot:nth-child(2) { animation-delay: .2s; }
 .cc-qt-turn-dot:nth-child(3) { animation-delay: .4s; }
 .cc-qt-turn-text { margin-left: var(--app-spacing-small); }
@@ -107,8 +107,8 @@
     padding: 2px var(--app-spacing-medium);
     border-radius: 999px;
     font-size: 11px;
-    color: var(--app-link-foreground);
-    background: color-mix(in srgb, var(--app-link-foreground) 14%, transparent);
+    color: var(--cc-qt-quiet);
+    background: var(--cc-qt-hover);
 }
 
 /* A change of state, between the messages. */

@@ -4,8 +4,10 @@
 
    Surfaces as a messenger lays them out (Discord, Slack): the list and the
    view's head are the darker column, the conversation a step lighter, the
-   box a step above that; Claude's bubbles are blue, the person's the app's
-   clay, the colour of their own buttons.
+   box a step above that. Colour is kept for what it says: a question's
+   state (its number), a reply not read (the dot), the actions (the app's
+   clay) and the person's own bubble (a muted clay); the rest is the grey
+   scale, Claude's bubbles too.
 
    Any theme: the app's own tokens. A dark theme (the webview's body class
    vscode-dark) gets Radix Colors' Slate Dark scale - a grey with a trace of
@@ -15,30 +17,30 @@
    (#18191b) give or take one, so the conversation stays the panel's colour
    and the list goes one step down, not to black: dark themes keep away from
    pure black (Material's dark theme starts at #121212), which flattens depth
-   and glares under light text. Blue is Radix Blue Dark 3 / 6 / 12. */
+   and glares under light text. */
 .cc-qt {
     --cc-qt-side: var(--app-primary-background);
     --cc-qt-chat: var(--app-primary-background);
     --cc-qt-raised: var(--app-menu-background);
     --cc-qt-hover: var(--app-list-hover-background);
+    --cc-qt-active: var(--app-list-active-background);
     --cc-qt-line: var(--app-widget-border);
     --cc-qt-quiet: var(--app-secondary-foreground);
     --cc-qt-text: var(--app-primary-foreground);
-    --cc-qt-claude: color-mix(in srgb, var(--app-link-foreground) 16%, var(--cc-qt-raised));
-    --cc-qt-claude-edge: color-mix(in srgb, var(--app-link-foreground) 30%, transparent);
-    --cc-qt-claude-text: var(--app-primary-foreground);
-    --cc-qt-mine: color-mix(in srgb, var(--app-claude-clay-button-orange) 34%, var(--cc-qt-raised));
+    --cc-qt-claude: var(--cc-qt-raised);
+    --cc-qt-claude-edge: var(--cc-qt-line);
+    --cc-qt-claude-text: var(--cc-qt-text);
+    --cc-qt-mine: color-mix(in srgb, var(--app-claude-clay-button-orange) 22%, var(--cc-qt-raised));
 }
 .vscode-dark .cc-qt {
     --cc-qt-side: #111113;            /* slate 1 */
     --cc-qt-chat: #18191b;            /* slate 2 */
     --cc-qt-raised: #212225;          /* slate 3 */
     --cc-qt-hover: #272a2d;           /* slate 4 */
+    --cc-qt-active: #2e3135;          /* slate 5 */
     --cc-qt-line: #363a3f;            /* slate 6 */
     --cc-qt-quiet: #b0b4ba;           /* slate 11 */
     --cc-qt-text: #edeef0;            /* slate 12 */
-    --cc-qt-claude: #0d2847;          /* blue 3 */
-    --cc-qt-claude-edge: #104d87;     /* blue 6 */
-    --cc-qt-claude-text: #c2e6ff;     /* blue 12 */
-    --cc-qt-mine: color-mix(in srgb, var(--app-claude-clay-button-orange) 38%, #212225);
+    --cc-qt-claude: #272a2d;          /* slate 4 */
+    --cc-qt-mine: color-mix(in srgb, var(--app-claude-clay-button-orange) 24%, #212225);
 }
