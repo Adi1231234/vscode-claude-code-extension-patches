@@ -428,6 +428,16 @@ and said `[ok]`). Need another value for several patches? Add a query to
   shape to copy - a hairline `--app-widget-border` box at radius 4, rows at
   `8px 12px` divided by 1px with none after the last, the description stacked
   under the label. `patches/panel-settings/` is the worked example.
+- **What the app already draws, draw with its own component, even outside its
+  tree.** `patches/question-threads` once rendered Claude's messages with a
+  markdown renderer of its own, and it was not CommonMark (list numbers
+  dropped, `start` never set). It now draws them with the chat's markdown
+  component in a React root of its own: the component, React's `Component`,
+  react-dom's client and the JSX factory found by `sites.mjs` and put on a
+  getter, the panel's context passed in. Two things to know: a root draws a
+  moment later (React 18, and the bundle has no `flushSync`), so measure from a
+  ref callback; and `unmount()` a root before its node is dropped, or it keeps
+  the app's signal subscriptions. Its README has the rest.
 - **`footerButtonInactive` does not exist** (checked on 2.1.278 and still true on
   2.1.280: the footer module defines `footerButton`, `footerButtonPrimary`,
   `footerButtonStatic` only). The retired `remote-control-chip` read it anyway,

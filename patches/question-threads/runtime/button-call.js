@@ -1,11 +1,14 @@
 /* The header button: the app's own icon button (__BUTTON__, the component its
    neighbours use, at their iconSize), so size, hover, focus ring and tooltip
    are upstream's, with the glyph of runtime/icon.js. Beside it, the number of
-   questions waiting for the person (runtime/state.js writes it). */
+   questions waiting for the person (runtime/state.js writes it). The
+   header's context is the panel's own, which the chat hands its markdown:
+   the view's markdown gets it too (runtime/app-markdown.js). */
 __JSX__("div", {
     id: "cc-qt",
     className: "cc-qt-btn",
     "data-cc": "",
+    ref: function (node) { if (node) window.__ccQTMarkdown.context(__CONTEXT__); },
     children: [
         __JSX__(__BUTTON__, {
             key: "btn",
