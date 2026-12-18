@@ -10,6 +10,8 @@ window.__ccQTGlyph = window.__ccQTGlyph || (function () {
         reopen: "<path d='M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 3v2.5H6'" + LINE + "/>",
         send: "<path d='M2.8 7.6 13.2 3l-4.4 10.2-1.6-4.1zM7.2 9.1l6-6.1'" + LINE + "/>",
         next: "<path d='M8 3.5v9M4.5 9 8 12.5 11.5 9'" + LINE + "/>",
+        nudge: "<path d='M3.5 3h9a1 1 0 0 1 1 1v6.2a1 1 0 0 1-1 1H7.4L4.5 13.5v-2.3h-1a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z'" + LINE + "/>" +
+            "<path d='M6.6 5.7a1.5 1.5 0 1 1 2.1 1.4c-.4.2-.7.5-.7 1'" + LINE + "/><circle cx='8' cy='9.5' r='.7' fill='currentColor'/>",
         clock: "<circle cx='8' cy='8' r='5.3'" + LINE + "/><path d='M8 5.2V8l1.9 1.3'" + LINE + "/>",
         sidebar: "<rect x='2.5' y='3' width='11' height='10' rx='1.5'" + LINE + "/>" +
             "<path d='M9.5 3v10'" + LINE + "/><rect x='9.5' y='3' width='4' height='10' rx='1' fill='currentColor' opacity='.35'/>",

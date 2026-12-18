@@ -109,7 +109,8 @@ nothing more of the old one.
 - **Panel** (`runtime/`): `state.js` follows the session (`__ccSession`) and asks
   the host; `deliver.js` saves and sends what the person writes, `owed.js`
   sees each send's told saved; `view.js`
-  draws the frame and its panes, `head.js` its head (Send all), `selection.js`
+  draws the frame and its panes, `head.js` its head (Send all), `nudge.js` its
+  Remind Claude button, `selection.js`
   which question is shown and whether it counts as read, `list.js` the list,
   `side.js` the list's column, with `sash.js` (the resizing strip) and
   `list-width.js` (its width), `chat.js` one question (`chat-head.js` its
@@ -235,6 +236,18 @@ with none kept it is All. Up / Down and Alt+Up / Alt+Down go through what the
 list shows; "Next waiting" looks at every question, shown or not, so a filter
 never hides one that waits for you. The numbers-only list has no room for the
 toggles, and the choice still holds there.
+
+## Reminding Claude
+
+The guide in the system prompt tells every session to ask here, and a
+session can still ask in the chat. **Remind Claude** in the view's head puts
+one ordinary message in the chat (`runtime/nudge.js`): use the Questions view
+for everything left for the person, and move there any question already
+asked in the chat and not answered. It goes through the same send as an
+answer (`deliver.js` `chat`), so it never cancels a question waiting in the
+chat. Measured in the lab: a session that had asked in the chat opened that
+question here after the click. No Claude running in the panel yet: the head
+says it was not sent.
 
 ## Resizing the list
 

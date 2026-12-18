@@ -1,6 +1,7 @@
 /* The Questions view's head: its glyph and name, how many questions are
    open and waiting, "Send all" (every answer saved and not sent yet, with
-   their count; hidden when there is none), "New question", the list's
+   their count; hidden when there is none), "New question", "Remind Claude"
+   (nudge.js), the list's
    button (side.js) and the close button.
 
    make({ newQuestion, close, tools }) builds it once, `tools` the nodes
@@ -24,6 +25,7 @@ window.__ccQTHead = window.__ccQTHead || (function () {
         var sub = el("div", "cc-qt-head-sub"), said = "", last = null, timer = 0;
         var all = P.glyph(P.button("cc-qt-main cc-qt-all", null, sendAll), "send"), allN = el("span");
         var add = P.glyph(P.button("cc-qt-ghost cc-qt-new", null, actions.newQuestion), "plus");
+        var nudge = window.__ccQTNudge.button(say);
         all.appendChild(el("span", "cc-qt-label", "Send all"));
         all.appendChild(allN);
         add.appendChild(el("span", "cc-qt-label", "New question"));
@@ -32,7 +34,7 @@ window.__ccQTHead = window.__ccQTHead || (function () {
         names.appendChild(el("div", "cc-qt-head-title", "Questions"));
         names.appendChild(sub);
         all.hidden = true;
-        [glyph, names, all, add].concat(actions.tools || [], [P.icon("cc-qt-close", "close", "Close questions", actions.close)])
+        [glyph, names, all, add, nudge].concat(actions.tools || [], [P.icon("cc-qt-close", "close", "Close questions", actions.close)])
             .forEach(function (c) { h.appendChild(c); });
 
         function say(text) {

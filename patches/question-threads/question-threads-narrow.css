@@ -15,7 +15,9 @@
         clip-path: inset(50%);
         white-space: nowrap;
     }
-    .cc-qt-head :is(.cc-qt-new, .cc-qt-all) { padding: 0 var(--app-spacing-small); }
+    .cc-qt-head .cc-qt-new,
+    .cc-qt-head .cc-qt-all,
+    .cc-qt-head .cc-qt-nudge { padding: 0 var(--app-spacing-small); }
     .cc-qt-chat-head, .cc-qt-scroll { padding-left: var(--app-spacing-medium); padding-right: var(--app-spacing-medium); }
     .cc-qt-compose { margin: 0 var(--app-spacing-medium) var(--app-spacing-medium); }
     .cc-qt-compose-hint, .cc-qt-kbd { display: none; }
