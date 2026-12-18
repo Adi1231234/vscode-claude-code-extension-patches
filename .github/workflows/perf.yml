@@ -80,6 +80,18 @@ jobs:
       - name: Every patch on the newest release in the lazy-init form of 2.1.339
         run: node tools/upstream-check/check.mjs --last 1 --reshape lazy-init
 
+  # Beside perf for the same reason (about 35 s): Claude's messages in the
+  # Questions view, drawn by the app's own markdown in the real patched panel
+  # in a headless Chrome, against what CommonMark makes of them.
+  questions-markdown:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Questions markdown (the app's own, as CommonMark draws it)
+        run: node patches/question-threads/tests/markdown.test.mjs
+
   # Beside perf for the same reason (about 30 s): created-files' host half, run as
   # the editor runs it, its reading on a thread of its own, against real files and
   # a real git repository.

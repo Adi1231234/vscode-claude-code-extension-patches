@@ -1,0 +1,65 @@
+{
+  "reference": "CommonMark, as micromark 4.0.2 renders it with no extensions",
+  "cases": [
+    {
+      "name": "numbered questions with bullets under them",
+      "text": "1. Does a PR update run tests?\n- No. Tests run only when it is queued.\n- Nothing else runs them.\n\n2. Is a PR merged only when all tests pass?\n- Yes.\n\n3. Has anyone bypassed the gate?\n- No.",
+      "commonmark": "<ol>\n<li>Does a PR update run tests?</li>\n</ol>\n<ul>\n<li>No. Tests run only when it is queued.</li>\n<li>Nothing else runs them.</li>\n</ul>\n<ol start=\"2\">\n<li>Is a PR merged only when all tests pass?</li>\n</ol>\n<ul>\n<li>Yes.</li>\n</ul>\n<ol start=\"3\">\n<li>Has anyone bypassed the gate?</li>\n</ol>\n<ul>\n<li>No.</li>\n</ul>"
+    },
+    {
+      "name": "the real stored message",
+      "text": "בקצרה: התור עובד כמו שצריך. הבעיה היחידה היא שמי שרוצה יכול לעקוף אותו.\n\nרקע:\n1. \"בקשת שינוי\" היא שינוי בקוד שמחכה להיכנס לקוד הראשי.\n2. \"תור המיזוג\" הוא המנגנון שבודק כל בקשה לפני שהיא נכנסת.\n\nמה הסוכן בדק:\n\n1. האם עדכון של בקשה מריץ בדיקות?\n- לא. בדיקות רצות רק כששולחים בקשה לתור.\n- מאז שהתור עובד, אף עדכון של בקשה לא הריץ בדיקות.\n\n2. האם בקשה נכנסת רק אם כל הבדיקות עברו?\n- כן. התור מריץ את הבדיקות, ומכניס את הבקשה רק אם כולן עברו.\n- הוא בדק את כל 41 השינויים שנכנסו מאז, וכולם זהים בדיוק למה שנבדק.\n- יש מקרים אמיתיים שבהם בדיקה נכשלה, והבקשה לא נכנסה.\n\n3. האם מישהו עקף את התור?\n- לא, מאז שהתור עובד אף אחד לא עקף אותו.\n- אבל זה אפשרי. באתר של GitHub יש כפתור \"Merge\", והוא מכניס בקשה ישירות, בלי בדיקות.\n- כדי שGitHub יחסום את הכפתור, צריך לשלם. בגרסה החינמית אי אפשר לחסום אותו.\n- Claude כבר חסום: כשהוא מנסה למזג, הוא נשלח אוטומטית לתור.\n\n4. מקרים מיוחדים\n- שתי בקשות ביחד: השנייה נבדקת אחרי הראשונה ועל גביה. עובד.\n- הקוד הראשי השתנה באמצע הבדיקה: התור לא מכניס את הבקשה. עובד.\n- בקשה שנכשלה, תוקנה ונשלחה שוב: עוברת. עובד.\n\n5. שני באגים קטנים\n- לפעמים, כשהתור נכשל, הוא לא כותב למה. אין נזק, רק חוסר מידע.\n- פעמיים מתוך 45 הוא נתקע באמצע, ולא הכניס כלום. צריך היה לשלוח את הבקשה שוב.\n- על שניהם כבר יש issues פתוחים.\n\nהחלטה 3: להוסיף התראה חינמית?\n- זו בדיקה שרצה כל פעם שמשהו נכנס לקוד הראשי.\n- אם הוא לא עבר בתור, היא מתריעה מיד.\n- היא לא חוסמת את הכפתור, אבל אף עקיפה לא תעבור בלי שנדע.\nההמלצה שלי: כן.",
+      "commonmark": "<p>בקצרה: התור עובד כמו שצריך. הבעיה היחידה היא שמי שרוצה יכול לעקוף אותו.</p>\n<p>רקע:</p>\n<ol>\n<li>&quot;בקשת שינוי&quot; היא שינוי בקוד שמחכה להיכנס לקוד הראשי.</li>\n<li>&quot;תור המיזוג&quot; הוא המנגנון שבודק כל בקשה לפני שהיא נכנסת.</li>\n</ol>\n<p>מה הסוכן בדק:</p>\n<ol>\n<li>האם עדכון של בקשה מריץ בדיקות?</li>\n</ol>\n<ul>\n<li>לא. בדיקות רצות רק כששולחים בקשה לתור.</li>\n<li>מאז שהתור עובד, אף עדכון של בקשה לא הריץ בדיקות.</li>\n</ul>\n<ol start=\"2\">\n<li>האם בקשה נכנסת רק אם כל הבדיקות עברו?</li>\n</ol>\n<ul>\n<li>כן. התור מריץ את הבדיקות, ומכניס את הבקשה רק אם כולן עברו.</li>\n<li>הוא בדק את כל 41 השינויים שנכנסו מאז, וכולם זהים בדיוק למה שנבדק.</li>\n<li>יש מקרים אמיתיים שבהם בדיקה נכשלה, והבקשה לא נכנסה.</li>\n</ul>\n<ol start=\"3\">\n<li>האם מישהו עקף את התור?</li>\n</ol>\n<ul>\n<li>לא, מאז שהתור עובד אף אחד לא עקף אותו.</li>\n<li>אבל זה אפשרי. באתר של GitHub יש כפתור &quot;Merge&quot;, והוא מכניס בקשה ישירות, בלי בדיקות.</li>\n<li>כדי שGitHub יחסום את הכפתור, צריך לשלם. בגרסה החינמית אי אפשר לחסום אותו.</li>\n<li>Claude כבר חסום: כשהוא מנסה למזג, הוא נשלח אוטומטית לתור.</li>\n</ul>\n<ol start=\"4\">\n<li>מקרים מיוחדים</li>\n</ol>\n<ul>\n<li>שתי בקשות ביחד: השנייה נבדקת אחרי הראשונה ועל גביה. עובד.</li>\n<li>הקוד הראשי השתנה באמצע הבדיקה: התור לא מכניס את הבקשה. עובד.</li>\n<li>בקשה שנכשלה, תוקנה ונשלחה שוב: עוברת. עובד.</li>\n</ul>\n<ol start=\"5\">\n<li>שני באגים קטנים</li>\n</ol>\n<ul>\n<li>לפעמים, כשהתור נכשל, הוא לא כותב למה. אין נזק, רק חוסר מידע.</li>\n<li>פעמיים מתוך 45 הוא נתקע באמצע, ולא הכניס כלום. צריך היה לשלוח את הבקשה שוב.</li>\n<li>על שניהם כבר יש issues פתוחים.</li>\n</ul>\n<p>החלטה 3: להוסיף התראה חינמית?</p>\n<ul>\n<li>זו בדיקה שרצה כל פעם שמשהו נכנס לקוד הראשי.</li>\n<li>אם הוא לא עבר בתור, היא מתריעה מיד.</li>\n<li>היא לא חוסמת את הכפתור, אבל אף עקיפה לא תעבור בלי שנדע.\nההמלצה שלי: כן.</li>\n</ul>"
+    },
+    {
+      "name": "a list starting at 5",
+      "text": "5. five\n6. six\n7. seven",
+      "commonmark": "<ol start=\"5\">\n<li>five</li>\n<li>six</li>\n<li>seven</li>\n</ol>"
+    },
+    {
+      "name": "1) style",
+      "text": "1) one\n2) two\n\n3) three",
+      "commonmark": "<ol>\n<li>\n<p>one</p>\n</li>\n<li>\n<p>two</p>\n</li>\n<li>\n<p>three</p>\n</li>\n</ol>"
+    },
+    {
+      "name": "blank lines between items",
+      "text": "1. first\n\n2. second\n\n3. third",
+      "commonmark": "<ol>\n<li>\n<p>first</p>\n</li>\n<li>\n<p>second</p>\n</li>\n<li>\n<p>third</p>\n</li>\n</ol>"
+    },
+    {
+      "name": "indented sub-bullets",
+      "text": "1. Step one\n   - detail a\n   - detail b\n2. Step two\n   - detail c",
+      "commonmark": "<ol>\n<li>Step one\n<ul>\n<li>detail a</li>\n<li>detail b</li>\n</ul>\n</li>\n<li>Step two\n<ul>\n<li>detail c</li>\n</ul>\n</li>\n</ol>"
+    },
+    {
+      "name": "text then 2. does not start a list",
+      "text": "Options are\n2. not a list",
+      "commonmark": "<p>Options are\n2. not a list</p>"
+    },
+    {
+      "name": "text then 1. starts a list",
+      "text": "Options:\n1. first\n2. second",
+      "commonmark": "<p>Options:</p>\n<ol>\n<li>first</li>\n<li>second</li>\n</ol>"
+    },
+    {
+      "name": "numbered lists nested in bullets",
+      "text": "- Fruits\n  1. apple\n  2. pear\n- Vegetables\n  1. leek",
+      "commonmark": "<ul>\n<li>Fruits\n<ol>\n<li>apple</li>\n<li>pear</li>\n</ol>\n</li>\n<li>Vegetables\n<ol>\n<li>leek</li>\n</ol>\n</li>\n</ul>"
+    },
+    {
+      "name": "a code block inside a list item",
+      "text": "1. Run this:\n\n   ```sh\n   npm test\n   ```\n\n2. Then read the output.",
+      "commonmark": "<ol>\n<li>\n<p>Run this:</p>\n<pre><code class=\"language-sh\">npm test\n</code></pre>\n</li>\n<li>\n<p>Then read the output.</p>\n</li>\n</ol>"
+    },
+    {
+      "name": "raw HTML stays text",
+      "text": "Click <b onclick=\"alert(1)\">here</b>\n\n<img src=x onerror=\"alert(1)\">\n\n<script>alert(1)</script>",
+      "commonmark": "<p>Click &lt;b onclick=&quot;alert(1)&quot;&gt;here&lt;/b&gt;</p>\n&lt;img src=x onerror=&quot;alert(1)&quot;&gt;\n&lt;script&gt;alert(1)&lt;/script&gt;"
+    },
+    {
+      "name": "Hebrew and English mixed",
+      "text": "בדקתי את ה-API של GitHub.\n\n- ה-merge queue עובד\n- הפקודה `gh pr merge` חסומה\n\n**החלטה:** כן, להוסיף.",
+      "commonmark": "<p>בדקתי את ה-API של GitHub.</p>\n<ul>\n<li>ה-merge queue עובד</li>\n<li>הפקודה <code>gh pr merge</code> חסומה</li>\n</ul>\n<p><strong>החלטה:</strong> כן, להוסיף.</p>"
+    }
+  ]
+}

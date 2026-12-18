@@ -1,10 +1,11 @@
 /* QUESTIONSCHATCSS */
 /* question-threads: one question's conversation beside the list (chat.js,
-   bubble.js): its head, the bubbles and their markdown. Claude's bubbles sit
-   at the start side, the person's at the end, as a messenger draws them;
-   each drawn as the same side's messages in the chat beside it
-   (question-threads-palette.css has the colours). A
-   short conversation sits at the bottom, by the box, as in a messenger. */
+   bubble.js): its head and the bubbles (their text is
+   question-threads-text.css). Claude's bubbles sit at the start side, the
+   person's at the end, as a messenger draws them; each drawn as the same
+   side's messages in the chat beside it (question-threads-palette.css has
+   the colours). A short conversation sits at the bottom, by the box, as in
+   a messenger. */
 .cc-qt-chat { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .cc-qt-chat-head {
     display: flex;
@@ -120,19 +121,3 @@
 }
 .cc-qt-sys::before, .cc-qt-sys::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--cc-qt-line); }
 .cc-qt-sys svg { width: 12px; height: 12px; flex: none; }
-
-/* The little markdown of runtime/markdown.js. */
-.cc-qt-md-p, .cc-qt-md-l, .cc-qt-md-pre { margin: 0 0 var(--app-spacing-medium); }
-.cc-qt-md-p:last-child, .cc-qt-md-l:last-child, .cc-qt-md-pre:last-child, .cc-qt-md-h:last-child { margin-bottom: 0; }
-.cc-qt-md-l { padding-inline-start: 20px; }
-/* An item that reads the other way draws its marker inline (lib/js/ccBidi.js). */
-.cc-qt-md-l .__ccBidiOdd { list-style-position: inside; }
-.cc-qt-md-h { font-weight: 600; margin: 0 0 var(--app-spacing-small); }
-.cc-qt-md-code, .cc-qt-md-pre {
-    font-family: var(--vscode-editor-font-family, monospace);
-    font-size: 12px;
-    background: var(--app-secondary-background);
-    border-radius: var(--corner-radius-small);
-}
-.cc-qt-md-code { padding: 0 3px; }
-.cc-qt-md-pre { padding: var(--app-spacing-medium); white-space: pre-wrap; direction: ltr; text-align: left; }

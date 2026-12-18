@@ -11,7 +11,7 @@
    (composer.js) is never rebuilt, so what is typed survives, with its draft
    kept per question. A sent answer leaves the box only once the host has
    it; when it was not saved it stays, with why. The messages stay scrolled
-   to their end when they were there. */
+   to their end when they were there, once their text is in (bubble.js). */
 window.__ccQTChat = window.__ccQTChat || (function () {
     var P = window.__ccQTParts, el = P.el, D = window.__ccDom, Q = window.__ccQTDeliver, S = window.__ccQTState;
 
@@ -70,16 +70,15 @@ window.__ccQTChat = window.__ccQTChat || (function () {
             var t = id == null ? null : S.thread(id);
             if (!t) {   // not in the list yet (just opened): nothing of another question stays
                 head.clear();
-                if (msgs.firstChild) msgs.textContent = "";
+                if (msgs.firstChild) { window.__ccQTBubble.release(msgs); msgs.textContent = ""; }
                 drawn = "";
                 return;
             }
             head.show(s, t);
             if (shape(t) !== drawn) {
                 var atEnd = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 40;
-                ids = window.__ccQTBubble.draw(msgs, t, ids);
+                ids = window.__ccQTBubble.draw(msgs, t, ids, function () { if (atEnd) msgs.scrollTop = msgs.scrollHeight; });
                 drawn = shape(t);
-                if (atEnd) msgs.scrollTop = msgs.scrollHeight;
             }
             D.setText(note, failure || s.error || Q.problem());
             if (read) P.markSeen(s.sid, t);

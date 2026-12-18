@@ -3,17 +3,18 @@
    person's at the end, a change of state ("marked it done") as a line
    between them, and while it is Claude's turn a bubble that says so.
 
-   __ccQTBubble.draw(box, thread, known) fills box; `known` is the ids drawn
-   before (null on a first draw), so only a message that just came eases in.
-   It answers the ids it drew. */
+   __ccQTBubble.draw(box, thread, known, drawn) fills box; `known` is the ids
+   drawn before (null on a first draw), so only a message that just came eases
+   in. It answers the ids it drew, and calls drawn() once every message's text
+   is in the panel: Claude's are drawn by the app's markdown (app-markdown.js),
+   which puts them in a moment later. */
 window.__ccQTBubble = window.__ccQTBubble || (function () {
-    var P = window.__ccQTParts, el = P.el;
-    var BLOCKS = ".cc-qt-md-p,.cc-qt-md-h,li";   // markdown.js's blocks (code is not counted)
+    var P = window.__ccQTParts, el = P.el, M = window.__ccQTMarkdown;
 
     /* A message right after one of the same side joins its group (closer,
        and the bubble's corner shows it); an answer saved for Send all is a
        draft until it goes. */
-    function bubble(m, prev) {
+    function bubble(m, prev, wait) {
         var b;
         if (m.from === "sys") {
             var who = m.by === "adi" ? "You" : "Claude";
@@ -25,8 +26,8 @@ window.__ccQTBubble = window.__ccQTBubble || (function () {
         b = el("div", "cc-qt-msg cc-qt-msg-" + side + (prev && prev.from === m.from ? " cc-qt-msg-more" : "") +
             (side === "adi" && !m.told && m.held ? " cc-qt-msg-draft" : ""));
         var text = el("div", "cc-qt-msg-text");
-        text.appendChild(window.__ccQTMarkdown(m.text));
-        window.__ccBidi.declare(text, BLOCKS);   // one direction per message, as message-bidi decides it
+        if (side === "claude") M.claude(text, m.text, wait());
+        else M.plain(text, m.text);
         b.appendChild(text);
         b.appendChild(when(m));
         return b;
@@ -50,20 +51,32 @@ window.__ccQTBubble = window.__ccQTBubble || (function () {
         return b;
     }
 
-    function draw(box, t, known) {
-        var last = "";
+    /* drawn() once every text asked for (wait()) is in, and the draw is done. */
+    function counter(drawn) {
+        var left = 1;
+        function one() { if (--left === 0) drawn(); }
+        return {
+            wait: function () { var done = false; left++; return function () { if (!done) { done = true; one(); } }; },
+            done: one
+        };
+    }
+
+    function draw(box, t, known, drawn) {
+        var last = "", c = counter(drawn || function () {});
+        M.release(box);
         box.textContent = "";
         t.messages.forEach(function (m, i) {
             var d = P.day(m.at), prev = t.messages[i - 1];
             if (d !== last) { box.appendChild(el("div", "cc-qt-day", d)); prev = null; }
             last = d;
-            var b = bubble(m, prev);
+            var b = bubble(m, prev, c.wait);
             if (known && known.indexOf(m.id) < 0) b.classList.add("cc-qt-msg-in");
             box.appendChild(b);
         });
         if (t.state === "work") box.appendChild(turn());
+        c.done();
         return t.messages.map(function (m) { return m.id; });
     }
 
-    return { draw: draw };
+    return { draw: draw, release: M.release };
 })();

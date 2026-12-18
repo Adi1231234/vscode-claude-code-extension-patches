@@ -2,7 +2,7 @@
 
 **Type:** feature
 **Touches:** `webview/index.js`, `webview/index.css`, `extension.js`, plus a Claude Code mod copied beside them
-**Guard markers:** `/* QUESTIONS */` (panel), `/* QUESTIONSHOST */` (host), `/* QUESTIONSPALETTECSS */`, `/* QUESTIONSCSS */`, `/* QUESTIONSCHATCSS */`, `/* QUESTIONSBUTTONSCSS */`, `/* QUESTIONSLISTCSS */`, `/* QUESTIONSSIDECSS */`, `/* QUESTIONSCOMPOSECSS */`, `/* QUESTIONSNARROWCSS */`
+**Guard markers:** `/* QUESTIONS */` (panel), `/* QUESTIONSMD */` (the app's markdown, in the panel bundle), `/* QUESTIONSHOST */` (host), `/* QUESTIONSPALETTECSS */`, `/* QUESTIONSCSS */`, `/* QUESTIONSCHATCSS */`, `/* QUESTIONSTEXTCSS */`, `/* QUESTIONSBUTTONSCSS */`, `/* QUESTIONSLISTCSS */`, `/* QUESTIONSSIDECSS */`, `/* QUESTIONSCOMPOSECSS */`, `/* QUESTIONSNARROWCSS */`
 **Needs:** Claude Code **2.1.287** or later (mods); measured on **2.1.347-348**
 
 Open questions between Claude and the person, one thread per question, so that
@@ -40,9 +40,10 @@ Tab stays in the view instead of reaching the chat's buttons under it.
   "DocVoice chats" page's model: answer each, then one send.
 - **You ask there too.** "New question" takes a title and the question, saved
   or sent the same way, and Claude answers in its thread.
-- **Messages are basic markdown:** paragraphs, `-` / `1.` lists, `#` headings,
-  code blocks, `**bold**` and `` `code` `` (`runtime/markdown.js`, built as
-  elements, never as HTML).
+- **Claude's messages are drawn by the app's own markdown**, as in the chat:
+  CommonMark and GFM, with the chat's styles, code blocks with their copy
+  button, file links that open. Yours are shown as written, as the chat shows
+  what you typed. See "Messages: the app's own markdown" below.
 - **While Claude waits on you in the chat** (a permission prompt, the store's
   `permissionRequests`), a strip at the top of the view says so, with a button
   back to the chat - the view covers that prompt.
@@ -115,7 +116,7 @@ nothing more of the old one.
   `side.js` the list's column, with `sash.js` (the resizing strip) and
   `list-width.js` (its width), `chat.js` one question (`chat-head.js` its
   head, `bubble.js` its messages), `filter.js` which states the list shows, `nav.js` the next and previous question,
-  `ask.js` a new one, with `composer.js` (the box), `markdown.js`,
+  `ask.js` a new one, with `composer.js` (the box), `app-markdown.js` (a message's text),
   `glyphs.js` (the small icons) and `parts.js` under them. Every node is ours (`__ccDom.own`), so the shared observer
   never wakes for it. The line to the host is `lib/js/ccHostLink.js`.
 - **Host** (`host/`, a host module: `patches/live-update` swaps it in place):
@@ -131,6 +132,50 @@ nothing more of the old one.
 - **Mod** (`mod/`, copied to `<ext>/patches-mods/question-threads`, which
   `lib/Mods.ps1` hands the CLI): `register.js` holds `$`, `store.js` and
   `tools.js` get only the `io` it builds.
+
+## Messages: the app's own markdown
+
+Until 2026-12-18 the view had a small markdown renderer of its own, and it
+was not CommonMark: a numbered item's number was dropped and `<ol start>`
+never set, so "1. a / - x / 2. b / - y" (one list item, a bullet list, the
+next item: CommonMark makes `<ol>`, `<ul>`, `<ol start="2">`) showed "1."
+three times; a list starting at 5 showed 1, 2; a blank line split a list; an
+indented bullet was not nested; "text / 2. b" became a list. Now Claude's
+messages are drawn by the chat's own renderer (micromark, mdast, hast and
+react-markdown in the bundle), so they read exactly as in the chat:
+- `sites.mjs` finds the app's markdown component (the one taking `content`,
+  `context` and `links`), the `Component` class its error boundaries extend,
+  react-dom's client (what every `createRoot` is called on) and the JSX
+  factory, and `app/expose.js` puts a getter for them after the component.
+  Found on 2.1.294 and on every release 2.1.337-2.1.353, also in the
+  lazy-init form.
+- `runtime/app-markdown.js` draws each message in a React root of its own,
+  with the panel's context, the one the chat hands the component (the header
+  button's ref passes it on): file links open in the editor, code is
+  coloured. A root is let go of before its message is drawn again
+  (`release`): it holds the app's signal subscriptions.
+- A root draws a moment later, not during the call: `bubble.js` calls back
+  once every message is in, and `chat.js` keeps the messages scrolled to their
+  end then; the direction is declared per message at that moment
+  (`lib/js/ccBidi.js`, and `question-threads-text.css` lets it reach the
+  blocks, as message-bidi does in the chat).
+- Safe as the chat: raw HTML in a message is text (react-markdown's own
+  rule, no raw-HTML plugin), and links go through its URL filter.
+- **Never blank.** A bundle where the site is not found gets no getter:
+  apply.ps1 says `[miss]` for `question-threads/markdown`, the rest of the
+  view lands, and Claude's messages show as written (`white-space: pre-wrap`).
+  A message the markdown throws on falls back to its text the same way (an
+  error boundary on the app's `Component`). Checked in the lab with the
+  getter taken away.
+- Your own messages are shown as written, as the chat shows a prompt.
+
+Checked in the lab on 2.1.352 with the rtl patch on: the same text drew the
+same tree in the chat and in a question (`<ol>`, `<ul>`, `<ol start="2">`, ...);
+the real message that showed "1." three times shows 1 to 5, right to left;
+nested lists, a code block in an item (with its copy button), and the edge
+cases as CommonMark draws them. `tests/markdown.test.mjs` pins the cases
+against micromark's CommonMark HTML in the perf panel (tools/perf pins
+2.1.294).
 
 ## Facts it is built on (2.1.346-347, measured)
 
@@ -169,7 +214,6 @@ nothing more of the old one.
 - When both sides open a question at nearly the same moment (within one file
   millisecond), the person's may be saved first with the earlier time, and the number
   Claude's tool answered with is then one too low until it lists them again.
-- Markdown is the basic set above; tables, links and images show as written.
 
 ## How it looks, and why
 
@@ -306,6 +350,7 @@ Built to the W3C window-splitter pattern and the editor's own sashes:
     node patches/question-threads/tests/mod.test.mjs    # the tools over an in-memory folder, a question of the person's included, a held answer
     node patches/question-threads/tests/host.test.js    # the host over a real folder: the watch, two panels, one sender, Send all
     node patches/question-threads/tests/list-width.test.js  # the list's width: limits, the snap, the keys, no room, a reload
+    node patches/question-threads/tests/markdown.test.mjs   # Claude's messages as CommonMark, in the real patched panel (headless Chrome, ~35 s)
 
 In the lab, close the view before `lab.mjs prompt`: while it is open the
 rest of the panel is inert, and the prompt is silently not sent.

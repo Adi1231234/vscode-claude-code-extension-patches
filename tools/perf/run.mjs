@@ -18,10 +18,10 @@ import { selectorStats, startTrace, summarize } from './trace.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CR = String.fromCharCode(13);
-const script = (name, subs = {}) => Object.entries(subs)
+export const script = (name, subs = {}) => Object.entries(subs)
   .reduce((s, [k, v]) => s.split(k).join(v), readFileSync(join(HERE, 'scenarios', name), 'utf8'));
 
-async function openTab(port, url) {
+export async function openTab(port, url) {
   const ver = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
   const browser = await connect(ver.webSocketDebuggerUrl);
   const { result } = await browser.send('Target.createTarget', { url });
@@ -32,7 +32,7 @@ async function openTab(port, url) {
   return { page, id: result.targetId, browserWs: ver.webSocketDebuggerUrl };
 }
 
-const evaluate = async (page, expression) =>
+export const evaluate = async (page, expression) =>
   unwrap(await page.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true }));
 
 /* deep: { phase, extra: [categories] } - that one phase is traced with the
@@ -53,7 +53,7 @@ async function phase(tab, name, body, { deep } = {}) {
   return { ...m, result, wall: { start: t1 - t0, body: t2 - t1, trace: Date.now() - t2, events: events.length } };
 }
 
-async function closeTab(port, tab) {
+export async function closeTab(port, tab) {
   tab.page.close();
   const ver = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
   const browser = await connect(ver.webSocketDebuggerUrl);

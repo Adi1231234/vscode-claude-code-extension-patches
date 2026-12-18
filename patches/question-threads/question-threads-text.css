@@ -1,0 +1,23 @@
+/* QUESTIONSTEXTCSS */
+/* question-threads: a message's text (runtime/app-markdown.js). Claude's
+   is the app's own markdown with the app's own styles; the person's, and
+   Claude's when the app's markdown could not be had, the text as written.
+
+   The direction is declared once on the text (lib/js/ccBidi.js), and the
+   app's markdown sheet makes every block unicode-bidi:plaintext, which would
+   ignore it (patches/message-bidi/message-bidi.css has the root cause): this
+   lets it reach the blocks, as message-bidi does for the chat. */
+.cc-qt-plain { white-space: pre-wrap; }
+.cc-qt-msg-text[dir] p,
+.cc-qt-msg-text[dir] li,
+.cc-qt-msg-text[dir] h1,
+.cc-qt-msg-text[dir] h2,
+.cc-qt-msg-text[dir] h3,
+.cc-qt-msg-text[dir] h4,
+.cc-qt-msg-text[dir] h5,
+.cc-qt-msg-text[dir] h6,
+.cc-qt-msg-text[dir] blockquote,
+.cc-qt-msg-text[dir] td,
+.cc-qt-msg-text[dir] th { unicode-bidi: isolate; }
+/* An item that reads the other way draws its marker inline (lib/js/ccBidi.js). */
+.cc-qt-msg-text li.__ccBidiOdd { list-style-position: inside; }
