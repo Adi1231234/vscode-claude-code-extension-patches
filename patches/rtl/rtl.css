@@ -3,6 +3,9 @@
    CSS-module maps (lib/CssModules.ps1). A [class*="..."] here was tried on every
    element of the panel on every style pass. */
 .{{messagesContainer}}{direction:rtl;text-align:right}
+/* The Questions view (patches/question-threads) covers the panel from document.body,
+   outside the message list, so it is named here too: one place says the panel reads RTL */
+.cc-qt{direction:rtl}
 .{{userMessageContainer}}{text-align:right!important}
 pre,code,.monaco-editor,.{{codeBlockWrapper}}{direction:ltr!important;text-align:left!important;unicode-bidi:embed!important}
 /* The app's message time ("9:23 AM", 2.1.287+) is Latin: inside the rtl list its runs reorder to "AM 9:23" */

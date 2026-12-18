@@ -1,15 +1,15 @@
 /* QUESTIONSSIDECSS */
-/* question-threads: the column at the right of the view (runtime/side.js),
-   the strip that resizes it (runtime/sash.js) and its narrow form, the
-   numbers only. Its width is --cc-qt-list-w, set by runtime/list-width.js;
+/* question-threads: the column at the start of the view (runtime/side.js) -
+   the right in an RTL panel, the left in an LTR one - the strip at its end
+   edge that resizes it (runtime/sash.js) and its narrow form, the numbers
+   only. Its width is --cc-qt-list-w, set by runtime/list-width.js;
    data-list on the view says which form it has. */
 .cc-qt-side {
-    order: 2;
     flex: 0 0 var(--cc-qt-list-w, 240px);
     min-width: 0;
     display: flex;
     flex-direction: column;
-    border-left: 1px solid var(--cc-qt-line);
+    border-inline-end: 1px solid var(--cc-qt-line);
     background: var(--cc-qt-side);
 }
 .cc-qt-list {
@@ -28,7 +28,6 @@
    no room of its own; it lights up after a hover of 300ms (the editor's
    workbench.sash.hoverDelay), at once while dragged or focused. */
 .cc-qt-sash {
-    order: 1;
     flex: 0 0 4px;
     margin: 0 -2px;
     position: relative;
@@ -38,8 +37,12 @@
     outline: none;
 }
 .cc-qt-sash[hidden] { display: none; }
-.cc-qt-sash[data-end="min"] { cursor: w-resize; }
-.cc-qt-sash[data-end="max"] { cursor: e-resize; }
+/* Which way is still open is a physical fact: in an RTL view the list is at
+   the right, and widening it moves the strip left (data-dir: view.js). */
+.cc-qt-sash[data-end="min"] { cursor: e-resize; }
+.cc-qt-sash[data-end="max"] { cursor: w-resize; }
+.cc-qt[data-dir="rtl"] .cc-qt-sash[data-end="min"] { cursor: w-resize; }
+.cc-qt[data-dir="rtl"] .cc-qt-sash[data-end="max"] { cursor: e-resize; }
 .cc-qt-sash::before {
     content: "";
     position: absolute;
@@ -87,7 +90,8 @@
     align-items: center;
     gap: var(--app-spacing-small);
     height: 24px;
-    padding: 0 var(--app-spacing-small) 0 var(--app-spacing-medium);
+    padding: 0 var(--app-spacing-small);
+    padding-inline-start: var(--app-spacing-medium);
     font: inherit;
     font-size: 12px;
     white-space: nowrap;
@@ -98,7 +102,7 @@
     cursor: pointer;
     transition: background-color .1s ease-out, color .1s ease-out, border-color .1s ease-out;
 }
-.cc-qt-chip-all { padding-right: var(--app-spacing-medium); }
+.cc-qt-chip-all { padding-inline-end: var(--app-spacing-medium); }
 .cc-qt-chip:hover:not(:disabled) { background: var(--cc-qt-hover); color: var(--cc-qt-text); }
 .cc-qt-chip[aria-pressed="true"] { background: var(--cc-qt-active); color: var(--cc-qt-text); border-color: var(--cc-qt-active); }
 .cc-qt-chip:disabled { opacity: .45; cursor: default; }

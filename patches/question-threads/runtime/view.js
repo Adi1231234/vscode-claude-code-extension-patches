@@ -6,7 +6,8 @@
    strip at its top says so, with a way back to the chat. "Send all" in its
    head sends every answer saved and not sent yet.
 
-   The list is always there, at the right side, as a sidebar the
+   The list is always there, at the start side - the right in the RTL
+   panel (patches/rtl), the left in an LTR one - as a sidebar the
    person resizes or narrows to the numbers only (side.js); beside it one
    question (chat.js) or a new question (ask.js). Which question, and
    whether it counts as read, is selection.js. Built on first open, kept after, redrawn on every
@@ -98,7 +99,7 @@ window.__ccQTView = window.__ccQTView || (function () {
         root.setAttribute("aria-label", "Questions");
         root.setAttribute("aria-modal", "true");
         strip = el("div", "cc-qt-strip");
-        strip.appendChild(el("span", null, "Claude is waiting for you in the chat."));
+        strip.appendChild(el("span", "cc-qt-strip-text", "Claude is waiting for you in the chat."));
         strip.appendChild(P.button("cc-qt-ghost", "Show the chat", close));
         var body = el("div", "cc-qt-body");
         listBox = el("nav", "cc-qt-list");
@@ -108,7 +109,7 @@ window.__ccQTView = window.__ccQTView || (function () {
         none = emptyState();
         var side = window.__ccQTSide.make(body, listBox, render);
         window.__ccQTList.keys(listBox);
-        [chat.el, ask.el, none, side.sash, side.side].forEach(function (c) { body.appendChild(c); });
+        [side.side, side.sash, chat.el, ask.el, none].forEach(function (c) { body.appendChild(c); });
         head = window.__ccQTHead.make({ newQuestion: newQuestion, close: close, tools: [side.fold] });
         [head.el, strip, body].forEach(function (c) { root.appendChild(c); });
         pane("chat");
@@ -123,6 +124,7 @@ window.__ccQTView = window.__ccQTView || (function () {
         opener = document.activeElement;
         if (!root) build();
         root.hidden = false;
+        window.__ccDom.setAttr(root, "data-dir", P.layout(root));   // what CSS cannot ask: its cursors, its glyphs
         shield(true);
         Sel.unchosen();   // shown again by itself, not chosen
         pane("chat");

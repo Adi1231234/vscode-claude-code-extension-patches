@@ -5,8 +5,9 @@
    wide size it snaps to the numbers only (list-width.js). Double-click it:
    the width the list starts with, as the editor's own sashes do. From the
    keyboard (it takes focus with Tab): Left / Right move it 16 pixels (64
-   with Shift) - left widens the list, which is on the right - Home gives
-   the numbers only, End the widest, Enter the numbers only and back.
+   with Shift) - the way the arrow points, so in an RTL view, where the
+   list is at the right, Left widens it - Home gives the numbers only, End
+   the widest, Enter the numbers only and back.
 
    make(side, changed) builds it for the list column `side`; `changed()`
    lays the view out again after each move. update(fit) takes what
@@ -24,16 +25,20 @@ window.__ccQTSash = window.__ccQTSash || (function () {
 
         function act(fn) { fn(); changed(); }
 
+        /* How much wider the list gets for a pixel the strip moves right: the
+           list is at the view's start, so at the right in an RTL view. */
+        function outward() { return P.layout(side) === "rtl" ? -1 : 1; }
+
         sash.addEventListener("pointerdown", function (ev) {
             if (ev.button !== 0) return;
             ev.preventDefault();
             sash.setPointerCapture(ev.pointerId);
-            drag = { x: ev.clientX, w: side.getBoundingClientRect().width };
+            drag = { x: ev.clientX, w: side.getBoundingClientRect().width, by: outward() };
             W.begin();
             dom.toggle(sash, "cc-qt-sash-on", true);
         });
         sash.addEventListener("pointermove", function (ev) {
-            if (drag) act(function () { W.drag(window.__ccPlace.css(drag.w + drag.x - ev.clientX)); });
+            if (drag) act(function () { W.drag(window.__ccPlace.css(drag.w + drag.by * (ev.clientX - drag.x))); });
         });
         function end() {
             if (!drag) return;
@@ -46,10 +51,10 @@ window.__ccQTSash = window.__ccQTSash || (function () {
         sash.addEventListener("dblclick", function () { act(W.reset); });
 
         sash.addEventListener("keydown", function (ev) {
-            var by = ev.shiftKey ? BIG : STEP;
+            var by = (ev.shiftKey ? BIG : STEP) * outward();
             var key = {
-                ArrowLeft: function () { W.step(by); },
-                ArrowRight: function () { W.step(-by); },
+                ArrowLeft: function () { W.step(-by); },
+                ArrowRight: function () { W.step(by); },
                 Home: W.smallest,
                 End: W.largest,
                 Enter: W.toggle

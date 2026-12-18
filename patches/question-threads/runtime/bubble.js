@@ -8,6 +8,7 @@
    It answers the ids it drew. */
 window.__ccQTBubble = window.__ccQTBubble || (function () {
     var P = window.__ccQTParts, el = P.el;
+    var BLOCKS = ".cc-qt-md-p,.cc-qt-md-h,li";   // markdown.js's blocks (code is not counted)
 
     /* A message right after one of the same side joins its group (closer,
        and the bubble's corner shows it); an answer saved for Send all is a
@@ -24,8 +25,8 @@ window.__ccQTBubble = window.__ccQTBubble || (function () {
         b = el("div", "cc-qt-msg cc-qt-msg-" + side + (prev && prev.from === m.from ? " cc-qt-msg-more" : "") +
             (side === "adi" && !m.told && m.held ? " cc-qt-msg-draft" : ""));
         var text = el("div", "cc-qt-msg-text");
-        text.dir = "auto";   // one direction per message, from its own text
         text.appendChild(window.__ccQTMarkdown(m.text));
+        window.__ccBidi.declare(text, BLOCKS);   // one direction per message, as message-bidi decides it
         b.appendChild(text);
         b.appendChild(when(m));
         return b;

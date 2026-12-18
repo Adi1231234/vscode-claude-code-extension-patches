@@ -31,12 +31,15 @@
 }
 .cc-qt-count.cc-qt-count-none { display: none; }
 
-/* The view covers the whole panel; the chat under it keeps running. Its
-   frame is laid out left to right (the list at the right side); every text
-   in it takes its own direction (dir="auto"). Its colours are
+/* The view covers the whole panel; the chat under it keeps running. It is
+   laid out in the panel's direction, with logical properties only: the rtl
+   patch (patches/rtl/rtl.css) names .cc-qt beside the message list, so in
+   an RTL panel the whole frame mirrors - the list at the start (right), the
+   question at the end. A question's own words read in the direction
+   __ccBidi decides for each (lib/js/ccBidi.js, the one message-bidi uses);
+   the view's own words are English (below). Its colours are
    question-threads-palette.css. */
 .cc-qt {
-    direction: ltr;
     position: fixed;
     inset: 0;
     z-index: 1000;
@@ -47,12 +50,29 @@
     font-size: var(--vscode-chat-font-size, 13px);
 }
 .cc-qt[hidden] { display: none; }
+/* The view's own words are English, so they read left to right in a
+   mirrored frame too: unisolated, "Loading..." in an RTL frame shows as
+   "...Loading" and "Next waiting (3)" as "(Next waiting (3" - as rtl.css
+   keeps the app's own message time LTR. Each box is as wide as its words
+   and so sits at the frame's start, where its box would: a block or a grid
+   item of a fixed width goes to its container's start edge, whatever its
+   own direction (text-align: match-parent would say it, and Chromium only
+   knows it prefixed). */
+.cc-qt-head-sub, .cc-qt-strip-text, .cc-qt-none-text, .cc-qt-list-none,
+.cc-qt-note, .cc-qt-ask-hint, .cc-qt-compose-hint, .cc-qt-label, .cc-qt-kbd,
+.cc-qt-row-when, .cc-qt-row-who, .cc-qt-row-draft {
+    direction: ltr;
+    unicode-bidi: isolate;
+    width: fit-content;
+    max-width: 100%;
+}
 /* The head: on the panel's background, as the panel's own header. */
 .cc-qt-head {
     display: flex;
     align-items: center;
     gap: var(--app-spacing-medium);
-    padding: var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-large);
+    padding: var(--app-spacing-medium);
+    padding-inline-start: var(--app-spacing-large);
     border-bottom: 1px solid var(--cc-qt-line);
 }
 .cc-qt-head-glyph { color: var(--cc-qt-quiet); flex: none; }
@@ -76,7 +96,7 @@
 }
 .cc-qt-strip[hidden] { display: none; }
 
-/* The list is always there, at the right (question-threads-side.css);
+/* The list is always there, at the start (question-threads-side.css);
    beside it one question (view.js data-pane "chat"), a new question
    ("new"), or while there is no question what the view says instead
    (data-empty). */
