@@ -25,8 +25,8 @@ function Read-QtFiles {
 }
 
 function Get-QtRuntime {
-    $libs = @('ccStore.js', 'ccDom.js', 'ccWatch.js', 'ccSession.js', 'ccHostLink.js', 'ccPlace.js') | ForEach-Object { Get-LibJsPath $_ }
-    $mine = @('icon.js', 'glyphs.js', 'state.js', 'owed.js', 'deliver.js', 'parts.js', 'markdown.js', 'composer.js', 'list.js', 'filter.js', 'nav.js', 'bubble.js', 'chat-head.js', 'chat.js', 'ask.js', 'head.js', 'selection.js', 'list-width.js', 'sash.js', 'side.js', 'view.js') |
+    $libs = @('ccStore.js', 'ccDom.js', 'ccWatch.js', 'ccSession.js', 'ccHostLink.js', 'ccPlace.js', 'ccBidi.js') | ForEach-Object { Get-LibJsPath $_ }
+    $mine = @('icon.js', 'glyphs.js', 'state.js', 'owed.js', 'deliver.js', 'parts.js', 'markdown.js', 'composer.js', 'list.js', 'filter.js', 'nav.js', 'bubble.js', 'chat-head.js', 'chat.js', 'ask.js', 'nudge.js', 'head.js', 'selection.js', 'list-width.js', 'sash.js', 'side.js', 'view.js') |
         ForEach-Object { Join-Path $PSScriptRoot "runtime/$_" }
     Read-QtFiles (@($libs) + @($script:QtDerive) + @($mine))
 }

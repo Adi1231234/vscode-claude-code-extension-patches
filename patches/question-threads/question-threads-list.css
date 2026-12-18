@@ -1,5 +1,5 @@
 /* QUESTIONSLISTCSS */
-/* question-threads: the list at the right side of the view (runtime/list.js)
+/* question-threads: the list at the start side of the view (runtime/list.js)
    - its groups, its rows, and each question's number in its state's colour
    (also in the question's own head, chat.js) with the unread dot on it.
    Three things stay apart, so one can be read without the others: the
@@ -37,8 +37,10 @@
 }
 .cc-qt-row:hover { background: var(--cc-qt-hover); }
 .cc-qt-row.cc-qt-row-on { background: var(--cc-qt-active); color: var(--app-list-active-foreground); }
-/* A title or preview in either direction starts at the number: one edge. */
-.cc-qt-row-title, .cc-qt-row-prev { text-align: left; }
+/* A title or preview reads in its own direction (list.js, __ccBidi) and
+   starts at the number all the same, one edge: as wide as its text, it sits
+   at the row's start (question-threads.css says why). */
+.cc-qt-row-title, .cc-qt-row-prev { width: fit-content; max-width: 100%; }
 .cc-qt-row-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-qt-row-new .cc-qt-row-title { font-weight: 600; color: var(--app-list-active-foreground); }
 .cc-qt-row-done:not(.cc-qt-row-on) .cc-qt-row-title { color: var(--cc-qt-quiet); }
@@ -72,7 +74,7 @@
 .cc-qt-dot {
     position: absolute;
     top: -3px;
-    right: -3px;
+    inset-inline-end: -3px;
     width: 8px;
     height: 8px;
     border-radius: 50%;

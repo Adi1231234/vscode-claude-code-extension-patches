@@ -55,4 +55,6 @@
 }
 .cc-qt-icon:hover { color: var(--cc-qt-text); background: var(--cc-qt-hover); }
 .cc-qt-icon[hidden] { display: none; }
+/* A glyph that points a way (glyphs.js FLIP) points the other way in an RTL view. */
+.cc-qt[data-dir="rtl"] .cc-qt-flip { transform: scaleX(-1); }
 .cc-qt :is(button, textarea, input, [tabindex]):focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }

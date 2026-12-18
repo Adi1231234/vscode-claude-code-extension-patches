@@ -65,6 +65,9 @@ in place. Read this before changing anything so the structure stays clean.
     And `ccHostLink.js` (`__ccHostLink(type)`): a patch's line to its host half -
     sends down the app's own channel and hears the host's answers of that type
     (`created-files`, `question-threads`).
+    And `ccBidi.js` (`__ccBidi`): which way a text reads, decided once per
+    message by counting words (message-bidi's rule; question-threads uses it
+    for its titles and messages too).
     And `ccReply.js` (`__ccReply`): which rows are Claude's own replies, read off
     the store's `messages.value` - a local command's output and the Remote
     Control notice are drawn exactly like one - whether a model answered at all

@@ -31,14 +31,22 @@ window.__ccQTDeliver = window.__ccQTDeliver || (function () {
         return s && typeof s.send === "function" && s.connection && s.connection.value ? s : null;
     }
 
+    /* text into the chat as the person's own message, through the session's
+       send; rejects when no Claude runs in this panel yet. */
+    function chat(text) {
+        var s = session();
+        if (!s) return Promise.reject(new Error("Not sent: no Claude is running in this panel yet."));
+        return Promise.resolve(s.send(text, [], false, undefined, { cancelParkedDialogs: false }));
+    }
+
     /* items: [{ t, m }], handed to Claude in one chat message. */
     async function hand(items) {
-        var s = session(), sid = S.get().sid;
+        var sid = S.get().sid;
         items = items.filter(function (x) { return !tried.has(x.m.id) && !O.has(x.m.id); });
-        if (!s || !items.length) return;
+        if (!session() || !items.length) return;
         items.forEach(function (x) { tried.add(x.m.id); });
         try {
-            await s.send(D.prompt(items), [], false, undefined, { cancelParkedDialogs: false });
+            await chat(D.prompt(items));
             problem = "";
             items.forEach(function (x) { O.owe(x.m.id, sid); });
         } catch (e) {
@@ -114,5 +122,5 @@ window.__ccQTDeliver = window.__ccQTDeliver || (function () {
     S.onResult(function (id, error) { settle(id, error && "Not saved: " + error.replace(/^not saved: /, "")); });
     if (window.__ccSession) window.__ccSession.on("connection", function () { pending(S.get()); });
 
-    return { say: say, open: open, status: status, sendAll: sendAll, sendQuestion: sendQuestion, held: held, problem: function () { return problem; } };
+    return { chat: chat, say: say, open: open, status: status, sendAll: sendAll, sendQuestion: sendQuestion, held: held, problem: function () { return problem; } };
 })();

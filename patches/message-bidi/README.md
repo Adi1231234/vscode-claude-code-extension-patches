@@ -56,7 +56,8 @@ What the standards actually prescribe:
   protocol to set the paragraph level "on the basis of the context, such as on a
   table cell, paragraph, **document**, or system level".
 
-So `bidi/*.js`:
+So the patch (the decision itself is `lib/js/ccBidi.js`, shared with
+`patches/question-threads`; `bidi/*.js` finds the messages and keeps it current):
 
 1. Counts the words of a whole message (one `root_<hash>`), code spans excluded, and
    writes `dir="rtl"` or `dir="ltr"` on that root. A word is RTL when its **first

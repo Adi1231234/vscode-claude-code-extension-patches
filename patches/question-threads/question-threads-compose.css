@@ -35,11 +35,12 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--app-spacing-small) var(--app-spacing-medium);
-    padding: var(--app-spacing-small) var(--app-spacing-medium) var(--app-spacing-medium) var(--app-spacing-large);
+    padding: var(--app-spacing-small) var(--app-spacing-medium) var(--app-spacing-medium);
+    padding-inline-start: var(--app-spacing-large);
     cursor: default;
 }
 .cc-qt-compose-hint { font-size: 11px; color: var(--cc-qt-quiet); }
-.cc-qt-compose-btns { display: flex; gap: var(--app-spacing-medium); margin-left: auto; }
+.cc-qt-compose-btns { display: flex; gap: var(--app-spacing-medium); margin-inline-start: auto; }
 
 /* What went wrong with the last write, over the box. */
 .cc-qt-note { padding: 0 var(--app-spacing-large) var(--app-spacing-small); font-size: 12px; color: var(--app-error-foreground); }

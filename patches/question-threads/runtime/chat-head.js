@@ -16,7 +16,6 @@ window.__ccQTChatHead = window.__ccQTChatHead || (function () {
         var act = P.button("cc-qt-ghost cc-qt-mark", null, actions.mark), actText = el("span"), actIcon = el("span");
         var next = P.glyph(P.button("cc-qt-ghost cc-qt-next", null, function () { if (nextId) actions.next(nextId); }), "next");
         var nextText = el("span", "cc-qt-label");
-        name.dir = "auto";
         next.setAttribute("aria-keyshortcuts", "Alt+ArrowDown");
         [nextText, el("kbd", "cc-qt-kbd", "Alt+↓")].forEach(function (x) { next.appendChild(x); });
         [num, name].forEach(function (x) { title.appendChild(x); });
@@ -28,6 +27,7 @@ window.__ccQTChatHead = window.__ccQTChatHead || (function () {
             D.setClass(num, "cc-qt-num cc-qt-s-" + t.state);
             D.setText(num, t.n);
             D.setText(name, t.title);
+            P.reads(name, t.title);
             D.setClass(pill, "cc-qt-pill cc-qt-s-" + t.state);
             D.setText(pill, P.LABEL[t.state] || t.state);
             var done = t.status === "done";

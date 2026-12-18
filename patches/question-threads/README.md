@@ -9,9 +9,9 @@ Open questions between Claude and the person, one thread per question, so that
 none gets lost in a long chat. A **Questions** button in the panel header (a speech
 bubble with a question mark, and the number of questions waiting for you)
 opens a view over the whole panel: the questions grouped by state in a list
-at its right side, and beside it one question as a conversation with a box
-to answer in. The list is always there, and you size it: drag the strip at
-its left edge, or use the keys on it, or the button at its top that shows
+at its start side (the right in the RTL panel), and beside it one question
+as a conversation with a box to answer in. The list is always there, and
+you size it: drag the strip at its inner edge, or use the keys on it, or the button at its top that shows
 only each question's number (in its state's colour, with the unread dot) and
 back. A panel too narrow for a wide list beside the question gets the
 numbers only by itself. See "Resizing the list" below. A question is always shown: the one you opened last (kept per
@@ -109,7 +109,8 @@ nothing more of the old one.
 - **Panel** (`runtime/`): `state.js` follows the session (`__ccSession`) and asks
   the host; `deliver.js` saves and sends what the person writes, `owed.js`
   sees each send's told saved; `view.js`
-  draws the frame and its panes, `head.js` its head (Send all), `selection.js`
+  draws the frame and its panes, `head.js` its head (Send all), `nudge.js` its
+  Remind Claude button, `selection.js`
   which question is shown and whether it counts as read, `list.js` the list,
   `side.js` the list's column, with `sash.js` (the resizing strip) and
   `list-width.js` (its width), `chat.js` one question (`chat-head.js` its
@@ -225,6 +226,38 @@ alignment by sender, grouping, quiet timestamps); motion (web.dev, Smashing:
 short ease-out, respect reduced motion); WCAG 2.2 (contrast, a name for
 every icon button).
 
+## Right to left
+
+The view mirrors with the panel. It used to say `direction: ltr` on its
+root and lay the list out at the right with `order`, `border-left`,
+`right:` and `text-align: left`; and it hangs from `document.body`, outside
+the message list the `rtl` patch turns RTL, so nothing would have reached
+it anyway. Now `patches/rtl/rtl.css` names `.cc-qt` beside the message
+list (the one place that says the panel reads RTL), and every side in the
+view is logical, so in an RTL panel everything mirrors: the list at the
+start (right), the strip and the question at the end, the number at a
+row's start and the time at its end, the chips from the right, Claude's
+messages at the right and the person's at the left. The list stays where it
+was in the RTL panel, which is also where a sidebar sits in RTL; without
+the `rtl` patch it goes to the left. What CSS cannot ask of a direction
+(a cursor's way, a drag's sign, a glyph that points: the send arrow and
+the side bar) reads `data-dir`, which `view.js` writes from the computed
+direction on open. Remind Claude's speech bubble keeps its way: a question
+mark does not mirror.
+
+- A question's title, preview and messages read the way message-bidi
+  decides a chat message: words counted, RTL above 0.4
+  (`lib/js/ccBidi.js`, which both use), not `dir="auto"`. So "Docker או
+  ..." reads RTL, which first-strong got wrong. A title in either
+  direction starts at the number: it is as wide as its text, so it sits
+  at the row's start (`text-align: match-parent` would say it, and
+  Chromium only knows it prefixed).
+- The view's own words are English and read LTR as isolates (the
+  `question-threads.css` rule): unisolated in an RTL frame, "Loading..."
+  shows as "...Loading" and "Next waiting (3)" as "(Next waiting (3".
+  "You:" and "Draft:" are isolates too, with the space after them outside.
+- The boxes keep `dir="auto"`, as `patches/input-rtl` gives the app's own.
+
 ## Filtering the list
 
 Over the list, a toggle per state with its count (All, Waiting, Not sent,
@@ -236,6 +269,18 @@ list shows; "Next waiting" looks at every question, shown or not, so a filter
 never hides one that waits for you. The numbers-only list has no room for the
 toggles, and the choice still holds there.
 
+## Reminding Claude
+
+The guide in the system prompt tells every session to ask here, and a
+session can still ask in the chat. **Remind Claude** in the view's head puts
+one ordinary message in the chat (`runtime/nudge.js`): use the Questions view
+for everything left for the person, and move there any question already
+asked in the chat and not answered. It goes through the same send as an
+answer (`deliver.js` `chat`), so it never cancels a question waiting in the
+chat. Measured in the lab: a session that had asked in the chat opened that
+question here after the click. No Claude running in the panel yet: the head
+says it was not sent.
+
 ## Resizing the list
 
 Built to the W3C window-splitter pattern and the editor's own sashes:
@@ -244,7 +289,7 @@ Built to the W3C window-splitter pattern and the editor's own sashes:
   `workbench.sash.size` 4 and `workbench.sash.hoverDelay` 300, in its
   `--vscode-sash-hoverBorder`). Its cursor says which way it can still go.
 - `role="separator"`, its value the list's width in pixels; Tab reaches it.
-  Left / Right move it 16px (64 with Shift), Home gives the numbers only, End
+  Left / Right move it 16px (64 with Shift) the way the arrow points, Home gives the numbers only, End
   the widest, Enter the numbers only and back. A double-click gives 240 back.
 - Wide is 160-520px, and the question beside it always keeps 260px. A drag
   below halfway to 160 snaps to the numbers only (48px); opening it again
@@ -291,6 +336,11 @@ presses (CDP `Input`) where keys matter:
   yet the first in the list was shown with its dot kept; the focus in its box
   cleared the dot; saving moved the question to "Not sent yet" and the view
   stayed on it. At a 350px panel the list was the numbers only, at the right.
+- On 2.1.351 (2026-12-18) in the RTL panel: the number right of the title
+  and the time left of it on every row, Hebrew and English; real mouse input
+  dragged the strip left 100px and the list grew by 100, right 150 and it
+  shrank by 150, ArrowLeft widened it 16; with the view set LTR the list
+  went to the left and the same moves went the other way.
   Real mouse input (CDP `Input`) dragged the list from 240 to 390px; the
   strip lit after 300 ms of hover, not at 100 ms; the keys, End and Home, the
   double-click and the button each did as above; a drag to the edge snapped
