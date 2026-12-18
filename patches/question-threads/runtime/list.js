@@ -12,10 +12,17 @@
 window.__ccQTList = window.__ccQTList || (function () {
     var P = window.__ccQTParts, el = P.el;
 
-    function preview(t) {
-        var m = t.last;
-        if (!m) return "";
-        return (m.from === "adi" ? "You: " : "") + m.text.replace(/\*\*|`/g, "").replace(/\s+/g, " ");
+    /* The newest word in it, or the draft typed and not saved (where the
+       person left words): its text reads in its own direction, and the
+       English "You:" / "Draft:" before it in its own (question-threads.css) -
+       the space after it outside, or an RTL line draws it on the far side. */
+    function preview(sid, t) {
+        var prev = el("span", "cc-qt-row-prev"), m = t.last, draft = P.draft(sid, t.id);
+        var text = draft || (m ? m.text.replace(/\*\*|`/g, "") : "");
+        var lead = draft ? "cc-qt-row-draft" : m && m.from === "adi" ? "cc-qt-row-who" : null;
+        if (lead) prev.appendChild(el("span", lead, draft ? "Draft:" : "You:"));
+        prev.appendChild(document.createTextNode((lead ? " " : "") + text.replace(/\s+/g, " ")));
+        return P.reads(prev, text);
     }
 
     function row(sid, t, current, open) {
@@ -27,16 +34,9 @@ window.__ccQTList = window.__ccQTList || (function () {
         r.setAttribute("data-id", t.id);
         var num = el("span", "cc-qt-num cc-qt-s-" + t.state, String(t.n));
         if (unread) num.appendChild(el("span", "cc-qt-dot"));
-        var title = el("span", "cc-qt-row-title", t.title);
-        title.dir = "auto";
+        var title = P.reads(el("span", "cc-qt-row-title", t.title), t.title);
         var side = el("span", "cc-qt-row-when", t.last ? P.when(t.last.at) : "");
-        var prev = el("span", "cc-qt-row-prev", preview(t)), draft = P.draft(sid, t.id);
-        if (draft) {   // typed and not saved: where the person left words
-            prev.textContent = draft.replace(/\s+/g, " ");
-            prev.insertBefore(el("span", "cc-qt-row-draft", "Draft: "), prev.firstChild);
-        }
-        prev.dir = "auto";
-        [num, title, side, prev].forEach(function (x) { r.appendChild(x); });
+        [num, title, side, preview(sid, t)].forEach(function (x) { r.appendChild(x); });
         return r;
     }
 

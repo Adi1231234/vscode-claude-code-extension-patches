@@ -1,6 +1,6 @@
 /* The view's small building blocks: an element, a button, a message's time
-   and day, a state's words, the drafts not saved, and which questions have a
-   reply the person has not seen. */
+   and day, a state's words, the drafts not saved, which questions have a
+   reply the person has not seen, and which way a text reads. */
 window.__ccQTParts = window.__ccQTParts || (function () {
     var LABEL = { adi: "Waiting for you", unsent: "Not sent yet", work: "Claude's turn", done: "Done" };
     var STATES = ["adi", "unsent", "work", "done"];   // the list's order: waiting for the person first
@@ -32,6 +32,18 @@ window.__ccQTParts = window.__ccQTParts || (function () {
         b.setAttribute("aria-label", label);
         return b;
     }
+
+    /* The direction of a text the person or Claude wrote, decided once for the
+       whole of it as message-bidi does (lib/js/ccBidi.js), never first-strong:
+       a Hebrew line that opens with "llama.cpp" is Hebrew. With no strong word
+       either way it inherits the view's. */
+    function reads(node, text) {
+        window.__ccDom.setAttr(node, "dir", window.__ccBidi.of(text) || null);
+        return node;
+    }
+
+    /* "rtl" or "ltr": the direction the view is laid out in (patches/rtl). */
+    function layout(node) { return getComputedStyle(node).direction; }
 
     function pill(state) { return el("span", "cc-qt-pill cc-qt-s-" + state, LABEL[state] || state); }
 
@@ -87,7 +99,7 @@ window.__ccQTParts = window.__ccQTParts || (function () {
         try { if (at && localStorage.getItem(key(sid, t)) !== at) localStorage.setItem(key(sid, t), at); } catch (e) {}
     }
 
-    return { el: el, button: button, glyph: glyph, icon: icon, pill: pill,
+    return { el: el, button: button, glyph: glyph, icon: icon, pill: pill, reads: reads, layout: layout,
         time: time, when: when, day: day, draftKey: draftKey, draft: draft, unread: unread, markSeen: markSeen,
         LABEL: LABEL, STATES: STATES };
 })();

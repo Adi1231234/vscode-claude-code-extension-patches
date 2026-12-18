@@ -5,7 +5,8 @@
 #                       one script, injected after the COPYMSG script (falling
 #                       back to the earlier links of the webview-script chain).
 # Order is explicit, not filename-sorted: 'direction' opens the IIFE / <script>
-# and 'observe' closes it; the shared ccDom / ccWatch runtime goes between them.
+# and 'observe' closes it; the shared ccDom / ccWatch / ccBidi runtime goes
+# between them (ccBidi.js is the decision itself, shared with question-threads).
 function Invoke-Patch {
     param($Ctx)
     Add-StyleBlock $Ctx (Join-Path $PSScriptRoot 'message-bidi.css') '/* MSGBIDI */' 'message-bidi CSS'
@@ -14,6 +15,7 @@ function Invoke-Patch {
         (Join-Path $PSScriptRoot 'bidi/direction.js')
         (Get-LibJsPath 'ccDom.js')
         (Get-LibJsPath 'ccWatch.js')
+        (Get-LibJsPath 'ccBidi.js')
         (Join-Path $PSScriptRoot 'bidi/observe.js')
     )
     $script = ($parts | ForEach-Object { Read-Text $_ }) -join ''

@@ -1,5 +1,5 @@
-/* The column at the right of the view: the questions list, and the strip
-   at its left edge that resizes it (sash.js). Its button - the editor's own
+/* The column at the start of the view (the right in an RTL panel): the
+   questions list, and the strip at its end edge that resizes it (sash.js). Its button - the editor's own
    "side bar" glyph, in the view's head - shows the numbers only or the
    titles again: the way to do it with a single click, for whoever cannot
    drag (WCAG 2.2, 2.5.7). With no room for a wide list it is hidden.

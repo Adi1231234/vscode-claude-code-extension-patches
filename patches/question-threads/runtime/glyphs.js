@@ -1,6 +1,9 @@
 /* The view's small glyphs, on a 16x16 box and the 1.2px line of the app's
    icons, in currentColor so each takes its button's colour and hover.
-   __ccQTGlyph(name) answers the svg as text; an unknown name answers "". */
+   __ccQTGlyph(name) answers the svg as text; an unknown name answers "".
+   Drawn for a left-to-right view; the ones that point a way (FLIP: the
+   send arrow, the side bar at the start) are mirrored in an RTL one
+   (question-threads-buttons.css). */
 window.__ccQTGlyph = window.__ccQTGlyph || (function () {
     var LINE = " stroke='currentColor' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'";
     var PATHS = {
@@ -14,13 +17,15 @@ window.__ccQTGlyph = window.__ccQTGlyph || (function () {
             "<path d='M6.6 5.7a1.5 1.5 0 1 1 2.1 1.4c-.4.2-.7.5-.7 1'" + LINE + "/><circle cx='8' cy='9.5' r='.7' fill='currentColor'/>",
         clock: "<circle cx='8' cy='8' r='5.3'" + LINE + "/><path d='M8 5.2V8l1.9 1.3'" + LINE + "/>",
         sidebar: "<rect x='2.5' y='3' width='11' height='10' rx='1.5'" + LINE + "/>" +
-            "<path d='M9.5 3v10'" + LINE + "/><rect x='9.5' y='3' width='4' height='10' rx='1' fill='currentColor' opacity='.35'/>",
-        sidebarOff: "<rect x='2.5' y='3' width='11' height='10' rx='1.5'" + LINE + "/><path d='M9.5 3v10'" + LINE + "/>"
+            "<path d='M6.5 3v10'" + LINE + "/><rect x='2.5' y='3' width='4' height='10' rx='1' fill='currentColor' opacity='.35'/>",
+        sidebarOff: "<rect x='2.5' y='3' width='11' height='10' rx='1.5'" + LINE + "/><path d='M6.5 3v10'" + LINE + "/>"
     };
+    var FLIP = { send: true, sidebar: true, sidebarOff: true };
 
     return function (name) {
         return PATHS[name]
-            ? "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' aria-hidden='true' style='display:block'>" + PATHS[name] + "</svg>"
+            ? "<svg" + (FLIP[name] ? " class='cc-qt-flip'" : "") +
+                " width='16' height='16' viewBox='0 0 16 16' fill='none' aria-hidden='true' style='display:block'>" + PATHS[name] + "</svg>"
             : "";
     };
 })();
