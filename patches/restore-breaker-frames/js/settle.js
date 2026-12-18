@@ -13,11 +13,18 @@
 // third one replaced six of them with empty chats.
 //
 // So the frames race a timer of the same delay. When no frame comes in that time
-// but the timer still runs, the panel is alive and only not painting: the same case as
-// a hidden document, which the app already settles without frames. A panel the
+// but the timer still runs, the panel is alive and only not painting, and has
+// stayed alive for the whole delay: the open settles then (a hidden document,
+// which the app settles without frames, waits the same delay). A panel the
 // conversation really froze runs neither the frames nor the timer, so the
 // breaker still trips for it.
-function __NAME__(done) {
+//
+// The parameters are the app's own (2.1.349 added the state store before the
+// callback); the callback is always the last. Since 2.1.349 the app's own wait
+// also marks such an open "unseen" for the next boot to forgive; settled here,
+// that open is never left to forgive.
+function __NAME__(__PARAMS__) {
+  var done = __DONE__;
   var frame, fallback, wait;
 
   function settle() {
@@ -34,11 +41,12 @@ function __NAME__(done) {
     });
     fallback = setTimeout(function () {
       if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
       if (typeof window.__ccLog === "function") {
         window.__ccLog("restore", "no frame in " + __DELAY__ + " ms: the panel is not painting, " +
           "so this open is not counted as one that froze it");
       }
-      settle();
+      done();
     }, __DELAY__);
   }
 
