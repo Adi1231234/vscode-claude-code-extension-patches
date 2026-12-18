@@ -42,22 +42,63 @@ state clean, and the log says why.
 ## The fix
 
 `js/settle.js` replaces the breaker's wait. The two frames race a timer with
-the same 3 s. If no frame comes but the timer runs, the panel is alive and only
-not painting, so the open settles, just as the app already settles it for a
-hidden document. A panel the conversation really froze runs neither the frames
-nor the timer, so the breaker still trips for it. The decision goes to the
-panel log as `[restore] no frame in 3000 ms: ...`.
+the same 3 s. If no frame comes but the timer runs, the panel has been alive
+for those 3 s and is only not painting, so the open settles then, as the app
+already settles it for a hidden document. A panel the conversation really
+froze runs neither the frames nor the timer, so the breaker still trips for
+it. The decision goes to the panel log as `[restore] no frame in 3000 ms: ...`.
 
-`tests/settle.test.js` runs the patched wait beside the verbatim 2.1.301
-function (`tests/upstream-2.1.301.js`) on a fake clock: same result when frames
-flow or the document is hidden, and only the patched one settles without frames.
+The site (`sites.mjs`) is the function the default of the breaker's settling
+parameter calls, checked to be only that wait. It has two shapes:
 
-Bundles without the breaker (2.1.300 and before) report `[skip]`: the notice
-text is the test for whether it is there, so a reshaped breaker is a `[miss]`.
+- **Through 2.1.348**: `function B(store, session, gate, settle = wait)`, and
+  `wait(done)` asks for the two frames itself.
+- **Since 2.1.349**: `settle = (r) => wait(store, r)`, and `wait(store, done)`
+  asks for each frame through a helper that also starts upstream's own answer
+  to this bug (below). The replacement keeps the parameters as they are and
+  calls back the last one.
+
+`tests/settle.test.js` runs the patched wait beside the verbatim app functions
+(`tests/upstream-2.1.301.js`, `tests/upstream-2.1.351.js`) on a fake clock
+(`tests/world.js`), in both shapes: same result when frames flow or the
+document is hidden, and only the patched one settles without frames.
+
+Bundles without the breaker (2.1.300 and before) report `[skip]`: whether it
+is there is told by the state it writes (`unfinishedOpen`), so a reshaped
+breaker is a `[miss]`.
+
+## 2.1.349: upstream's own fix, and why this patch stays
+
+2.1.349 added a watchdog to the wait: when no frame comes for 3 s it marks the
+open `unseenAt` and, on `pagehide`, writes the key
+`claude-vscode-unseen-open.<time>` to localStorage. The next boot finds the
+key, removes it and takes one count back. It still loses conversations, in two
+ways (2.1.351 in the lab, frames starved the same way):
+
+- **A panel booted twice in one window lifetime** (the editor does this on a
+  reload now and then): the second document replayed the state the window
+  started with, count 2 with an `unseenAt` whose key the first document had
+  already removed. Nothing was taken back, and the reload after it opened an
+  empty chat with the notice.
+- **A reload within 3 s of the open** leaves the count up with no `unseenAt`
+  (the watchdog had not run yet), so nothing takes it back, and one more such
+  reload is enough to skip the conversation.
+
+With this patch the open settles at 3 s and `unfinishedOpen` is cleared, so
+the watchdog is never started, no key is written, and the boot's take-back
+finds nothing to do (an `unseenAt` an unpatched run left behind is still taken
+back once). Measured on 2.1.352 with the patch, frames starved: 7 real Reload
+Windows, 2 more issued as soon as the restored panel counted its open (the next
+boot still found it counted), and a Developer: Reload Webviews; boots seen twice, three and four
+times in one window lifetime. The conversation came back every time, the count
+never passed 2 and was cleared 4-7 s after each open, and no unseen-open key
+was ever written.
 
 ## A tab that was already skipped
 
 The patch stops the count from growing. It does not touch a count that is
 already 2: such a tab still opens empty, once. Open the conversation from
 Session history in that tab, or click **Open it anyway** if the notice is
-still showing.
+still showing. Two reloads in a row each cut short within 3 s of the open
+still count twice, by design: from the inside that is what a panel the
+conversation froze looks like.
