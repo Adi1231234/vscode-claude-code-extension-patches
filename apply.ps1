@@ -39,6 +39,7 @@ $order = @(
     'input-rtl'
     'prompt-queue'
     'subagent-stream-flags'
+    'subagent-rows-hidden'
     'copy-message'
     'message-bidi'
     'bidi-mark-strip'
