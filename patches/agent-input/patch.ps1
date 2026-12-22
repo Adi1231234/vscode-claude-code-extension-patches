@@ -18,8 +18,9 @@ $MinVersion = [version]'2.1.287'
 
 # Both sites are found in the syntax tree (sites.mjs):
 #   send     the chat's submit, the one awaited session.send that passes a
-#            `{kind:"human"}` origin and `inlinePastes`; only `await <s>.send(`
-#            is rewritten, so options it grows (2.1.334, 2.1.337) carry through
+#            `{kind:"human"}` origin and `inlinePastes` (and is not a fork's
+#            first message, see sites.mjs); only `await <s>.send(` is rewritten,
+#            so options it grows (2.1.334, 2.1.337) carry through
 #   request  the host's request switch, at the app's own `case "stop_subagent"`
 
 function Get-AgentInputRuntime {
