@@ -54,6 +54,9 @@ jobs:
       - name: Questions (the mod's tools, the host's files and watch)
         run: node patches/question-threads/tests/mod.test.mjs && node patches/question-threads/tests/host.test.js && node patches/question-threads/tests/list-width.test.js
 
+      - name: Launch args (a chat the file does not name keeps the app's own flags)
+        run: node patches/launch-args/tests/launch-args.test.js
+
       - name: Restore breaker (an open settles without frames, in both shapes of the app's wait)
         run: node patches/restore-breaker-frames/tests/settle.test.js
 
