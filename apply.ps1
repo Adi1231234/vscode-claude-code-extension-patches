@@ -48,6 +48,7 @@ $order = @(
     'electron-run-as-node'
     'worktree-history'
     'cwd-drive-case'
+    'launch-args'
     'worktree-resume-origin'
     'worktree-gone-history'
     'worktree-list-fallback'
