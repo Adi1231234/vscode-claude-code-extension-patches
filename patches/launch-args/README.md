@@ -56,4 +56,8 @@ the flags a user file names for the session the launch resumes
   file, a new chat, an unlisted chat (with safe mode and launch args too) and a
   broken file; a listed chat adds exactly
   `--disallowedTools Agent(general-purpose),Agent(claude)`.
+- In the lab (2.1.355), the `claude.exe` command lines: a listed session
+  reopened came up with its earlier resume command line plus exactly that
+  flag, byte for byte; a new chat beside it, file in place, had the command
+  line it had before the file existed.
 - The site is found on 2.1.337-2.1.356 and on 2.1.357 reshaped to `lazy-init`.
